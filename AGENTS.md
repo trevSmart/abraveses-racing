@@ -398,12 +398,19 @@ Es manté el que no es veu des de dalt (ràfec, frontal).
 Sense fitxa, entre la calçada i les cases hi ha el terreny elevat amb l'ortofoto projectada, i s'hi
 veuen les ombres i les teulades estirades. Amb fitxa, cada costat del carrer es modela en 3D:
 
-- **Quins carrers**: de moment, la C. Santibáñez (del pont de l'entrada a la cruïlla amb la C. el
-  Cristo). El recorregut de Street View i les amplades són a `data/carrers/santibanez/voreres.md`.
-- **Com es fa un carrer nou**: recorre'l a Street View cada ~25 m, mirant carrer avall amb el panell
-  inclinat cap a terra (`…,90y,<rumb>h,75t`), i anota a cada costat si hi ha vorera, l'amplada
-  (compara amb un carril, ~3 m, o una porta, ~0,9 m) i si té vorada. Desa les captures a
-  `data/carrers/<carrer>/streetview/` i la taula a `data/carrers/<carrer>/voreres.md`.
+- **Quins carrers**: tots els carrers dels dos pobles del mapa, Abraveses i Sitrama de Tera (al
+  nord, travessat per la N-525). Els recorreguts són a `data/carrers/santibanez/voreres.md`,
+  `data/carrers/abraveses/voreres.md` i `data/carrers/sitrama/voreres.md`. A Sitrama no hi ha
+  voreres fora de la N-525; a Abraveses, a la C. Santibáñez, la C. el Cristo i trams de la C.
+  Santiago i la C. Calzada. La resta de carrers són `kind: asphalt`: la calçada fins a les façanes.
+- **Com es fa un carrer nou**: recorre'l a Street View cada 25–40 m, mirant carrer avall amb el
+  panell inclinat cap a terra (`…,90y,<rumb>h,75t`), i anota a cada costat si hi ha vorera,
+  l'amplada (compara amb un carril, ~3 m, o una porta, ~0,9 m) i si té vorada. Sense Street View,
+  mira la vista de satèl·lit. Desa les captures a `data/carrers/<poble o carrer>/streetview/` i la
+  taula a `data/carrers/<poble o carrer>/voreres.md`.
+- **Peces i cruïlles**: un carrer pot fer diverses peces a l'OSM (branques). Per defecte, l'eix es
+  retalla a la zona edificada (cases del Cadastre + 30 m), i `within` el retalla a una capsa UTM
+  (una carretera). A les cruïlles, el carrer que surt abans a la fitxa es queda l'espai.
 - **Geometria** (`sidewalks.py`): per a cada punt de l'eix de l'OSM, la distància a la parcel·la del
   Cadastre de cada costat és on queda la façana o la tàpia (o la vora de la calçada, si la parcel·la
   hi entra a fons: allà la casa i la tàpia s'enretiren). La vorada és aquesta distància menys
@@ -431,7 +438,18 @@ Calle Santibáñez:
 ```
 
 - `from`/`to` d'un tram es projecten sobre l'eix; sense `from`, des del començament, i sense `to`,
-  fins al final.
+  fins al final. El tram s'aplica a les peces on cau algun dels seus extrems, i el costat es mira
+  amb la direcció del mateix tram.
+- `kind: asphalt` també és «sense vorera»: la calçada afegida és del mateix ferm que el carrer
+  (asfalt o terra) i arriba sota la façana. Davant d'un camp s'atura a 2 m de la calçada de l'OSM
+  (`fill_max_m`) i hi segueix un voral de terra de 2,5 m (`verge_max_m`). Un `verge` no passa de
+  4,5 m (`max_m`).
+- `surface: paved | dirt` és el ferm del carrer. Mana sobre el que la foto dona a la calçada de l'OSM
+  (el formigó clar dels carrers de Sitrama sortia com a terra, amb l'ortofoto projectada).
+- Les claus que comencen per `_` són valors compartits (àncores YAML: `*vorera`, `*sense_vorera`,
+  `*voral`).
+- El poble (`village.py`) només veu la calçada de l'OSM, no l'afegida: si no, trauria les tàpies que
+  hi toquen com si fossin dins la carretera.
 - Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres
   (blanc), el voral (marró) i l'asfalt afegit (blau) sobre l'ortofoto, a `tmp/voreres_planta.png`.
 

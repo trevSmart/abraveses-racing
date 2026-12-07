@@ -2671,7 +2671,7 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
 
     buildings_u = unary_union(part_polys + extra)
     # Les voreres (sidewalks.py) també són carrer: sense arbres al damunt.
-    road_core = unary_union([roads_u.buffer(1.0), *getattr(ground, "street_polys", [])])
+    road_core = unary_union([roads_u.buffer(1.0), *getattr(ground, "street_polys", []), *getattr(ground, "fill_polys", [])])
 
     def facing_street(ax, ay, bx, by, nx, ny) -> bool:
         mx, my = (ax + bx) / 2, (ay + by) / 2
