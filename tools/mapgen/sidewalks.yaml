@@ -1,0 +1,38 @@
+# Voreres i vorals per carrer (vegeu sidewalks.py i AGENTS.md, «Voreres»).
+#
+# `from` i `to` són punts UTM (EPSG:25830) sobre l'eix: el tram modelat va de l'un a l'altre.
+# Cada costat porta `default` llevat dels trams de `stretches`, que van de `from` a `to` (punts UTM
+# que es projecten sobre l'eix; sense `from`, des del començament, i sense `to`, fins al final).
+# `side` és el costat del carrer en punts cardinals (N, S, E, O).
+#
+# kind: sidewalk  vorera de `width_m` des de la parcel·la, vorada de `kerb_m`, `color` i `kerb_color` (sRGB)
+#       asphalt   l'asfalt arriba a la parcel·la; `verge_m` deixa una franja de terra al peu
+#       verge     voral pla de terra (`color`), sense vorada ni foto
+#
+# Les mides surten de Street View (només referència): una porta fa ~0,9 m i un carril ~3 m.
+
+Calle Santibáñez:
+  osm: {ref: ZA-P-2547, highway: tertiary}
+  # Del pont de l'entrada (abans, carretera sense vorera) a la cruïlla amb la C. el Cristo.
+  from: [259878.0, 4653028.0]
+  to: [260243.0, 4652957.0]
+  photo: "Street View, set. 2024: recorregut d'oest a est cada ~25 m (data/carrers/santibanez/voreres.md)"
+  default: {kind: sidewalk, width_m: 1.2, kerb_m: 0.13, color: [168, 163, 152], kerb_color: [190, 186, 176]}
+  stretches:
+    # Costat nord: vorera sempre; més ampla davant les cases noves (garatges) i a la marquesina.
+    - {side: N, to: [259925.0, 4653022.6], width_m: 1.3}
+    - {side: N, from: [259925.0, 4653022.6], to: [260020.0, 4653026.0], width_m: 1.1}
+    - {side: N, from: [260020.0, 4653026.0], to: [260090.0, 4652999.0], width_m: 1.0}
+    - {side: N, from: [260090.0, 4652999.0], to: [260135.0, 4652993.5], width_m: 1.4}
+    - {side: N, from: [260135.0, 4652993.5], to: [260175.0, 4652984.0], width_m: 0.9}
+    - {side: N, from: [260210.0, 4652970.0], width_m: 1.5}
+    # Costat sud.
+    - {side: S, to: [259950.0, 4653025.0], width_m: 1.4}
+    - {side: S, from: [259950.0, 4653025.0], to: [259975.0, 4653033.0], width_m: 0.9}
+    - {side: S, from: [259975.0, 4653033.0], to: [260020.0, 4653026.0], width_m: 1.5}
+    - {side: S, from: [260020.0, 4653026.0], to: [260045.0, 4653014.0], width_m: 1.8}
+    - {side: S, from: [260045.0, 4653014.0], to: [260090.0, 4652999.0], width_m: 1.3}
+    - {side: S, from: [260140.0, 4652992.0], to: [260175.0, 4652984.0], width_m: 0.9}
+    - {side: S, from: [260175.0, 4652984.0], to: [260212.0, 4652970.0], width_m: 1.1}
+    # La casa blanca de la cantonada: sense vorera, l'asfalt arriba a la paret amb terra al peu.
+    - {side: S, from: [260212.0, 4652970.0], kind: asphalt, verge_m: 0.35, verge_color: [138, 120, 98]}

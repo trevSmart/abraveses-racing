@@ -43,6 +43,7 @@ python tools/mapgen/fetch_cadastre.py           # torna a baixar el Cadastre (da
 python tools/mapgen/casa_info.py <ref>          # expedient d'una casa (vegeu més avall)
 python tools/mapgen/preview_casa.py <ref>       # previsualitza una casa i les seves tàpies (tmp/)
 python tools/mapgen/cases_status.py             # recompte de cases → data/cases/ESTAT.md
+python tools/mapgen/preview_sidewalks.py        # planta de les voreres sobre l'ortofoto (tmp/)
 cd web && npm run dev                           # joc a http://localhost:5173
 cd web && npm run build                         # tsc + vite build
 ```
@@ -62,6 +63,7 @@ necessita.
 | `tools/mapgen/walls.yaml` | **fitxes de tàpia a mida**: llargada de la vora cadastral, alçada de la foto |
 | `tools/mapgen/roofs.yaml` | **teulades vistes des de dalt**: forma i material de cada part, també de les cases sense fitxa (vegeu «Teulades vistes des de dalt») |
 | `tools/mapgen/walls.py` | quines vores tenen tàpia segons l'ombra de l'ortofoto, i com es resolen les fitxes |
+| `tools/mapgen/sidewalks.yaml`, `sidewalks.py` | **voreres i vorals per carrer**, de Street View (vegeu «Voreres») |
 | `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense) |
 | `tools/mapgen/casa_info.py` | expedient d'una casa per preparar-ne la fitxa |
 | `tools/mapgen/preview_casa.py`, `preview_casa.html` | previsualització d'una casa sobre terreny pla, amb les arestes i les vores de la parcel·la |
@@ -390,6 +392,48 @@ Es manté el que no es veu des de dalt (ràfec, frontal).
 - `wings` només funciona si la planta té un vèrtex entrant (el registre avisa «teulada per ales»).
 - Per comparar, posa la càmera del joc a la vertical amb la mateixa escala que Google Maps a
   zoom 20 (0,111 m/px): el sol ve del sud, així que el vessant nord surt fosc.
+
+## Voreres (`sidewalks.yaml`)
+
+Sense fitxa, entre la calçada i les cases hi ha el terreny elevat amb l'ortofoto projectada, i s'hi
+veuen les ombres i les teulades estirades. Amb fitxa, cada costat del carrer es modela en 3D:
+
+- **Quins carrers**: de moment, la C. Santibáñez (del pont de l'entrada a la cruïlla amb la C. el
+  Cristo). El recorregut de Street View i les amplades són a `data/carrers/santibanez/voreres.md`.
+- **Com es fa un carrer nou**: recorre'l a Street View cada ~25 m, mirant carrer avall amb el panell
+  inclinat cap a terra (`…,90y,<rumb>h,75t`), i anota a cada costat si hi ha vorera, l'amplada
+  (compara amb un carril, ~3 m, o una porta, ~0,9 m) i si té vorada. Desa les captures a
+  `data/carrers/<carrer>/streetview/` i la taula a `data/carrers/<carrer>/voreres.md`.
+- **Geometria** (`sidewalks.py`): per a cada punt de l'eix de l'OSM, la distància a la parcel·la del
+  Cadastre de cada costat és on queda la façana o la tàpia (o la vora de la calçada, si la parcel·la
+  hi entra a fons: allà la casa i la tàpia s'enretiren). La vorada és aquesta distància menys
+  `width_m`, suavitzada. Entre la vorada i la calçada de l'OSM s'hi afegeix asfalt; si no hi cap
+  tot, les voreres s'aprimen fins a deixar `min_road_m` de calçada. Els buits de menys de 14 m entre
+  parcel·les (un portal, un camp sense parcel·la) es tracten com a façana; un buit més llarg és una
+  cruïlla i la vorera s'hi acaba.
+- **Al món**: les lloses (de 2 m, cadascuna amb un to lleugerament diferent) i la vorada van a
+  `road_sidewalk_*`, i el voral a `road_verge_*`. Són terra per al cotxe (hi pot pujar). El terreny
+  de sota s'enfonsa, i `Ground.height` hi dona l'alçada de la vorera: cases, tàpies i pals hi
+  queden recolzats. Al joc, la vorera és formigó amb el color de vèrtex (sense ortofoto) i el voral,
+  terra (frena com un camí de terra).
+
+```yaml
+Calle Santibáñez:
+  osm: {ref: ZA-P-2547, highway: tertiary}   # vies de l'eix (`name` o `ref`) i tipus (ample a l'OSM)
+  from: [E, N]               # tram modelat, de punt a punt (UTM, sobre l'eix)
+  to: [E, N]
+  min_road_m: 4.4            # opcional: calçada mínima entre vorades
+  default: {kind: sidewalk, width_m: 1.2, kerb_m: 0.13, color: [r, g, b], kerb_color: [r, g, b]}
+  stretches:                 # trams que canvien el `default`, per costat (N, S, E, O)
+    - {side: N, from: [E, N], to: [E, N], width_m: 1.4}
+    - {side: S, from: [E, N], kind: asphalt, verge_m: 0.35, verge_color: [r, g, b]}  # sense vorera
+    - {side: S, from: [E, N], to: [E, N], kind: verge, color: [r, g, b]}             # voral de terra
+```
+
+- `from`/`to` d'un tram es projecten sobre l'eix; sense `from`, des del començament, i sense `to`,
+  fins al final.
+- Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres
+  (blanc), el voral (marró) i l'asfalt afegit (blau) sobre l'ortofoto, a `tmp/voreres_planta.png`.
 
 ### Recorregut de tàpies d'un carrer
 

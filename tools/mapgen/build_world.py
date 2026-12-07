@@ -57,7 +57,11 @@ class DemSampler:
 
 class Ground:
     """Alçada local del terreny: MDT + llits dels rius i sèquies + elevació fora dels camins (els
-    carrers queden en una pista enfonsada)."""
+    carrers queden en una pista enfonsada).
+
+    Les voreres i els vorals (`street`, de sidewalks.py) compten com a carrer: el terreny no s'hi
+    eleva i queda sota la llosa. Amb `surface=True`, `height` hi dona l'alçada de la vorera, i les
+    cases, les tàpies i els pals hi queden recolzats."""
 
     def __init__(
         self,
@@ -68,13 +72,19 @@ class Ground:
         road_polys: list[Polygon],
         cfg: dict,
         water=None,
+        street=None,
     ) -> None:
         self.dem = dem
         self.ox = ox
         self.oy = oy
         self.z_min = z_min
         self.road_polys = road_polys
-        self.tree = shapely.STRtree(road_polys) if road_polys else None
+        pieces = list(street.pieces) if street is not None else []
+        self.street_polys = [p.poly for p in pieces]
+        self.street_tops = np.array([p.top_m for p in pieces], dtype=np.float64)
+        self.street_tree = shapely.STRtree(self.street_polys) if pieces else None
+        flat = list(road_polys) + self.street_polys
+        self.tree = shapely.STRtree(flat) if flat else None
         self.raise_m = float(cfg.get("offroad_raise_m", 0.5))
         self.margin_m = float(cfg.get("offroad_margin_m", 0.8))
         self.ramp_m = float(cfg.get("offroad_ramp_m", 1.2))
@@ -105,7 +115,21 @@ class Ground:
             return np.zeros(xs.shape, dtype=bool)
         return (self.water.water_distance(xs, ys) < margin_m).reshape(xs.shape)
 
-    def height(self, xs: np.ndarray | float, ys: np.ndarray | float, raised: bool = True) -> np.ndarray:
+    def street_top(self, xs: np.ndarray, ys: np.ndarray, reach_m: float = 0.2) -> np.ndarray:
+        """Alçada de la vorera o el voral sobre la calçada; NaN fora (a més de `reach_m`)."""
+        top = np.full(xs.size, np.nan)
+        if self.street_tree is None:
+            return top.reshape(xs.shape)
+        pts = shapely.points(xs.ravel(), ys.ravel())
+        idx = self.street_tree.query_nearest(pts, max_distance=reach_m, all_matches=False)
+        top[idx[0]] = self.street_tops[idx[1]]
+        return top.reshape(xs.shape)
+
+    def height(
+        self, xs: np.ndarray | float, ys: np.ndarray | float, raised: bool = True, surface: bool = True
+    ) -> np.ndarray:
+        """`raised`: amb l'elevació de fora dels camins. `surface`: sobre una vorera, la seva
+        alçada (per recolzar-hi coses); el terreny la demana sense, perquè quedi sota la llosa."""
         xs = np.asarray(xs, dtype=np.float64)
         ys = np.asarray(ys, dtype=np.float64)
         dem = self.dem(self.ox + xs, self.oy + ys)
@@ -117,6 +141,9 @@ class Ground:
             h = h + self.water.carve(xs, ys, dem).reshape(xs.shape) * t
         if raised:
             h = h - 0.08 + (self.raise_m + 0.08) * t
+            if surface and self.street_tree is not None:
+                top = self.street_top(xs, ys)
+                h = np.where(np.isfinite(top), dem - self.z_min + 0.03 + np.nan_to_num(top), h)
         return h
 
 
@@ -188,7 +215,7 @@ def _compress_world(raw_glb: Path, out_glb: Path) -> None:
 
 def _terrain_mesh(ground: Ground, meta: dict, res: int) -> trimesh.Trimesh:
     gx, gy = _grid(float(meta["size_m"]), res)
-    z = ground.height(gx, gy)
+    z = ground.height(gx, gy, surface=False)
     if ground.water is not None:
         surf = ground.water.surface_y(ground, gx, gy)
         cap = np.isfinite(surf)
@@ -675,13 +702,19 @@ def _surface_color(c: tuple[int, int, int], surface: str) -> tuple[int, int, int
     return tuple(int(np.clip((lum + (v - lum) * sat_boost) * 0.8, 0, 255)) for v in (r, g, b))  # type: ignore[return-value]
 
 
-def _road_meshes(ground: Ground, meta: dict, roads: RoadPieces, tile_m: float = 100.0) -> list[tuple[str, trimesh.Trimesh]]:
+def _road_meshes(
+    ground: Ground, meta: dict, roads: RoadPieces, tile_m: float = 100.0, cut=None
+) -> list[tuple[str, trimesh.Trimesh]]:
     """Calçada enganxada al relleu, una malla per superfície (asfalt / terra) i rajola de 100 m
-    perquè el raycast descarti per bounding sphere. On s'encreuen, l'asfalt mana."""
+    perquè el raycast descarti per bounding sphere. On s'encreuen, l'asfalt mana. `cut`: on hi ha
+    vorera o voral (la calçada no hi passa per sota)."""
     if not roads.polys:
         return []
     paved = unary_union([p for p, s in zip(roads.polys, roads.surfaces) if s == "paved"])
     dirt = unary_union([p for p, s in zip(roads.polys, roads.surfaces) if s == "dirt"]).difference(paved)
+    if cut is not None and not cut.is_empty:
+        paved = paved.difference(cut)
+        dirt = dirt.difference(cut)
     half = float(meta["size_m"]) / 2.0
     edges = np.arange(-half, half, tile_m)
     out: list[tuple[str, trimesh.Trimesh]] = []
@@ -830,12 +863,20 @@ def build_world(use_blender: bool = False) -> Path:
 
     ortho = _load_ortho(cfg)
     roads = _road_polygons(gdf, cfg, ortho)
+    # Voreres dels carrers amb fitxa (sidewalks.yaml). L'asfalt que l'OSM no hi posa (la calçada
+    # real és més ampla) s'afegeix a la calçada abans de fer el terreny.
+    from sidewalks import build_street_layout, sidewalk_meshes
+
+    street = build_street_layout(cfg, gdf, roads.polys, ox, oy)
+    roads.polys += street.asphalt
+    roads.surfaces += ["paved"] * len(street.asphalt)
     water = _load_water(cfg, dem, ox, oy, half)
-    ground = Ground(dem, ox, oy, meta["elevation_min_m"], roads.polys, cfg, water)
+    ground = Ground(dem, ox, oy, meta["elevation_min_m"], roads.polys, cfg, water, street)
 
     mesh_res = int(cfg.get("terrain_mesh_resolution", cfg["terrain_resolution"]))
     # Les UV del terreny les calcula el joc (projecció planar de l'ortofoto).
-    paved_polys = [p for p, s in zip(roads.polys, roads.surfaces) if s == "paved"]
+    # Al talús de darrere la vorera tampoc hi va la foto.
+    paved_polys = [p for p, s in zip(roads.polys, roads.surfaces) if s == "paved"] + ground.street_polys
     terrain_tiles = _terrain_tiles(
         ground, meta, mesh_res, int(cfg.get("terrain_tiles", 8)), paved_polys, ortho
     )
@@ -843,7 +884,9 @@ def build_world(use_blender: bool = False) -> Path:
     _write_streets(cfg, gdf, ox, oy, half)
     village = _build_village(cfg, ground, ortho, ox, oy)
     zone = village.zone if village else None
-    road_parts = _road_meshes(ground, meta, roads)
+    street_u = unary_union(ground.street_polys) if ground.street_polys else None
+    road_parts = _road_meshes(ground, meta, roads, cut=street_u)
+    road_parts += sidewalk_meshes(street, ground)
     green_parts = _green_meshes(gdf, ground, exclude=zone)
     building_parts = _building_meshes(gdf if zone is None else gdf[~gdf.intersects(zone)], cfg, ground)
     _write_trees(cfg, _scatter_trees(gdf, cfg, ground, exclude=zone))
