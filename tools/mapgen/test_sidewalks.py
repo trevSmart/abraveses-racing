@@ -1,0 +1,148 @@
+"""Voreres de sidewalks.py: on va la vorada, on s'afegeix asfalt i on s'acaba la vorera."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+from shapely.geometry import LineString, Point, box
+from shapely.ops import unary_union
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from sidewalks import (  # noqa: E402
+    Stretch,
+    _prism,
+    facade_offsets,
+    fill_short_gaps,
+    kerb_offsets,
+    side_of,
+    street_layout,
+)
+
+SIDEWALK = {"width_m": 1.2, "kerb_m": 0.13, "color": [170, 165, 150], "kerb_color": [190, 186, 176]}
+
+
+def _street(north_y: float = 4.5, south_y: float = -4.5, gap=None):
+    """Eix y = 0 de x = 0 a 60, calçada de l'OSM de 6 m i parcel·les a partir de `north_y` i
+    `south_y`. `gap`: (x0, x1) sense parcel·la al nord (una cruïlla o un portal)."""
+    axis = LineString([(0, 0), (60, 0)])
+    road = axis.buffer(3.0, cap_style=2)
+    north = box(-10, north_y, 70, 30)
+    if gap:
+        north = north.difference(box(gap[0], north_y - 1, gap[1], 31))
+    parcels = unary_union([north, box(-10, -30, 70, south_y)])
+    return axis, road, parcels
+
+
+def _both(kind: str = "sidewalk", spec=None) -> list[Stretch]:
+    spec = spec or SIDEWALK
+    return [Stretch(1, 0, 60, kind, spec), Stretch(-1, 0, 60, kind, spec)]
+
+
+def _area(pieces, kind: str, side_y: float) -> float:
+    return sum(p.poly.area for p in pieces if p.kind == kind and np.sign(p.poly.centroid.y) == np.sign(side_y))
+
+
+class OffsetsTest(unittest.TestCase):
+    def test_compass_side(self) -> None:
+        axis = LineString([(0, 0), (10, 0)])
+        self.assertEqual(side_of(axis, "N"), 1)
+        self.assertEqual(side_of(axis, "S"), -1)
+        self.assertEqual(side_of(LineString([(10, 0), (0, 0)]), "N"), -1)
+
+    def test_short_gap_is_filled_and_long_one_kept(self) -> None:
+        d = np.array([2.0, np.nan, np.nan, 3.0] + [np.nan] * 40 + [2.0])
+        out = fill_short_gaps(d, 0.5, 14.0)
+        np.testing.assert_allclose(out[:4], [2.0, 2 + 1 / 3, 2 + 2 / 3, 3.0])
+        self.assertTrue(np.isnan(out[10]))
+
+    def test_parcel_deep_in_the_road_moves_to_its_edge(self) -> None:
+        out = facade_offsets(np.array([0.5, 2.6, 4.0, np.nan]), 3.0)
+        np.testing.assert_allclose(out[:3], [3.2, 2.6, 4.0])
+        self.assertTrue(np.isnan(out[3]))
+
+    def test_narrow_street_thins_the_sidewalks(self) -> None:
+        d = np.full(20, 3.0)
+        w = np.full(20, 1.2)
+        kl, kr = kerb_offsets(d, d, w, w, 4.4, 2)
+        np.testing.assert_allclose(kl + kr, 4.4, atol=1e-6)
+
+    def test_road_shifts_away_from_the_tight_side(self) -> None:
+        # L'eix va a 0,8 m de les parcel·les del sud i a 5 m de les del nord.
+        n = np.full(20, 5.0)
+        s = np.full(20, 0.8)
+        w = np.full(20, 1.0)
+        kl, kr = kerb_offsets(n, s, w, w, 4.0, 2)
+        self.assertAlmostEqual(float(kl[10]), 4.1)  # voreres a 0,9: només hi caben 1,8 m
+        self.assertLess(float(kr[10]), 0.0)  # la vorada sud és a l'altra banda de l'eix
+
+
+class LayoutTest(unittest.TestCase):
+    def test_wide_street_gets_sidewalks_and_extra_asphalt(self) -> None:
+        axis, road, parcels = _street()
+        lay = street_layout(axis, road, parcels, _both(), 3.0)
+        for side_y in (1, -1):
+            self.assertGreater(_area(lay.pieces, "sidewalk", side_y), 50.0)
+            self.assertGreater(_area(lay.pieces, "kerb", side_y), 8.0)
+        # De la calçada (3 m) a la vorada (4,5 − 1,2 = 3,3 m): asfalt afegit.
+        added = unary_union(lay.asphalt)
+        self.assertTrue(added.contains(Point(30, 3.15)))
+        self.assertTrue(added.contains(Point(30, -3.15)))
+        walks = unary_union([p.poly for p in lay.pieces])
+        self.assertTrue(walks.contains(Point(30, 4.0)))
+        self.assertFalse(walks.contains(Point(30, 3.1)))
+
+    def test_sidewalk_tucks_under_the_facade(self) -> None:
+        axis, road, parcels = _street()
+        lay = street_layout(axis, road, parcels, _both(), 3.0)
+        walks = unary_union([p.poly for p in lay.pieces])
+        self.assertTrue(walks.contains(Point(30, 4.6)))
+        self.assertFalse(walks.contains(Point(30, 5.0)))
+
+    def test_junction_breaks_the_sidewalk(self) -> None:
+        axis, road, parcels = _street(gap=(15, 40))
+        lay = street_layout(axis, road, parcels, _both(), 3.0)
+        walks = unary_union([p.poly for p in lay.pieces])
+        self.assertFalse(walks.intersects(Point(27.5, 4.0).buffer(0.5)))
+        self.assertTrue(walks.contains(Point(10, 4.0)))
+
+    def test_short_gap_keeps_the_sidewalk(self) -> None:
+        axis, road, parcels = _street(gap=(28, 31))
+        lay = street_layout(axis, road, parcels, _both(), 3.0)
+        walks = unary_union([p.poly for p in lay.pieces])
+        self.assertTrue(walks.contains(Point(29.5, 4.0)))
+
+    def test_side_street_is_not_covered(self) -> None:
+        axis, road, parcels = _street(gap=(15, 40))
+        side = LineString([(27.5, 0), (27.5, 30)]).buffer(2.5, cap_style=2)
+        lay = street_layout(axis, road.union(side), parcels, _both(), 3.0)
+        walks = unary_union([p.poly for p in lay.pieces])
+        self.assertAlmostEqual(walks.intersection(side.difference(road)).area, 0.0, places=3)
+
+    def test_asphalt_to_the_wall_with_a_dirt_strip(self) -> None:
+        axis, road, parcels = _street()
+        spec = {"verge_m": 0.35, "verge_color": [140, 120, 100]}
+        lay = street_layout(axis, road, parcels, [Stretch(-1, 0, 60, "asphalt", spec)], 3.0)
+        self.assertTrue(unary_union(lay.asphalt).contains(Point(30, -4.0)))
+        verge = unary_union([p.poly for p in lay.pieces if p.kind == "verge"])
+        self.assertTrue(verge.contains(Point(30, -4.35)))
+        self.assertFalse(any(p.kind == "sidewalk" for p in lay.pieces))
+
+
+class PrismTest(unittest.TestCase):
+    def test_faces_point_out_and_up(self) -> None:
+        mesh = _prism(box(0, 0, 4, 1), lambda xs, ys: np.zeros(len(xs)), 0.15, np.array([200, 200, 200, 255]))
+        center = mesh.vertices.mean(axis=0)
+        for face, normal in zip(mesh.faces, mesh.face_normals):
+            mid = mesh.vertices[face].mean(axis=0)
+            if abs(normal[1]) > 0.9:
+                self.assertGreater(normal[1], 0)  # la cara de dalt, cap amunt
+            else:
+                self.assertGreater(float(np.dot(normal, mid - center)), 0)  # les laterals, cap enfora
+
+
+if __name__ == "__main__":
+    unittest.main()

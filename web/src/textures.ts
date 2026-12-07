@@ -327,6 +327,17 @@ export function dirtDetail(): THREE.DataTexture {
   return grayTexture(size, normalizeDetail(v, 0.15));
 }
 
+/** Formigó de vorera: gra fi i pla, clapes de brutícia suaus i alguna pedreta. ~2 m per repetició. */
+export function concreteDetail(): THREE.DataTexture {
+  const size = DETAIL_SIZE;
+  const v = fbm(size, 4, 4, 51, 0.5);
+  const grain = fbm(size, 160, 1, 52);
+  for (let i = 0; i < v.length; i++) v[i] = v[i] * 0.5 + grain[i] * 0.5;
+  speckles(v, size, Math.round(1800 * K * K), Math.max(0.5, 0.5 * K), 1.2 * K, 0.12, 53);
+  speckles(v, size, Math.round(90 * K * K), 3 * K, 9 * K, 0.06, 54);
+  return grayTexture(size, normalizeDetail(v, 0.09));
+}
+
 /** Arrebossat de façana: taques, regalims verticals i gra. ~2,5 m per repetició. */
 export function plasterDetail(): THREE.DataTexture {
   const size = DETAIL_SIZE;

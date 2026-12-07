@@ -10,6 +10,7 @@ import { addWorldDetail, houseWear, setGroundHeights, setHouseWear, weatherUnifo
 import {
   asphaltMaps,
   barkMap,
+  concreteDetail,
   dirtDetail,
   foliageMap,
   groundDetail,
@@ -312,6 +313,7 @@ const detailTextures = {
   asphalt: asphalt.albedo,
   asphaltSurface: asphalt.surface,
   dirt: dirtDetail(),
+  concrete: concreteDetail(),
   plaster: plasterDetail(),
   stone: stoneDetail(),
   brick: brickDetail(),
@@ -1328,7 +1330,8 @@ function surfaceAt(x: number, z: number): Surface {
   if (!hit) {
     return "offroad";
   }
-  return hit.object.name.toLowerCase().includes("dirt") ? "dirt" : "paved";
+  // La vorera és ferma com l'asfalt; el voral, de terra.
+  return /dirt|verge/.test(hit.object.name.toLowerCase()) ? "dirt" : "paved";
 }
 
 /** Alçada de la làmina si queda per damunt del terra de les rodes; null si el cotxe va eixut.
@@ -1664,6 +1667,11 @@ const worldMaterials = {
   // El camí de terra mostra la mateixa ortofoto que el terreny (la rep a sharedTerrainMaterials):
   // un color pla feia una taca uniforme amb la vora tallada en sec contra la foto del voltant.
   roadDirt: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.97 }),
+  // Voreres (sidewalks.py): formigó amb el color de la fitxa per vèrtex, sense ortofoto. Cada
+  // llosa porta un to una mica diferent i la vorada és més clara.
+  sidewalk: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
+  // Voral de terra al peu de les cases on no hi ha vorera: tampoc porta la foto.
+  verge: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }),
 };
 worldMaterials.roadDirt.onBeforeCompile = (shader) => injectOrthoShader(shader);
 // Arrebossat amb antirepetició: les façanes són llises i grans i el patró de 2,5 m es veia repetit.
@@ -1682,6 +1690,8 @@ addWorldDetail(worldMaterials.road, {
   fade: [45, 170],
 });
 addWorldDetail(worldMaterials.roadDirt, { map: detailTextures.dirt, mode: "top", scaleM: 2.2, strength: 1, secondScale: 0.12, fade: [40, 150] });
+addWorldDetail(worldMaterials.sidewalk, { map: detailTextures.concrete, mode: "top", scaleM: 2, strength: 0.9, secondScale: 0.14, fade: [35, 140] });
+addWorldDetail(worldMaterials.verge, { map: detailTextures.dirt, mode: "top", scaleM: 2.2, strength: 1, secondScale: 0.12, fade: [40, 150] });
 // Dins d'una casa, parets, teulada i accessoris d'aquella casa no es dibuixen.
 installHouseHide(worldMaterials.building);
 installHouseHide(worldMaterials.tapia);
@@ -1823,7 +1833,14 @@ function tintWorld(root: THREE.Object3D): void {
       roadMeshes.push(mesh);
       groundMeshes.push(mesh);
       mesh.userData.lazyBvh = true;
-      mesh.material = mesh.name.toLowerCase().includes("dirt") ? worldMaterials.roadDirt : worldMaterials.road;
+      const roadName = mesh.name.toLowerCase();
+      mesh.material = roadName.includes("sidewalk")
+        ? worldMaterials.sidewalk
+        : roadName.includes("verge")
+          ? worldMaterials.verge
+          : roadName.includes("dirt")
+            ? worldMaterials.roadDirt
+            : worldMaterials.road;
       return;
     }
     if (kind === "terrain") {
