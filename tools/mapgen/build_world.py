@@ -822,7 +822,7 @@ def _build_village(cfg: dict, ground: Ground, ortho, ox: float, oy: float):
     if not cfg.get("village_detail") or not list(cad.glob("BuildingPart*.gml")) or ortho is None:
         print("Village: sense dades del Cadastre o ortofoto; executa fetch_cadastre.py i fetch_ortho.py")
         return None
-    village = build_village(cfg, ground, ortho, ground.road_polys, ox, oy)
+    village = build_village(cfg, ground, ortho, getattr(ground, "osm_road_polys", ground.road_polys), ox, oy)
     path = ensure_parent(cfg["paths"]["village_json"])
     with path.open("w", encoding="utf-8") as f:
         json.dump(
@@ -867,11 +867,25 @@ def build_world(use_blender: bool = False) -> Path:
     # real és més ampla) s'afegeix a la calçada abans de fer el terreny.
     from sidewalks import build_street_layout, sidewalk_meshes
 
-    street = build_street_layout(cfg, gdf, roads.polys, ox, oy)
+    street = build_street_layout(cfg, gdf, roads.polys, ox, oy, roads.surfaces)
+    # El ferm de la fitxa del carrer mana sobre el color de la foto (formigó clar ≠ terra).
+    changed = 0
+    for zone, surface in street.surface_zones:
+        for i, poly in enumerate(roads.polys):
+            if roads.surfaces[i] != surface and poly.intersection(zone).area > 0.5 * poly.area:
+                roads.surfaces[i] = surface
+                changed += 1
+    if changed:
+        print(f"Voreres: {changed} trams de calçada canvien de ferm segons la fitxa del carrer")
+    osm_road_polys = list(roads.polys)
     roads.polys += street.asphalt
-    roads.surfaces += ["paved"] * len(street.asphalt)
+    roads.surfaces += street.surfaces
     water = _load_water(cfg, dem, ox, oy, half)
     ground = Ground(dem, ox, oy, meta["elevation_min_m"], roads.polys, cfg, water, street)
+    # El poble mira la calçada de l'OSM: on l'asfalt afegit arriba a la parcel·la, les tàpies i les
+    # façanes s'hi queden (si no, les trauria com si fossin dins la carretera).
+    ground.osm_road_polys = osm_road_polys
+    ground.fill_polys = list(street.asphalt)
 
     mesh_res = int(cfg.get("terrain_mesh_resolution", cfg["terrain_resolution"]))
     # Les UV del terreny les calcula el joc (projecció planar de l'ortofoto).

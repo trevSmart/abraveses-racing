@@ -13,7 +13,11 @@ from shapely.ops import unary_union
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sidewalks import (  # noqa: E402
+    Piece,
+    StreetLayout,
     Stretch,
+    street_axes,
+    stretches_from_spec,
     _prism,
     facade_offsets,
     fill_short_gaps,
@@ -130,6 +134,55 @@ class LayoutTest(unittest.TestCase):
         verge = unary_union([p.poly for p in lay.pieces if p.kind == "verge"])
         self.assertTrue(verge.contains(Point(30, -4.35)))
         self.assertFalse(any(p.kind == "sidewalk" for p in lay.pieces))
+
+
+class FieldTest(unittest.TestCase):
+    def test_no_sidewalk_street_stops_before_a_field(self) -> None:
+        # Parcel·la del nord a 7,9 m (un camp): asfalt fins a 2 m de la calçada de l'OSM i voral de
+        # terra de 2,5 m més (fins a 7,5 m de l'eix); després, el camp.
+        axis, road, parcels = _street(north_y=7.9)
+        lay = street_layout(axis, road, parcels, [Stretch(1, 0, 60, "asphalt", {})], 3.0)
+        self.assertTrue(unary_union(lay.asphalt).contains(Point(30, 4.5)))
+        verge = unary_union([p.poly for p in lay.pieces if p.kind == "verge"])
+        self.assertTrue(verge.contains(Point(30, 6.0)))
+        self.assertFalse(verge.union(unary_union(lay.asphalt)).contains(Point(30, 7.7)))
+
+    def test_no_sidewalk_street_reaches_under_the_facade(self) -> None:
+        axis, road, parcels = _street(north_y=4.0)
+        lay = street_layout(axis, road, parcels, [Stretch(1, 0, 60, "asphalt", {})], 3.0)
+        self.assertTrue(unary_union(lay.asphalt).contains(Point(30, 4.15)))
+        self.assertFalse(any(p.kind == "verge" for p in lay.pieces))
+
+
+class StreetsTest(unittest.TestCase):
+    def test_branches_become_pieces_and_within_clips(self) -> None:
+        import geopandas as gpd
+
+        rows = gpd.GeoDataFrame(geometry=[LineString([(0, 0), (100, 0)]), LineString([(50, 0), (50, 40)])])
+        self.assertEqual(len(street_axes(rows)), 2)
+        clipped = street_axes(rows, within=[0, -5, 30, 5])
+        self.assertEqual(len(clipped), 1)
+        self.assertAlmostEqual(clipped[0].length, 30.0)
+
+    def test_stretch_only_on_its_piece_and_side_follows_the_turn(self) -> None:
+        # Una peça que va cap a l'est i gira cap al nord: el tram de la part nord, al costat E.
+        axis = LineString([(0, 0), (50, 0), (50, 50)])
+        spec = {"default": {"kind": "asphalt"}, "stretches": [{"side": "E", "from": [50, 20], "to": [50, 45], "kind": "sidewalk"}]}
+        _, st = stretches_from_spec(axis, spec, 0.0, 0.0)
+        walk = [s for s in st if s.kind == "sidewalk"]
+        self.assertEqual(len(walk), 1)
+        self.assertEqual(walk[0].side, -1)  # anant cap al nord, l'est és a la dreta
+        other = LineString([(0, 100), (40, 100)])
+        _, st2 = stretches_from_spec(other, spec, 0.0, 0.0)
+        self.assertFalse(any(s.kind == "sidewalk" for s in st2))
+
+    def test_crossing_streets_do_not_overlap(self) -> None:
+        first = StreetLayout([Piece(box(0, 0, 10, 2), "sidewalk", 0.13, (1, 1, 1))], [box(0, 2, 10, 3)], ["paved"])
+        second = StreetLayout([Piece(box(5, 0, 15, 2), "sidewalk", 0.13, (1, 1, 1))], [box(5, 1, 15, 4)], ["dirt"])
+        rest = second.without(first)
+        self.assertAlmostEqual(sum(p.poly.area for p in rest.pieces), 10.0)
+        self.assertAlmostEqual(sum(a.area for a in rest.asphalt), 30.0 - 5.0 - 5.0)
+        self.assertEqual(set(rest.surfaces), {"dirt"})
 
 
 class PrismTest(unittest.TestCase):

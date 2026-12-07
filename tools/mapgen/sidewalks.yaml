@@ -10,8 +10,27 @@
 #       verge     voral pla de terra (`color`), sense vorada ni foto
 #
 # Les mides surten de Street View (només referència): una porta fa ~0,9 m i un carril ~3 m.
+#
+# Sense `from` ni `to`, la fitxa és de tot el carrer, amb totes les peces que fa a l'OSM (branques).
+# `within: [E0, N0, E1, N1]` (UTM) retalla la via al tros que és carrer (una carretera que surt del
+# poble). Les claus que comencen per `_` són valors compartits.
+#
+# kind: asphalt també és un carrer sense vorera: la calçada (del mateix ferm que el carrer) arriba a
+# la façana. Davant d'un camp s'atura a `fill_max_m` (2 m) de la calçada de l'OSM i hi segueix un
+# voral de terra de `verge_max_m` (2,5 m). Un `verge` no passa de `max_m` (4,5 m).
+#
+# `surface: paved | dirt`: el ferm del carrer, que mana sobre el que la foto dona a la calçada de
+# l'OSM (el formigó clar dels carrers surt com a terra). Tots els carrers dels pobles són pavimentats.
+#
+# Recorregut i captures: data/carrers/<poble>/voreres.md. L'ordre compta: a les cruïlles, el
+# carrer que surt abans es queda l'espai.
+
+_vorera: &vorera {kind: sidewalk, width_m: 1.2, kerb_m: 0.13, color: [168, 163, 152], kerb_color: [190, 186, 176]}
+_sense_vorera: &sense_vorera {kind: asphalt}
+_voral: &voral {kind: verge, color: [150, 132, 108]}
 
 Calle Santibáñez:
+  surface: paved
   osm: {ref: ZA-P-2547, highway: tertiary}
   # Del pont de l'entrada (abans, carretera sense vorera) a la cruïlla amb la C. el Cristo.
   from: [259878.0, 4653028.0]
@@ -36,3 +55,72 @@ Calle Santibáñez:
     - {side: S, from: [260175.0, 4652984.0], to: [260212.0, 4652970.0], width_m: 1.1}
     # La casa blanca de la cantonada: sense vorera, l'asfalt arriba a la paret amb terra al peu.
     - {side: S, from: [260212.0, 4652970.0], kind: asphalt, verge_m: 0.35, verge_color: [138, 120, 98]}
+
+# --- Abraveses de Tera ---------------------------------------------------------------------------
+
+Calle el Cristo:
+  surface: paved
+  osm: {name: Calle el Cristo}
+  # La carretera continua cap a Micereces: el carrer s'acaba amb les últimes cases (E 260548).
+  within: [260200, 4652680, 260548, 4653000]
+  photo: "Street View, set. 2024 (data/carrers/abraveses/voreres.md)"
+  default: *vorera
+  stretches:
+    # Passeig de llamborda vermella amb bancs, davant del camp (costat sud-oest).
+    - {side: S, from: [260420.0, 4652786.0], to: [260548.0, 4652720.0], width_m: 2.2, color: [170, 96, 82], kerb_color: [188, 182, 172]}
+    - {side: N, from: [260500.0, 4652744.0], to: [260548.0, 4652720.0], width_m: 0.8}
+    # Ramal cap a l'est: al final és un camí arran de la sèquia, sense vorera.
+    - {side: N, from: [260415.0, 4652902.0], to: [260500.0, 4652906.0], <<: *voral}
+    - {side: S, from: [260415.0, 4652902.0], to: [260500.0, 4652906.0], <<: *voral}
+    # Ramal nord-sud de prop de la C. Taburete: llamborda grisa.
+    - {side: E, from: [260301.3, 4652774.1], to: [260290.0, 4652864.0], color: [160, 156, 150]}
+    - {side: O, from: [260301.3, 4652774.1], to: [260290.0, 4652864.0], color: [160, 156, 150]}
+
+Calle Santiago:
+  surface: paved
+  osm: {name: Calle Santiago}
+  photo: "Street View, set. 2024: voreres estretes al tram sud, la resta sense"
+  default: *sense_vorera
+  stretches:
+    - {side: E, from: [260216.2, 4653032.1], to: [260184.0, 4653168.0], <<: *vorera, width_m: 0.8}
+    - {side: O, from: [260216.2, 4653032.1], to: [260184.0, 4653168.0], <<: *vorera, width_m: 0.8}
+
+Calle Calzada:
+  surface: paved
+  osm: {name: Calle Calzada}
+  photo: "Street View, set. 2024: sense vorera; voreres estretes al ramal de la C. de la Iglesia"
+  default: *sense_vorera
+  stretches:
+    - {side: N, from: [260072.0, 4653068.0], to: [260125.0, 4653058.0], <<: *vorera, width_m: 0.7}
+    - {side: S, from: [260072.0, 4653068.0], to: [260125.0, 4653058.0], <<: *vorera, width_m: 0.7}
+
+Calle de la Iglesia: {osm: {name: Calle de la Iglesia}, surface: paved, default: *sense_vorera, photo: "Street View i satèl·lit: sense vorera"}
+Calle Viriato: {osm: {name: Calle Viriato}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: carreró sense vorera"}
+Calle Taburete: {osm: {name: Calle Taburete}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024: sense vorera"}
+Calle La Rinconada: {osm: {name: Calle La Rinconada}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024: sense vorera"}
+
+# --- Sitrama de Tera -----------------------------------------------------------------------------
+
+N-525 (Sitrama):
+  surface: paved
+  osm: {ref: N-525}
+  within: [259290, 4654600, 259870, 4654730]
+  photo: "Street View, set. 2024: carretera amb vorals de terra i dos trams de vorera (data/carrers/sitrama/voreres.md)"
+  default: *voral
+  stretches:
+    - {side: N, from: [259378.5, 4654689.7], to: [259545.0, 4654675.5], <<: *vorera, width_m: 1.8}
+    - {side: S, from: [259405.0, 4654687.4], to: [259545.0, 4654675.5], <<: *vorera, width_m: 1.2}
+    - {side: N, from: [259715.0, 4654661.1], to: [259770.0, 4654656.6], <<: *vorera, width_m: 1.5}
+
+# Cap carrer de Sitrama no té vorera: l'asfalt o el formigó arriba a les façanes i les tàpies.
+Calle Real: {osm: {name: Calle Real}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Calle Larga: {osm: {name: Calle Larga}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Calle Las Paneras: {osm: {name: Calle Las Paneras}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Calle Álamo: {osm: {name: Calle Álamo}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Calle Callejina: {osm: {name: Calle Callejina}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Calle La Iglesia: {osm: {name: Calle La Iglesia}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Travesía Alta: {osm: {name: Travesía Alta}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Travesía Baja: {osm: {name: Travesía Baja}, surface: paved, default: *sense_vorera, photo: "Street View, set. 2024"}
+Calle Valdelatorre: {osm: {name: Calle Valdelatorre}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: pavimentat, sense vorera"}
+Calle Caño: {osm: {name: Calle Caño}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: pavimentat, sense vorera"}
+Calle Las Bodegas: {osm: {name: Calle Las Bodegas}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: pavimentat, sense vorera"}

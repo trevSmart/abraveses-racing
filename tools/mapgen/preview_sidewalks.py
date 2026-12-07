@@ -20,7 +20,7 @@ half = float(cfg["terrain_size_m"]) / 2
 gdf = gpd.clip(_local_geom(gpd.read_file(cfg["paths"]["osm_geojson"]), ox, oy), box(-half, -half, half, half))
 ortho = _load_ortho(cfg)
 roads = _road_polygons(gdf, cfg, ortho)
-lay = build_street_layout(cfg, gdf, roads.polys, ox, oy)
+lay = build_street_layout(cfg, gdf, roads.polys, ox, oy, roads.surfaces)
 # Per defecte, la C. Santibáñez (UTM).
 e0, e1, n0, n1 = (float(a) for a in sys.argv[1:5]) if len(sys.argv) > 4 else (259870, 260260, 4652940, 4653060)
 x0, x1, y0, y1 = e0 - ox, e1 - ox, n0 - oy, n1 - oy
