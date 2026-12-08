@@ -34,3 +34,10 @@ Fitxa feta el 2026-10-08.
 ## Correccions de l'usuari
 
 - Cap, de moment.
+
+## 2026-12-08: finestres que suraven sobre la ruïna
+
+- Al joc, les façanes de la part1 (la ruïna, parets de 1,9 m sense teulada) que no són a la fitxa
+  duien finestres generades a l'altura d'una planta normal, i quedaven per sobre del mur.
+- Arreglat de manera general a `village.py`: una finestra generada que no cap sota el capdamunt del
+  mur (amb 0,25 m de marge) no es posa. La fitxa no canvia. Captura: `joc_SO.jpg`.
