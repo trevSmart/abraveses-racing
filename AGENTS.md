@@ -514,7 +514,7 @@ Sèquia del camí de l'ermita:
 Amb el mode dev (Maj+D), **Maj+V** parteix la pantalla: el joc a l'esquerra i, a la dreta, la captura
 de Street View més propera al cotxe i més ben orientada cap on va (distància + 0,3 m per grau de
 diferència de rumb, fins a 35 m). L'etiqueta de sota diu la distància al panorama, el rumb, la data i
-el panoId. Les captures són a `data/streetview/` (fora del git): el servidor de desenvolupament les
+el panoId. Quan canvia la captura, la nova entra amb un fos de 180 ms. Les captures són a `data/streetview/` (fora del git): el servidor de desenvolupament les
 serveix a `/__streetview/` i el build no les inclou mai.
 
 Les captures es fan amb el Chrome de l'usuari (l'extensió Claude in Chrome). Un navegador automatitzat
@@ -532,7 +532,16 @@ Les captures es fan amb el Chrome de l'usuari (l'extensió Claude in Chrome). Un
    la copia a `data/streetview/img/` i l'anota a `captures.jsonl`.
 4. `python tools/streetview/route.py index` escriu `index.json` (coordenades locals del joc).
 
-Fet el 2026-12-08: la C. Santibáñez, 40 captures de 20 panorames (set. del 2024).
+- Abans de capturar, resol el panorama de cada parada (només navegar i llegir el panoId): sovint
+  dues parades veïnes cauen al mateix panorama, i n'hi ha prou amb una captura per panorama i rumb.
+- Si la finestra de Chrome és ampla (pantalla completa), les tessel·les nítides triguen molt i les
+  captures surten borroses: estreny-la abans de començar.
+- Retalla la ruta a la zona edificada: l'OSM allarga alguns carrers fins al camp, sovint sense
+  Street View.
+
+Fet el 2026-12-08: 302 captures de 122 panorames (set. del 2024; un tram de la C. Santiago, nov. del
+2008) a la C. Santibáñez (cada ~8–10 m), la C. Santiago, la C. el Cristo, la C. Calzada, la C. de la
+Iglesia, la C. Taburete, la C. Viriato i la Rinconada. Sitrama i els camins de fora del poble no hi són.
 
 ### Recorregut de tàpies d'un carrer
 

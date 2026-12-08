@@ -3,7 +3,7 @@
 //
 // Les captures (data/streetview/, fora del git) només són referència: el servidor de
 // desenvolupament de Vite les serveix a /__streetview/ i el build no les inclou mai.
-// Es generen amb tools/streetview/route.py i web/scripts/capture-streetview.mjs.
+// Es generen amb tools/streetview/route.py i el Chrome de l'usuari (vegeu AGENTS.md).
 
 /** Una captura de `index.json`: posició local del panorama (x = est, z = −nord) i rumb. */
 type Capture = {
@@ -22,7 +22,7 @@ const MAX_DIST_M = 35;
 /** Metres de penalització per cada grau de diferència de rumb (30° ≈ 9 m). */
 const HEADING_WEIGHT = 0.3;
 /** Interval mínim entre dues cerques. */
-const UPDATE_MS = 300;
+const UPDATE_MS = 150;
 
 function angleDiff(a: number, b: number): number {
   const d = Math.abs((((a - b) % 360) + 360) % 360);
@@ -31,7 +31,9 @@ function angleDiff(a: number, b: number): number {
 
 export class StreetViewPane {
   private readonly root: HTMLElement | null;
-  private readonly img: HTMLImageElement | null;
+  /** Les dues imatges apilades: `front` és la visible; la nova es carrega a l'altra i hi fa un fos. */
+  private front: HTMLImageElement | null;
+  private back: HTMLImageElement | null;
   private readonly label: HTMLElement | null;
   private captures: Capture[] | null = null;
   private loading: Promise<void> | null = null;
@@ -42,7 +44,9 @@ export class StreetViewPane {
 
   constructor() {
     this.root = document.getElementById("sv-pane");
-    this.img = this.root?.querySelector("img") ?? null;
+    const imgs = this.root?.querySelectorAll("img");
+    this.front = imgs?.[0] ?? null;
+    this.back = imgs?.[1] ?? null;
     this.label = this.root?.querySelector<HTMLElement>(".sv-label") ?? null;
   }
 
@@ -71,7 +75,7 @@ export class StreetViewPane {
           this.captures = [];
           console.warn("Street View: no hi ha captures locals", err);
           this.setLabel(
-            "No hi ha captures de Street View. Genera-les amb tools/streetview/route.py i npm run capture-streetview (vegeu AGENTS.md).",
+            "No hi ha captures de Street View. Genera-les amb tools/streetview/route.py (vegeu AGENTS.md).",
           );
         });
     }
@@ -114,7 +118,7 @@ export class StreetViewPane {
     if (!best) {
       this.current = null;
       this.pending = null;
-      this.img?.removeAttribute("src");
+      this.front?.classList.remove("on");
       this.setLabel(`Cap captura a menys de ${MAX_DIST_M} m · cotxe ${headingDeg.toFixed(0)}°`);
       return;
     }
@@ -132,10 +136,16 @@ export class StreetViewPane {
     this.pending = next;
     const pre = new Image();
     pre.onload = () => {
-      if (this.pending !== next || !this.img) {
+      if (this.pending !== next || !this.front || !this.back) {
         return;
       }
-      this.img.src = pre.src;
+      // La imatge ja és a la memòria cau: es posa a la de sota i passa a sobre amb el fos del CSS.
+      const incoming = this.back;
+      incoming.src = pre.src;
+      incoming.classList.add("on");
+      this.front.classList.remove("on");
+      this.back = this.front;
+      this.front = incoming;
       this.current = next;
       this.pending = null;
       this.setLabel(info);
