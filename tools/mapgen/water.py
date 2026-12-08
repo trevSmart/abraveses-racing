@@ -71,13 +71,16 @@ SPEC_REACH_M = 10.0
 # La malla del terreny fa ~2,6 m per cel·la i no pot fer una rasa de mig metre.
 LINED_INNER_M = 0.5  # ample de l'aigua entre parets
 LINED_WALL_M = 0.09  # gruix de cada paret
-LINED_TOP_M = 0.28  # capdamunt de les parets sobre el terreny
-LINED_FLOOR_M = 0.06  # fons de la canaleta sobre el terreny
-LINED_WATER_M = 0.14  # alçada de l'aigua sobre el fons
+LINED_TOP_M = 0.16  # capdamunt de les parets sobre el terreny (una sequiola real en sobresurt ~15 cm)
+LINED_FLOOR_M = 0.03  # fons de la canaleta sobre el terreny
+LINED_WATER_M = 0.09  # alçada de l'aigua sobre el fons
 LINED_SKIRT_M = 0.35  # les parets baixen fins aquí sota el terreny (no queda cap forat als desnivells)
 LINED_STEP_M = 1.0
 LINED_OFF_ROAD_M = 0.45  # no es posa sobre la calçada (el traçat de l'IGN de vegades hi cau a sobre)
 LINED_RGB = (176, 172, 162)  # formigó, sRGB
+# Arran d'un camí, el terreny fa la rampa de l'elevació de fora dels camins: la canaleta s'aparta
+# fins a la part plana (com a molt aquests metres), o la paret del costat del camí queda enlairada.
+LINED_MAX_SHIFT_M = 3.0
 
 
 @dataclass
@@ -168,6 +171,26 @@ def _srgb_lin(c: tuple[int, int, int]) -> list[int]:
     return [int(round(255 * (v / 255) ** 2.2)) for v in c] + [255]
 
 
+def _off_ramp(pts: np.ndarray, ground, half_w: float) -> np.ndarray:
+    """Aparta els punts de la canaleta dels camins fins a la part plana del terreny (fora de la rampa
+    de `offroad_margin_m` + `offroad_ramp_m`), seguint el gradient de la distància a la calçada."""
+    clear = float(getattr(ground, "margin_m", 0.0)) + float(getattr(ground, "ramp_m", 0.0)) + half_w + 0.1
+    dist = np.asarray(ground.road_distance(pts[:, 0], pts[:, 1]), dtype=np.float64)
+    if clear <= half_w + 0.1 or not np.isfinite(dist).any():
+        return pts
+    e = 0.3
+    rd = ground.road_distance
+    gx = (np.asarray(rd(pts[:, 0] + e, pts[:, 1])) - np.asarray(rd(pts[:, 0] - e, pts[:, 1]))) / (2 * e)
+    gy = (np.asarray(rd(pts[:, 0], pts[:, 1] + e)) - np.asarray(rd(pts[:, 0], pts[:, 1] - e))) / (2 * e)
+    g = np.column_stack([gx, gy])
+    g = np.where(np.isfinite(g), g, 0.0)
+    g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+    shift = np.clip(clear - np.where(np.isfinite(dist), dist, clear), 0.0, LINED_MAX_SHIFT_M)
+    # Sense salts: el desplaçament es reparteix al llarg de la canaleta.
+    shift = ndimage.uniform_filter1d(ndimage.maximum_filter1d(shift, 5, mode="nearest"), 5, mode="nearest")
+    return pts + g * shift[:, None]
+
+
 def lined_meshes(lines: list[LineString], ground, half: float) -> tuple[trimesh.Trimesh | None, trimesh.Trimesh | None]:
     """Canaleta de formigó (perfil en U) i làmina d'aigua de cada tram de sequiola, posades sobre el
     terreny. Es talla on el traçat passa per la calçada o surt del mapa."""
@@ -189,18 +212,16 @@ def lined_meshes(lines: list[LineString], ground, half: float) -> tuple[trimesh.
     color = _srgb_lin(LINED_RGB)
     for line in lines:
         n = max(2, int(np.ceil(line.length / LINED_STEP_M)) + 1)
-        pts = np.array([line.interpolate(d).coords[0] for d in np.linspace(0.0, line.length, n)])
+        pts = _off_ramp(np.array([line.interpolate(d).coords[0] for d in np.linspace(0.0, line.length, n)]), ground, ho)
         tangent = np.gradient(pts, axis=0)
         tangent /= np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1e-9)
         normal = np.column_stack([-tangent[:, 1], tangent[:, 0]])
-        # El fons va a mig camí entre la mitjana i el punt més alt de la secció (en un pendent, el
-        # terreny no tapa l'aigua i la paret de baix no queda enlairada), suavitzat: no fa graons.
+        # La canaleta s'assenta a l'alçada mitjana de la secció, suavitzada perquè l'aigua no faci
+        # graons. Amb el punt més alt, la paret de baix quedava enlairada fins a mig metre.
         hs = np.stack(
             [np.asarray(ground.height(q[:, 0], q[:, 1]), dtype=np.float64) for q in (pts, pts + normal * ho, pts - normal * ho)]
-        )
-        hs = 0.5 * (hs.max(axis=0) + hs.mean(axis=0))
-        base = ndimage.maximum_filter1d(hs, 3, mode="nearest")
-        base = ndimage.uniform_filter1d(base, 3, mode="nearest")
+        ).mean(axis=0)
+        base = ndimage.uniform_filter1d(hs, 3, mode="nearest")
         ok = (np.abs(pts) <= half - ho).all(axis=1) & (ground.road_distance(pts[:, 0], pts[:, 1]) > LINED_OFF_ROAD_M + ho)
         downhill = base[-1] <= base[0]
         flow = tangent * (1.0 if downhill else -1.0)

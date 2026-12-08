@@ -496,7 +496,8 @@ Sèquia del camí de l'ermita:
 - `show: lined`: sequiola de formigó de ~0,5 m (una línia fosca i recta a les fotos, sovint arran
   d'un camí). Es fa una canaleta en U sobre el terreny, sense excavar-lo (`prop_ditch_lined`, sense
   col·lisió) amb la làmina d'aigua a dins (`water_ditch_lined`). Les mides són a `water.py`
-  (`LINED_*`). No es posa sobre la calçada.
+  (`LINED_*`): sobresurt ~16 cm i s'assenta a l'alçada mitjana del terreny. No es posa sobre la
+  calçada, i arran d'un camí s'aparta fins a la part plana, fora de la rampa de l'elevació (fins a 3 m).
 - Sense fitxa, el curs és una rasa o un riu excavat (`waterways` de `config.yaml`). Una rasa amb
   vegetació entre camps es deixa així.
 - Les fitxes s'apliquen en ordre: una fitxa posterior ja no veu el tram que n'ha tret una d'anterior.
