@@ -58,6 +58,9 @@ idèntiques d'hort no es planten enlloc: el blat, la gespa i l'herbassar els pos
 el camp obert es queda amb l'ortofoto i els arbres detectats (pollancre de columna, alzina,
 frondosa, fruiter).
 
+Un tram pot portar `scale` (mida dels arbres; 1 = la del model, una frondosa d'uns 7 m) i
+`depth` amb `rowGap` per fer-ne una massa de diverses fileres.
+
 Els trams `Carrer · …` són les façanes: els dos costats de cada carrer amb nom, llevat de la
 N-525, de la ZA-P-2547 a l'oest del rètol i de la sortida sud del Cristo. Surten de l'eix de
 l'OSM. El que es veu de debò (blat, hort, chopera, un arbre que entra al carrer) va a sobre,
@@ -71,7 +74,7 @@ carrer s'obre al camp.
 
 | Carrer | El que es veu |
 |---|---|
-| ZA-P-2547, de l'oest fins al rètol (E 259394–259885) | Nord: blat de moro fins a E ~259582, després rostoll. Sud: voral sec i naus. Al rètol, chopera arran del sud. |
+| ZA-P-2547, de l'oest fins al rètol (E 259394–259885) | Nord: blat de moro fins a E ~259582, després rostoll. Sud: voral sec i naus. Del E 259743 al rètol, chopera de pollancres arran del sud (dues fileres), que substitueix els arbres de l'ortofoto. |
 | C. Santibáñez, del rètol a la plaça | Anotat a `santibanez/vegetacio.md` (hort, túnel de frondoses, blat). De E 260115 cap a la plaça, façanes. |
 | C. Santiago | Façanes. Al tram nord (E 260256–260329) hort de fruiters a la dreta, anant al nord-est, i camp sec. Al final, la chopera: no es tapa. |
 | C. Calzada | Murs. Una frondosa entra pel sud a E 260077. Gespa darrere la tanca de pilars. Un matoll a E 260186. |

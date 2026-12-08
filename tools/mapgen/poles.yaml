@@ -15,11 +15,18 @@
 - id: sb-03
   at: [260027.4, 4653026.3]
   line: santibanez
-  photo: "7748 C. Santibáñez, rumb 105: pal al voral nord, uns 35 m endavant"
+  lamp: true
+  photo: "7748 C. Santibáñez, rumb 105: pal al voral nord, uns 35 m endavant; el braç del fanal es veu des de 45QgYZF… rumb 291"
 - id: sb-04
   at: [260038.9, 4653011.8]
   line: santibanez
   photo: "18 C. Santibáñez, rumb 190: pal davant la casa de maó del porxo"
+- id: sb-04b
+  # Arran del mur de bloc del nord, just abans de l'entrada sense porta (correcció de l'usuari 2026-12-08).
+  at: [260056.4, 4653013.1]
+  line: santibanez
+  lamp: true
+  photo: "45QgYZF_xXOZOj63T0zlGQ (E 260042), rumb 111: fanal al voral nord, ~15 m endavant"
 - id: sb-05
   # A 4,15 m de l'eix de Santibáñez queia al mig de la Rinconada. És a la cantonada
   # oest de la boca, arran de la tàpia del pati (fora de les dues calçades).
@@ -51,6 +58,12 @@
   line: [santibanez, cristo]
   lamp: true
   photo: "1 C. Santibáñez, rumb 120: fanal davant el cobert beix, al voral i no a la cruïlla"
+- id: cr-00
+  # A la cantonada sud-oest del centre mèdic, a tocar de la plataforma de l'entrada (correcció de
+  # l'usuari 2026-12-08).
+  at: [260247.7, 4652963.3]
+  line: cristo
+  photo: "17 C. El Cristo, rumb 100, i LnQ-AwmM6SUZw7BcH31Z3g (E 260226), rumb 110: pal a la cantonada sud del centre mèdic"
 - id: cr-01
   at: [260252.7, 4652956.4]
   line: cristo

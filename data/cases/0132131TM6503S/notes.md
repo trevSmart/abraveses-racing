@@ -39,3 +39,15 @@ Nau d'uns 27 × 7 m al sud de la parcel·la (centre UTM 259953.7, 4653019.6). A 
 de 2024 (7742 ZA-P-2547, mirant cap al sud-est) el costat del carrer és un mur de bloc cec.
 `wall_material: block`, color `[176, 172, 164]`, ràfec 2,6 m (estimat: no hi ha obertura de
 referència). Les quatre façanes van sense obertures.
+
+## Correccions de l'usuari (2026-12-08)
+
+- La nau del carrer (`extra_parts`) no és a dues aigües. Panells k1thrKTEdYs98H4maZWU2w rumb 94 i
+  gfmxW52ODL1FTDse8JSb9g rumb 86: és un cobert de parets de bloc (beix fins a ~1,3 m, gris a dalt)
+  acabades rectes a ~2,5 m, amb una coberta fosca d'una sola aigua per damunt, sobre pals. Entre la
+  paret i la coberta hi queda un buit. Es fa amb `walls_top_m` (element nou de `village.py`), `shed`
+  cap al sud i `material: metal`. El costat d'on cau l'aigua és una estimació: des del carrer només
+  se'n veu el cantell.
+- El cobert arriba a l'oest fins a la vora amb el solar `0132136` (E 259944), on la paret és
+  préssec arrebossada. Abans s'aturava a E 259949.
+- El muret de davant del solar `0132136` és de tova amb teula, no de pedra amb reixa (`walls.yaml`).

@@ -1,6 +1,6 @@
 # Estat de les cases del poble
 
-Generat per `tools/mapgen/cases_status.py` el 2026-11-01; **no l'editis a mà**.
+Generat per `tools/mapgen/cases_status.py` el 2026-12-08; **no l'editis a mà**.
 Les cases són les del joc (referències cadastrals de `web/public/village.json`). Per fer una
 casa, vegeu la skill `casa-a-mida` (`.claude/skills/casa-a-mida/SKILL.md`).
 
@@ -148,7 +148,7 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `0432832TM6503S` | Calle Taburete | habitatge | 2005 | 172 | 3 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `0432833TM6503S` | Calle Taburete | habitatge | 1900 | 124 | 3 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `0432839TM6503S` | Calle Taburete | industrial | 1995 | 81 | 1 | 2 | sí | 1 | 2026-10-09 | — |
-| `0332004TM6503S` | Calle Viriato | habitatge | 1900 | 71 | 2 | 3 | sí | 1 | 2026-10-09 | — |
+| `0332004TM6503S` | Calle Viriato | habitatge | 1900 | 71 | 2 | 3 | sí | 2 | 2026-10-09 | — |
 | `0332007TM6503S` | Calle Viriato | habitatge | 1900 | 169 | 2 | 2 | sí | 2 | 2026-10-10 | — |
 | `0332703TM6503S` | Calle Viriato | habitatge | 1900 | 183 | 3 | 1 | no | 0 | 2026-10-09 | Street View (1), satèl·lit, captures del joc |
 | `0333608TM6503S` | Calle Viriato | habitatge | 1900 | 457 | 3 | 3 | sí | 1 | 2026-10-10 | — |
@@ -180,7 +180,7 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `0431705TM6503S` | Calle el Cristo | habitatge | 1995 | 146 | 2 | 4 | sí | 1 | 2026-10-09 | — |
 | `0431706TM6503S` | Calle el Cristo | habitatge | 1900 | 269 | 3 | 2 | sí | 1 | 2026-10-09 | — |
 | `0432384TM6503S` | Calle el Cristo | habitatge | 2026 | 165 | 2 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
-| `0432601TM6503S` | Calle el Cristo | servei públic | 1978 | 82 | 1 | 4 | sí | 1 | 2026-10-09 | — |
+| `0432601TM6503S` | Calle el Cristo | servei públic | 1978 | 82 | 1 | 4 | sí | 1 | 2026-12-08 | — |
 | `0432819TM6503S` | Calle el Cristo | comerç | 1933 | 93 | 1 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `0432821TM6503S` | Calle el Cristo | habitatge | 1973 | 437 | 3 | 2 | sí | 1 | 2026-10-09 | — |
 | `0432822TM6503S` | Calle el Cristo | habitatge | 1900 | 272 | 2 | 2 | sí | 2 | 2026-10-09 | — |

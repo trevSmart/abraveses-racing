@@ -29,3 +29,13 @@ Fitxa feta el 2026-10-08.
 ## Correccions de l'usuari
 
 - Cap, de moment.
+
+## Correccions de l'usuari (2026-12-08)
+
+- «La sèrie de finques de la vorera dreta no s'assemblen res amb les reals» (SV KaKdKCD5JTN33V9_UEz-mQ, rumb 171).
+- La façana del carrer és la **NE** (5,55 m, t = 0 al sud), no la SE (que dona al pati del portal).
+  Casa groga d'una planta (ràfec 3,1 m; el Cadastre en diu 2): sòcol de pedra de 0,9 m i cantoneres
+  de pedra, porta de fusta a t 0,24 i finestra amb reixa a t 0,64 (`grille`, element nou).
+  Teulada a quatre aigües per ales (`wings`): sobre el rectangle mínim sobresortia cap al carrer.
+- Entre aquesta casa i la de maó (0431702) hi ha un portal de planxa gris de dues fulles sota un
+  teuladí (`walls.yaml`, `0431701-portal`, 2,5 m d'alt amb teula).

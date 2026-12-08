@@ -1,0 +1,48 @@
+# Peces de la Calle Santibáñez vistes a Street View (set. 2024). Coordenades UTM, EPSG:25830.
+# `offset_m` positiu és a l'esquerra del sentit de `along`.
+
+# Barrera del costat sud de la sortida oest (a l'esquerra sortint, rumb 292).
+- kind: guardrail
+  along:
+    - [259805.0, 4653049.5]
+    - [259843.4, 4653042.2]
+    - [259866.2, 4653032.9]
+    - [259905.0, 4653022.8]
+  offset_m: -4.4
+
+# Barrera curta del costat nord, al costat del rètol (a la dreta sortint).
+- kind: guardrail
+  along:
+    - [259858.0, 4653036.0]
+    - [259878.0, 4653027.5]
+    - [259900.0, 4653023.6]
+  offset_m: 4.6
+
+# Rètol «Abraveses de Tera», a la dreta sortint. El tauler mira a l'est, cap a qui surt.
+# A l'oest del punt de l'entrada: mirant cap a fora (rumb 292) queda a la dreta, davant.
+- kind: sign
+  at: [259862.5, 4653041.8]
+  facing: E
+
+# Pas de vianants del revolt (cruïlla de la Calzada). El centre és uns metres carretera
+# enllà del panorama: si no, queda sota la càmera i no es veu al rumb 69.
+- kind: crosswalk
+  at: [259977.4, 4653034.6]
+  heading: 69
+  span_m: 6.4
+  depth_m: 4.5
+
+# Pas de vianants de la cruïlla del Cristo, uns metres enllà del panorama (rumb 110).
+- kind: crosswalk
+  at: [260228.5, 4652965.9]
+  heading: 110
+  span_m: 8.5
+  depth_m: 5.0
+
+# Marquesina oberta, al sud de la palmera de la C. el Cristo, mirant al carrer.
+- kind: shelter
+  at: [260227.2, 4652994.2]
+  facing: E
+  length_m: 4.2
+  depth_m: 1.6
+  height_m: 2.35

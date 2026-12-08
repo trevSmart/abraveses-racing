@@ -19,7 +19,9 @@ from village import _srgb_to_linear, _w
 # Formigó gris, cables negres, braç del fanal i carcassa.
 CONCRETE = (174, 168, 158)
 CONCRETE_DARK = (128, 122, 112)
-WIRE = (42, 42, 44)
+WIRE = (70, 70, 72)
+# Gruix del cable (m). Amb 5,5 cm i gairebé negre es veia massa gruixut; un cable real en fa 1–2.
+WIRE_W = 0.025
 ARM = (70, 70, 72)
 LAMP = (214, 210, 196)
 # Tres cables, separats en vertical, amb una fletxa al mig del tram.
@@ -195,7 +197,7 @@ def build_power_poles(cfg: dict, ground, ox: float, oy: float) -> list[tuple[str
                 p1[1] -= drop
                 pts = _catenary(p0, p1, CABLE_SAG_M)
                 for u, v in zip(pts, pts[1:]):
-                    props.append(_ribbon(u, v, 0.055, WIRE))
+                    props.append(_ribbon(u, v, WIRE_W, WIRE))
 
     out = []
     if solids:

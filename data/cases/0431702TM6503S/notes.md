@@ -27,3 +27,11 @@ Fitxa feta el 2026-10-08.
 ## Correccions de l'usuari
 
 - Cap, de moment.
+
+## Correccions de l'usuari (2026-12-08)
+
+- La fitxa era a la **part3** (cobert de 6 m² del darrere) i la casa (part1, façana NE de 12,2 m)
+  sortia genèrica, grisa i amb el frontó al carrer. Ara la fitxa és a la part1.
+- Pis de maó amb balcó corregut de ferro i ràfec vermell; planta baixa crema amb sòcol de pedra.
+  Finestres del pis d'alumini marró (`frame` per obertura) i les de baix blanques. Testera N cega,
+  arrebossada (es veu per damunt del portal).

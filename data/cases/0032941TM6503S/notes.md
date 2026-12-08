@@ -51,3 +51,9 @@ Primera fitxa el 2026-10-08; anàlisi detallada (skill `casa-a-mida`) el 2026-10
 
 - Les amplades d'obertura medides inclouen els emmarcats; s'han reduït ~20 %.
 - El nombre i la posició dels pilars del cobert són aproximats (un cada ~3 m).
+
+## Correccions de l'usuari (2026-12-08)
+
+- Entre la paret alta del carrer (`0032941-maó`) i el muret de bloc hi faltava el portal corredís
+  de ferro (planxa gris fosc fins a ~1 m i barrots fins a ~1,8 m; SV k1thrKTEdYs98H4maZWU2w rumb 94).
+  `0032941-baix` arriba ara fins a la punta de la paret alta (E 259927) i porta el portal de 3,4 m.
