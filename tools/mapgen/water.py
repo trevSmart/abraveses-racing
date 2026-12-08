@@ -64,22 +64,36 @@ class Section:
         return self.bed_m / 2 + self.bank_m * 0.85
 
 
-# Una fitxa de `water_hidden.yaml` s'aplica al curs que passa a menys d'aquesta distància de `near`.
-HIDDEN_REACH_M = 10.0
+# Una fitxa de `water.yaml` s'aplica al curs que passa a menys d'aquesta distància de `near`.
+SPEC_REACH_M = 10.0
+
+# Sequiola de formigó (`show: lined`): canaleta prefabricada sobre el terreny, sense excavar-lo.
+# La malla del terreny fa ~2,6 m per cel·la i no pot fer una rasa de mig metre.
+LINED_INNER_M = 0.5  # ample de l'aigua entre parets
+LINED_WALL_M = 0.09  # gruix de cada paret
+LINED_TOP_M = 0.28  # capdamunt de les parets sobre el terreny
+LINED_FLOOR_M = 0.06  # fons de la canaleta sobre el terreny
+LINED_WATER_M = 0.14  # alçada de l'aigua sobre el fons
+LINED_SKIRT_M = 0.35  # les parets baixen fins aquí sota el terreny (no queda cap forat als desnivells)
+LINED_STEP_M = 1.0
+LINED_OFF_ROAD_M = 0.45  # no es posa sobre la calçada (el traçat de l'IGN de vegades hi cau a sobre)
+LINED_RGB = (176, 172, 162)  # formigó, sRGB
 
 
 @dataclass
-class HiddenSpec:
-    """Tram d'un curs de l'IGN que no es veu des de dalt (soterrat, sota un camí o sota el bosc)."""
+class WaterSpec:
+    """Tram d'un curs de l'IGN tal com es veu des de dalt: `none` (no es veu: soterrat, sota un camí o
+    sota el bosc) o `lined` (sequiola de formigó estreta)."""
 
     name: str
     near: tuple[float, float]  # local
     start: tuple[float, float] | None = None  # local; sense, des del començament del curs
     end: tuple[float, float] | None = None  # local; sense, fins al final
+    show: str = "none"
 
 
-def load_hidden_specs(path, ox: float, oy: float) -> list[HiddenSpec]:
-    """Fitxes de `water_hidden.yaml`: els punts UTM passen a coordenades locals."""
+def load_water_specs(path, ox: float, oy: float) -> list[WaterSpec]:
+    """Fitxes de `water.yaml`: els punts UTM passen a coordenades locals."""
     from pathlib import Path
 
     import yaml
@@ -91,20 +105,29 @@ def load_hidden_specs(path, ox: float, oy: float) -> list[HiddenSpec]:
     def loc(pt):
         return None if pt is None else (float(pt[0]) - ox, float(pt[1]) - oy)
 
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return [HiddenSpec(str(k), loc(v["near"]), loc(v.get("from")), loc(v.get("to"))) for k, v in data.items()]
+    out = []
+    for k, v in (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).items():
+        show = str(v.get("show", "none"))
+        if show not in ("none", "lined"):
+            raise ValueError(f"water.yaml: {k}: show ha de ser none o lined, no {show!r}")
+        out.append(WaterSpec(str(k), loc(v["near"]), loc(v.get("from")), loc(v.get("to")), show))
+    return out
 
 
-def hide_waterways(gdf: gpd.GeoDataFrame, specs: list[HiddenSpec]) -> gpd.GeoDataFrame:
+def split_waterways(
+    gdf: gpd.GeoDataFrame, specs: list[WaterSpec], quiet: bool = False
+) -> tuple[gpd.GeoDataFrame, list[LineString]]:
     """Treu de cada curs els trams de les fitxes (de `start` a `end`, projectats sobre el curs; sense
-    cap dels dos, el curs sencer). `gdf` en coordenades locals."""
+    cap dels dos, el curs sencer). Retorna els cursos que queden i els trams de sequiola (`lined`).
+    `gdf` en coordenades locals."""
     from shapely.geometry import MultiLineString, Point
     from shapely.ops import substring
 
     if not specs:
-        return gdf
+        return gdf, []
     gdf = gdf.copy()
     used: set[str] = set()
+    lined: list[LineString] = []
     for idx, row in gdf.iterrows():
         geom = row.geometry
         if geom is None or geom.is_empty:
@@ -114,7 +137,7 @@ def hide_waterways(gdf: gpd.GeoDataFrame, specs: list[HiddenSpec]) -> gpd.GeoDat
             near = Point(spec.near)
             kept = []
             for line in parts:
-                if line.distance(near) > HIDDEN_REACH_M:
+                if line.distance(near) > SPEC_REACH_M:
                     kept.append(line)
                     continue
                 used.add(spec.name)
@@ -125,13 +148,121 @@ def hide_waterways(gdf: gpd.GeoDataFrame, specs: list[HiddenSpec]) -> gpd.GeoDat
                     kept.append(substring(line, 0.0, a))
                 if line.length - b > STEP_M:
                     kept.append(substring(line, b, line.length))
+                if spec.show == "lined" and b - a > STEP_M:
+                    lined.append(substring(line, a, b))
             parts = kept
         gdf.at[idx, "geometry"] = MultiLineString(parts) if parts else None
-    for spec in specs:
-        if spec.name not in used:
-            print(f"  avís: la fitxa d'aigua amagada «{spec.name}» no toca cap curs")
-    print(f"Water: {len(used)} trams amagats (water_hidden.yaml)")
-    return gdf
+    if not quiet:
+        for spec in specs:
+            if spec.name not in used:
+                print(f"  avís: la fitxa d'aigua «{spec.name}» no toca cap curs")
+        n_lined = sum(1 for s in specs if s.show == "lined" and s.name in used)
+        print(
+            f"Water: {len(used) - n_lined} trams amagats i {n_lined} sequioles de formigó "
+            f"({sum(l.length for l in lined):.0f} m) (water.yaml)"
+        )
+    return gdf, lined
+
+
+def _srgb_lin(c: tuple[int, int, int]) -> list[int]:
+    return [int(round(255 * (v / 255) ** 2.2)) for v in c] + [255]
+
+
+def lined_meshes(lines: list[LineString], ground, half: float) -> tuple[trimesh.Trimesh | None, trimesh.Trimesh | None]:
+    """Canaleta de formigó (perfil en U) i làmina d'aigua de cada tram de sequiola, posades sobre el
+    terreny. Es talla on el traçat passa per la calçada o surt del mapa."""
+    concrete: list[trimesh.Trimesh] = []
+    water: list[trimesh.Trimesh] = []
+    hi = LINED_INNER_M / 2
+    ho = hi + LINED_WALL_M
+    # Perfil (desplaçament lateral, alçada relativa al terreny): parets i fons, de fora a fora.
+    profile = [
+        (-ho, -LINED_SKIRT_M), (-ho, LINED_TOP_M), (-hi, LINED_TOP_M), (-hi, LINED_FLOOR_M),
+        (hi, LINED_FLOOR_M), (hi, LINED_TOP_M), (ho, LINED_TOP_M), (ho, -LINED_SKIRT_M),
+    ]
+    # Tapes dels extrems: paret esquerra, fons i paret dreta.
+    caps = [
+        [(-ho, -LINED_SKIRT_M), (-ho, LINED_TOP_M), (-hi, LINED_TOP_M), (-hi, -LINED_SKIRT_M)],
+        [(-hi, -LINED_SKIRT_M), (-hi, LINED_FLOOR_M), (hi, LINED_FLOOR_M), (hi, -LINED_SKIRT_M)],
+        [(hi, -LINED_SKIRT_M), (hi, LINED_TOP_M), (ho, LINED_TOP_M), (ho, -LINED_SKIRT_M)],
+    ]
+    color = _srgb_lin(LINED_RGB)
+    for line in lines:
+        n = max(2, int(np.ceil(line.length / LINED_STEP_M)) + 1)
+        pts = np.array([line.interpolate(d).coords[0] for d in np.linspace(0.0, line.length, n)])
+        tangent = np.gradient(pts, axis=0)
+        tangent /= np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1e-9)
+        normal = np.column_stack([-tangent[:, 1], tangent[:, 0]])
+        # El fons va a mig camí entre la mitjana i el punt més alt de la secció (en un pendent, el
+        # terreny no tapa l'aigua i la paret de baix no queda enlairada), suavitzat: no fa graons.
+        hs = np.stack(
+            [np.asarray(ground.height(q[:, 0], q[:, 1]), dtype=np.float64) for q in (pts, pts + normal * ho, pts - normal * ho)]
+        )
+        hs = 0.5 * (hs.max(axis=0) + hs.mean(axis=0))
+        base = ndimage.maximum_filter1d(hs, 3, mode="nearest")
+        base = ndimage.uniform_filter1d(base, 3, mode="nearest")
+        ok = (np.abs(pts) <= half - ho).all(axis=1) & (ground.road_distance(pts[:, 0], pts[:, 1]) > LINED_OFF_ROAD_M + ho)
+        downhill = base[-1] <= base[0]
+        flow = tangent * (1.0 if downhill else -1.0)
+        # Trams seguits fora de la calçada.
+        runs, cur = [], []
+        for i in range(n):
+            if ok[i]:
+                cur.append(i)
+            elif cur:
+                runs.append(cur)
+                cur = []
+        if cur:
+            runs.append(cur)
+        for run in runs:
+            if len(run) < 2:
+                continue
+            P, N, B = pts[run], normal[run], base[run]
+            m = len(run)
+            k = len(profile)
+            verts = np.empty((m * k, 3))
+            for j, (off, dy) in enumerate(profile):
+                q = P + N * off
+                verts[j::k] = np.column_stack([q[:, 0], B + dy, -q[:, 1]])
+            faces = []
+            for i in range(m - 1):
+                for j in range(k - 1):
+                    a, b = i * k + j, i * k + j + 1
+                    c, d = a + k, b + k
+                    faces += [[a, c, b], [b, c, d]]
+            for end, sign in ((0, -1), (m - 1, 1)):
+                for quad in caps:
+                    o = len(verts)
+                    q = np.array([[*(P[end] + N[end] * off), B[end] + dy] for off, dy in quad])
+                    verts = np.vstack([verts, np.column_stack([q[:, 0], q[:, 2], -q[:, 1]])])
+                    f = [[o, o + 1, o + 2], [o, o + 2, o + 3]]
+                    faces += f if sign < 0 else [[x, z, y] for x, y, z in f]
+            mesh = trimesh.Trimesh(vertices=verts, faces=np.asarray(faces), process=False)
+            mesh.fix_normals()
+            mesh.visual.vertex_colors = np.tile(color, (len(mesh.vertices), 1)).astype(np.uint8)
+            concrete.append(mesh)
+            # Làmina d'aigua entre les parets (el mateix codi de color que els rius: corrent i fondària).
+            y = B + LINED_FLOOR_M + LINED_WATER_M
+            left, right = P + N * hi * 0.98, P - N * hi * 0.98
+            wv = np.empty((2 * m, 3))
+            wv[0::2] = np.column_stack([left[:, 0], y, -left[:, 1]])
+            wv[1::2] = np.column_stack([right[:, 0], y, -right[:, 1]])
+            i = np.arange(m - 1)
+            a, b, c, d = 2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 3
+            wm = trimesh.Trimesh(
+                vertices=wv, faces=np.concatenate([np.column_stack([a, b, c]), np.column_stack([b, d, c])]), process=False
+            )
+            if wm.face_normals[:, 1].mean() < 0:
+                wm.invert()
+            fx, fz = flow[run, 0], -flow[run, 1]
+            depth_b = int(np.clip(LINED_WATER_M / 2.0, 0.02, 1.0) * 255)
+            wm.visual.vertex_colors = Waterways._vertex_colors(fx, fz, depth_b, m)
+            water.append(wm)
+
+    def merge(parts):
+        return trimesh.util.concatenate(parts) if parts else None
+
+    return merge(concrete), merge(water)
 
 
 def _smoothstep(u: np.ndarray) -> np.ndarray:

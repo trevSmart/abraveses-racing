@@ -2,7 +2,7 @@
 
 Fet el 2026-12-08. La sèquia de l'IGN que anava arran del camí de l'ermita sortia al joc com un
 canal blau, però a la vista de satèl·lit no hi ha res: el traçat va sota el camí i pels camps. Ara
-la vista des de dalt mana: fitxes a `tools/mapgen/water_hidden.yaml`.
+la vista des de dalt mana: fitxes a `tools/mapgen/water.yaml`.
 
 ## Com s'ha fet
 
@@ -28,11 +28,24 @@ la vista des de dalt mana: fitxes a `tools/mapgen/water_hidden.yaml`.
 | Río Tera, Canal del Molino | | bosc de ribera, amb aigua a trossos | es queden |
 | Resta de sèquies (Santiago, cementiri, camps del nord) | | sequioles de formigó o rases | es queden |
 
-## Pendent
+## Sequioles de formigó
 
-- Les sequioles de formigó (~0,5 m) surten al joc com sèquies de ~4 m d'aigua (`ditch` a
-  `config.yaml`: llit d'1,2 m i talussos de 2,6 m). Caldria una secció més estreta per a les
-  sequioles revestides.
+Les sequioles de formigó (~0,5 m) sortien al joc com sèquies excavades de ~4 m d'aigua. Ara porten
+`show: lined` i són una canaleta estreta sobre el terreny, amb l'aigua a dins:
+
+| Sequiola | Curs de l'IGN |
+|---|---|
+| C. Santibáñez, a l'oest d'E 260200 | la del camí de l'ermita |
+| Camí del canal, de la C. el Cristo a la C. Santiago | quatre trams seguits |
+| Cementiri | |
+| C. Santiago, fins a la cantonada de l'est i cap al sud | |
+| Camps del nord, al llarg dels camins | |
+| Oest de la C. Calzada, entre oliveres i horts | |
+| ZA-P-2547, a l'est d'E 261080 | |
+| Camí del nord-est, el tram arran del camí | |
+
+Les rases amb vegetació entre camps (camps de l'est i del nord-oest) es queden com a rasa excavada.
 
 Captures del joc: `joc/ermita_sense_aigua_E260480_rumb136.jpg` (el lloc de la captura de
-l'usuari) i `joc/sequia_oest_E259930_rumb112.jpg` (el tram que es queda).
+l'usuari), `joc/sequiola_santibanez_E259930_rumb112.jpg` i `joc/sequiola_canal_E260508_rumb0.jpg`
+(les canaletes) i `joc/sequiola_santiago_E260640_rumb90.jpg`.

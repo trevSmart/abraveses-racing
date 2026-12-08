@@ -1,0 +1,104 @@
+# Trams de la xarxa hidrogràfica de l'IGN tal com es veuen des de dalt (vegeu AGENTS.md, «Aigua
+# vista des de dalt»). La vista de satèl·lit de Google Maps (només referència) i l'ortofoto PNOA manen.
+#
+# `near` és un punt UTM (EPSG:25830) sobre el traçat de l'IGN; la fitxa s'aplica als cursos que hi
+# passen a menys de 10 m. `from` i `to` (punts UTM que es projecten sobre el curs) limiten el tram;
+# sense, des del començament o fins al final del curs.
+#
+# show: none    no es veu ni llera, ni sequiola, ni rasa: el tram no s'excava ni porta aigua.
+#       lined   sequiola de formigó estreta (~0,5 m): canaleta sobre el terreny, sense excavar.
+# Sense fitxa, el curs és una llera excavada (rasa o riu, segons el tipus de `config.yaml`).
+#
+# Recorregut: data/carrers/vies/aigua.md.
+
+# --- Trams que no es veuen ------------------------------------------------------------------------
+
+Sèquia del camí de l'ermita:
+  # Al camí de l'ermita i a l'est, el traçat va sota el camí, entre els arbres i pels camps.
+  near: [260455.0, 4652580.0]
+  from: [260200.0, 4652765.0]
+  show: none
+  photo: "satèl·lit de Google i PNOA: cap llera al camí de l'ermita ni a l'est"
+
+Rierol dels camps del sud:
+  near: [260402.0, 4652550.0]
+  show: none
+  photo: "satèl·lit de Google i PNOA: camps llaurats, sense llera"
+
+Rierol de la bardissa:
+  near: [259594.0, 4652478.0]
+  show: none
+  photo: "satèl·lit de Google i PNOA: matolls, sense llera"
+
+Rierol del bosc de l'est:
+  near: [261108.0, 4652213.0]
+  show: none
+  photo: "satèl·lit de Google i PNOA: bosc tancat, no es veu cap llera"
+
+Sèquia de la ZA-P-2547 (oest):
+  near: [260808.0, 4652624.0]
+  to: [261080.0, 4652650.0]
+  show: none
+  photo: "satèl·lit de Google i PNOA: el traçat va sota la carretera nova; no hi ha cap sèquia"
+
+# --- Sequioles de formigó -------------------------------------------------------------------------
+
+Sequiola de la C. Santibáñez:
+  # La mateixa sèquia del camí de l'ermita, a l'oest d'E 260200: línia fosca arran del camí.
+  near: [259950.0, 4652866.0]
+  to: [260200.0, 4652765.0]
+  show: lined
+  photo: "satèl·lit de Google: sequiola de formigó estreta entre el camí i els pollancres"
+
+Sequiola de la ZA-P-2547 (est):
+  near: [261424.0, 4652715.0]
+  from: [261080.0, 4652650.0]
+  show: lined
+  photo: "satèl·lit de Google i PNOA: sequiola fosca arran de la carretera"
+
+Sequiola del camí del canal:
+  # El ramal de la C. el Cristo que puja cap al nord: tres trams de l'IGN seguits (3, 10, 1, 11).
+  near: [260516.1, 4653055.8]
+  show: lined
+  photo: "satèl·lit de Google i PNOA: canaleta de formigó arran del camí, fins a la C. Santiago"
+
+Sequiola del camí del canal (sud):
+  near: [260494.7, 4652814.2]
+  show: lined
+  photo: "PNOA: canaleta de formigó arran del camí"
+
+Sequiola del camí del canal (racons):
+  near: [260476.5, 4652761.6]
+  show: lined
+
+Sequiola del camí del canal (pas):
+  near: [260510.0, 4652864.0]
+  show: lined
+
+Sequiola del cementiri:
+  near: [260552.5, 4653215.0]
+  show: lined
+  photo: "PNOA: canaleta al costat del cementiri"
+
+Sequiola de la C. Santiago:
+  # Arran del camí de la C. Santiago fins a la cantonada de l'est i cap al sud.
+  near: [260547.0, 4653240.0]
+  show: lined
+  photo: "satèl·lit de Google i PNOA: canaleta de formigó fosca al costat del camí"
+
+Sequiola dels camps del nord:
+  near: [260717.3, 4653511.6]
+  show: lined
+  photo: "PNOA: línies fosques rectes de formigó al llarg dels camins i entre els camps"
+
+Sequiola de l'oest de la C. Calzada:
+  near: [259736.8, 4653375.9]
+  show: lined
+  photo: "PNOA: canaleta recta entre les oliveres i els horts"
+
+Sequiola del camí del nord-est:
+  # Només el tram arran del camí; després és una rasa amb vegetació entre camps.
+  near: [261209.0, 4653657.0]
+  to: [261250.0, 4653668.0]
+  show: lined
+  photo: "satèl·lit de Google: canaleta fosca arran del camí"
