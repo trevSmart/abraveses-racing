@@ -65,7 +65,7 @@ necessita.
 | `tools/mapgen/walls.py` | quines vores tenen tàpia segons l'ombra de l'ortofoto, i com es resolen les fitxes |
 | `tools/mapgen/sidewalks.yaml`, `sidewalks.py` | **voreres i vorals per carrer**, de Street View (vegeu «Voreres») |
 | `tools/mapgen/road_surfaces.yaml` | **ferm de cada via** (asfalt o terra) vist des de dalt, quan l'OSM s'equivoca (vegeu «Ferm de les vies») |
-| `tools/mapgen/water_hidden.yaml` | **trams d'aigua de l'IGN que no es veuen** des de dalt i no es fan (vegeu «Aigua amagada») |
+| `tools/mapgen/water.yaml` | **aigua vista des de dalt**: trams de l'IGN que no es veuen i sequioles de formigó (vegeu «Aigua vista des de dalt») |
 | `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense) |
 | `tools/mapgen/casa_info.py` | expedient d'una casa per preparar-ne la fitxa |
 | `tools/mapgen/preview_casa.py`, `preview_casa.html` | previsualització d'una casa sobre terreny pla, amb les arestes i les vores de la parcel·la |
@@ -475,24 +475,34 @@ Camí de l'ermita:
   és beix. El recorregut de 2026-12-08 és a `data/carrers/vies/ferm.md`.
 - Els carrers amb fitxa de vorera porten el ferm a `sidewalks.yaml` (`surface`).
 
-## Aigua amagada (`water_hidden.yaml`)
+## Aigua vista des de dalt (`water.yaml`)
 
 L'aigua surt de la xarxa hidrogràfica de l'IGN (`fetch_water.py`), que també dibuixa sèquies
-soterrades o que ja no hi són. **La vista des de dalt sempre guanya**: on la vista de satèl·lit de
-Google Maps (només referència) i l'ortofoto no mostren ni llera, ni sequiola, ni rasa, el tram porta
-fitxa i no s'excava ni porta aigua.
+soterrades o que ja no hi són, i fa de totes les sèquies una rasa excavada de ~4 m. **La vista des de
+dalt sempre guanya**: la vista de satèl·lit de Google Maps (només referència) i l'ortofoto diuen com
+és cada tram, i el que no és una rasa porta fitxa.
 
 ```yaml
 Sèquia del camí de l'ermita:
   near: [260455.0, 4652580.0]   # punt UTM sobre el traçat de l'IGN (a menys de 10 m)
   from: [260200.0, 4652765.0]   # opcional: el tram comença aquí (sense, al començament)
   to: [E, N]                    # opcional: el tram acaba aquí (sense, al final del curs)
+  show: none                    # none: no es veu | lined: sequiola de formigó
   photo: "d'on surt"
 ```
 
-- Es queda tot el que es veu: una llera, una sequiola de formigó (línia fosca) o una rasa amb
-  vegetació entre camps. Es treu el que va sota un camí, per un camp llaurat o sota bosc tancat.
-- El registre diu `Water: N trams amagats` i avisa si una fitxa no toca cap curs.
+- `show: none`: no s'hi veu ni llera, ni sequiola, ni rasa (va sota un camí, per un camp llaurat o
+  sota bosc tancat). El tram no s'excava ni porta aigua.
+- `show: lined`: sequiola de formigó de ~0,5 m (una línia fosca i recta a les fotos, sovint arran
+  d'un camí). Es fa una canaleta en U sobre el terreny, sense excavar-lo (`prop_ditch_lined`, sense
+  col·lisió) amb la làmina d'aigua a dins (`water_ditch_lined`). Les mides són a `water.py`
+  (`LINED_*`). No es posa sobre la calçada.
+- Sense fitxa, el curs és una rasa o un riu excavat (`waterways` de `config.yaml`). Una rasa amb
+  vegetació entre camps es deixa així.
+- Les fitxes s'apliquen en ordre: una fitxa posterior ja no veu el tram que n'ha tret una d'anterior.
+- El minimapa fa servir les mateixes fitxes.
+- El registre diu `Water: N trams amagats i M sequioles de formigó` i avisa si una fitxa no toca cap
+  curs.
 - Recorregut de 2026-12-08: `data/carrers/vies/aigua.md`.
 
 ### Recorregut de tàpies d'un carrer

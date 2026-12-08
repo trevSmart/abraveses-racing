@@ -499,9 +499,15 @@ def _waterways_for_map(cfg: dict, ox: float, oy: float, half: float) -> list[dic
     path = Path(cfg["paths"].get("water_geojson", ""))
     if not path.is_file():
         return []
+    from water import LINED_INNER_M, split_waterways
+
     table = cfg.get("waterways", {})
-    gdf = gpd.clip(_local_geom(gpd.read_file(path), ox, oy), box(-half, -half, half, half))
+    gdf, lined = split_waterways(_local_geom(gpd.read_file(path), ox, oy), _water_specs(ox, oy), quiet=True)
+    gdf = gpd.clip(gdf[gdf.geometry.notna()], box(-half, -half, half, half))
     out: list[dict] = []
+    for line in lined:
+        points = [[round(x, 2), round(-y, 2)] for x, y in line.coords]
+        out.append({"kind": "ditch", "width": LINED_INNER_M, "points": points})
     for _, row in gdf.iterrows():
         kind = row.get("kind")
         spec = table.get(kind)
@@ -845,17 +851,24 @@ def _write_spawn(cfg: dict, meta: dict, ground: Ground) -> None:
     print(f"Spawn → {path}")
 
 
+def _water_specs(ox: float, oy: float):
+    from water import load_water_specs
+
+    return load_water_specs(Path(__file__).with_name("water.yaml"), ox, oy)
+
+
 def _load_water(cfg: dict, dem: DemSampler, ox: float, oy: float, half: float):
-    from water import Waterways, hide_waterways, load_hidden_specs
+    """Cursos d'aigua que s'excaven i trams de sequiola de formigó (`water.yaml`)."""
+    from water import Waterways, split_waterways
 
     path = Path(cfg["paths"].get("water_geojson", ""))
     if not path.is_file():
         print("Water: sense xarxa hidrogràfica; executa fetch_water.py")
-        return None
-    # Trams que no es veuen a la vista des de dalt (water_hidden.yaml): no s'excaven ni porten aigua.
-    hidden = load_hidden_specs(Path(__file__).with_name("water_hidden.yaml"), ox, oy)
-    gdf = hide_waterways(_local_geom(gpd.read_file(path), ox, oy), hidden)
-    return Waterways(gdf, dem, (ox, oy), half, cfg)
+        return None, []
+    # La vista des de dalt mana: els trams que no es veuen no s'excaven ni porten aigua, i les
+    # sequioles de formigó es fan a part, estretes i sense excavar.
+    gdf, lined = split_waterways(_local_geom(gpd.read_file(path), ox, oy), _water_specs(ox, oy))
+    return Waterways(gdf, dem, (ox, oy), half, cfg), lined
 
 
 def _load_ortho(cfg: dict):
@@ -932,7 +945,7 @@ def build_world(use_blender: bool = False) -> Path:
     osm_road_polys = list(roads.polys)
     roads.polys += street.asphalt
     roads.surfaces += street.surfaces
-    water = _load_water(cfg, dem, ox, oy, half)
+    water, lined_ditches = _load_water(cfg, dem, ox, oy, half)
     ground = Ground(dem, ox, oy, meta["elevation_min_m"], roads.polys, cfg, water, street)
     # El poble mira la calçada de l'OSM: on l'asfalt afegit arriba a la parcel·la, les tàpies i les
     # façanes s'hi queden (si no, les trauria com si fossin dins la carretera).
@@ -981,6 +994,14 @@ def build_world(use_blender: bool = False) -> Path:
             scene.add_geometry(water_fill, geom_name="greens_tunnel_fill")
         if water_cobbles is not None:
             scene.add_geometry(water_cobbles, geom_name="prop_water_cobbles")
+    if lined_ditches:
+        from water import lined_meshes
+
+        ditch_concrete, ditch_water = lined_meshes(lined_ditches, ground, half)
+        if ditch_concrete is not None:
+            scene.add_geometry(ditch_concrete, geom_name="prop_ditch_lined")
+        if ditch_water is not None:
+            scene.add_geometry(ditch_water, geom_name="water_ditch_lined")
     for name, mesh in village.meshes if village else []:
         scene.add_geometry(mesh, geom_name=name)
     for name, mesh in build_power_poles(cfg, ground, ox, oy):
