@@ -42,6 +42,8 @@ import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
 import { StreetViewPane } from "./streetViewPane";
 import { buildSurveyVegetation, loadVegetationMap, surveyHides } from "./vegetation";
+import { buildEzTrees, hasEzTrees, loadEzTrees, type EzKind, type EzPlace } from "./ezTrees";
+import { bakeImpostors, buildImpostors, impostorAtlas } from "./impostors";
 
 type SpawnData = {
   position: { x: number; y: number; z: number };
@@ -2005,6 +2007,10 @@ type LazyChunk = {
   fadeStart?: number;
   /** Opacitat ja aplicada, per no recórrer la zona cada fotograma. */
   fadeAlpha?: number;
+  /** Es treu a `reach × dropFactor` (per defecte 1,6). */
+  dropFactor?: number;
+  /** Sense fos a la vora del radi: la zona d'ez-tree es canvia pel cartró, no es desvaneix. */
+  noEdgeFade?: boolean;
 };
 const lazyChunks: LazyChunk[] = [];
 const vegetationRoot = new THREE.Group();
@@ -2091,13 +2097,16 @@ function cullByDistance(now: number, budget = CHUNK_BUILD_BUDGET, maxBuildDist =
     if (c.obj) {
       // Molt lluny: s'allibera (buffers de la GPU inclosos) i es tornarà a construir si cal.
       // Així la memòria no creix fins a tenir totes les zones del mapa construïdes.
-      if (d > c.reach * 1.6) {
+      if (d > c.reach * (c.dropFactor ?? 1.6)) {
         disposeChunk(c.obj);
         vegetationRoot.remove(c.obj);
         c.obj = null;
         c.fadeStart = undefined;
       }
     }
+  }
+  if (ezCells.size) {
+    updateEzSwap(now);
   }
 }
 
@@ -2108,7 +2117,7 @@ function updateVegetationFade(now: number): void {
       continue;
     }
     const d = Math.hypot(c.x - x, c.z - z);
-    const edge = THREE.MathUtils.clamp((c.reach - d) / CHUNK_EDGE_FADE_M, 0, 1);
+    const edge = c.noEdgeFade ? 1 : THREE.MathUtils.clamp((c.reach - d) / CHUNK_EDGE_FADE_M, 0, 1);
     const time =
       c.fadeStart === undefined ? 1 : smoothFade((now - c.fadeStart) / CHUNK_FADE_IN_MS);
     const alpha = time * smoothFade(edge);
@@ -2465,6 +2474,148 @@ function buildTreeChunk(look: SpeciesLook, chunk: VillageTree[]): THREE.Object3D
   return group;
 }
 
+// --- Arbres d'ez-tree a prop (ezTrees.ts) ---
+// A menys d'EZ_NEAR_M, els frondosos i fruiters de l'ortofoto surten d'ez-tree, en cel·les de
+// EZ_CELL_M; a la zona de cartró, la instància del mateix arbre s'amaga (escala 0) mentre la cel·la
+// d'ez-tree hi és. `?eztree=off` ho treu (per comparar) i `?eztree=<metres>` canvia la distància.
+// 150 m: en un Mac, fins a 250 m encara anava a 120 FPS sense sostre (2026-12-08). Al mòbil, 70 m.
+
+const EZ_PARAM = new URLSearchParams(location.search).get("eztree");
+const EZ_DEFAULT_M = window.matchMedia("(pointer: coarse)").matches ? 70 : 150;
+const EZ_NEAR_M = EZ_PARAM === "off" ? 0 : Number(EZ_PARAM) || EZ_DEFAULT_M;
+const EZ_CELL_M = 40;
+const EZ_VILLAGE: Partial<Record<TreeSpecies, EzKind>> = { frondos: "frondos", fruiter: "fruiter", chopo: "chopo" };
+/** Radi de la copa d'ez-tree respecte del de cartró: el chopo d'ez-tree és una copa oberta, més ampla. */
+const EZ_WIDEN: Partial<Record<TreeSpecies, number>> = { chopo: 1.35 };
+const ezCells = new Map<string, LazyChunk>();
+
+function ezCellKey(kind: TreeSpecies, x: number, z: number): string {
+  return `${kind}|${Math.floor(x / EZ_CELL_M)},${Math.floor(z / EZ_CELL_M)}`;
+}
+
+/**
+ * Chopos: n'hi ha milers en arbredes denses, i les fulles d'ez-tree superposades es menjaven els FPS
+ * a les plantacions. Lluny són impostors (impostors.ts: la foto del mateix arbre en un quad) i en
+ * 3D només a prop.
+ */
+const EZ_NEAR_BY_KIND: Partial<Record<TreeSpecies, number>> = { chopo: 45 };
+/** Mida de cada vista de l'atles d'impostors: la proporció del chopo al joc (~6 m d'ample per ~22 d'alt). */
+const IMPOSTOR_FRAME: Partial<Record<EzKind, [number, number]>> = { chopo: [64, 256] };
+
+function ezNearM(kind: TreeSpecies): number {
+  return Math.min(EZ_NEAR_M, EZ_NEAR_BY_KIND[kind] ?? Infinity);
+}
+
+/** Posició, mida i tint de cada arbre, iguals per al 3D d'ez-tree i per a l'impostor. */
+function ezPlaces(kind: TreeSpecies, look: SpeciesLook, trees: VillageTree[]): EzPlace[] {
+  const widen = EZ_WIDEN[kind] ?? 1;
+  return trees.map((t) => {
+    const sh = look.shape(t.r, t.h);
+    // El color de la foto, com la copa de cartró; una mica més clar perquè la copa d'ez-tree té
+    // forats i ombra pròpia, i sortia més fosca que la de cartró del costat.
+    const tint = photoColor(t.c, look.colorGain).multiplyScalar(1.35);
+    return { x: t.x, y: t.y, z: t.z, yaw: (t.x * 7.1 + t.z * 3.7) % (Math.PI * 2), height: sh.height, radius: sh.crownR * widen, tint };
+  });
+}
+
+function buildEzCell(kind: TreeSpecies, ez: EzKind, look: SpeciesLook, trees: VillageTree[]): THREE.Object3D {
+  return buildEzTrees(ez, ezPlaces(kind, look, trees), look.trunkMat);
+}
+
+/** Zona d'impostors (en lloc de la de cartró): una instància per arbre, en l'ordre de `chunk`. */
+function buildImpostorChunk(kind: TreeSpecies, ez: EzKind, look: SpeciesLook, chunk: VillageTree[]): THREE.Object3D {
+  const group = new THREE.Group();
+  const mesh = buildImpostors(ez, ezPlaces(kind, look, chunk));
+  if (mesh) {
+    group.add(mesh);
+  }
+  return group;
+}
+
+/** Fa les fotos dels impostors (un cop, en carregar): cal el renderer i les variants d'ez-tree. */
+function bakeVillageImpostors(): void {
+  for (const [kind, ez] of Object.entries(EZ_VILLAGE) as [TreeSpecies, EzKind][]) {
+    const frame = IMPOSTOR_FRAME[ez];
+    if (!frame || !hasEzTrees(ez)) {
+      continue;
+    }
+    bakeImpostors(renderer, ez, SPECIES[kind].trunkMat as THREE.MeshStandardMaterial, frame[0], frame[1]);
+  }
+}
+
+function registerEzCells(kind: TreeSpecies, ez: EzKind, look: SpeciesLook, trees: VillageTree[]): void {
+  const cells = new Map<string, VillageTree[]>();
+  for (const t of trees) {
+    const k = ezCellKey(kind, t.x, t.z);
+    const list = cells.get(k);
+    if (list) list.push(t);
+    else cells.set(k, [t]);
+  }
+  for (const [k, list] of cells) {
+    const chunk: LazyChunk = {
+      x: list.reduce((a, t) => a + t.x, 0) / list.length,
+      z: list.reduce((a, t) => a + t.z, 0) / list.length,
+      reach: ezNearM(kind) + EZ_CELL_M * 0.5,
+      build: () => buildEzCell(kind, ez, look, list),
+      obj: null,
+      // Una mica de marge perquè la cel·la no entri i surti a la vora del radi.
+      dropFactor: 1.15,
+      noEdgeFade: true,
+    };
+    lazyChunks.push(chunk);
+    ezCells.set(k, chunk);
+  }
+}
+
+type EzSwap = { keys: string[]; meshes: THREE.InstancedMesh[]; base: Float32Array[]; hidden: boolean[] };
+
+/** Desa les matrius de la zona de cartró per poder amagar i tornar a mostrar cada arbre. */
+function withEzSwap(group: THREE.Object3D, chunk: VillageTree[], kind: TreeSpecies): THREE.Object3D {
+  const meshes = group.children.filter((o): o is THREE.InstancedMesh => (o as THREE.InstancedMesh).isInstancedMesh);
+  const swap: EzSwap = {
+    keys: chunk.map((t) => ezCellKey(kind, t.x, t.z)),
+    meshes,
+    base: meshes.map((m) => (m.instanceMatrix.array as Float32Array).slice()),
+    hidden: chunk.map(() => false),
+  };
+  group.userData.ezSwap = swap;
+  return group;
+}
+
+/** L'arbre de cartró s'amaga quan la cel·la d'ez-tree ja ha acabat d'aparèixer, i torna quan se'n va. */
+function updateEzSwap(now: number): void {
+  for (const c of lazyChunks) {
+    const swap = c.obj?.userData.ezSwap as EzSwap | undefined;
+    if (!swap) {
+      continue;
+    }
+    let changed = false;
+    swap.keys.forEach((k, i) => {
+      const cell = ezCells.get(k);
+      // `fadeStart` torna a undefined quan el fos s'ha acabat.
+      const hide = !!cell?.obj && (cell.fadeStart === undefined || now - cell.fadeStart > CHUNK_FADE_IN_MS);
+      if (hide === swap.hidden[i]) {
+        return;
+      }
+      swap.hidden[i] = hide;
+      changed = true;
+      swap.meshes.forEach((mesh, j) => {
+        const arr = mesh.instanceMatrix.array as Float32Array;
+        if (hide) {
+          arr.fill(0, i * 16, i * 16 + 16);
+        } else {
+          arr.set(swap.base[j].subarray(i * 16, i * 16 + 16), i * 16);
+        }
+      });
+    });
+    if (changed) {
+      for (const mesh of swap.meshes) {
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+}
+
 /** Classifica les espècies, registra els troncs per a les col·lisions (tots, des del principi) i
  * deixa les malles per construir zona a zona quan la càmera s'hi acosti. */
 function registerVillageTrees(trees: VillageFile["trees"]): void {
@@ -2484,7 +2635,18 @@ function registerVillageTrees(trees: VillageFile["trees"]): void {
     for (const chunk of groupByChunk(trees.filter((_, i) => species[i] === kind))) {
       const cx = chunk.reduce((a, t) => a + t.x, 0) / chunk.length;
       const cz = chunk.reduce((a, t) => a + t.z, 0) / chunk.length;
-      registerLazyChunk(cx, cz, TREE_DRAW_DIST_M, () => buildTreeChunk(look, chunk));
+      const ez = EZ_VILLAGE[kind];
+      registerLazyChunk(cx, cz, TREE_DRAW_DIST_M, () => {
+        if (!ez || !hasEzTrees(ez)) {
+          return buildTreeChunk(look, chunk);
+        }
+        const far = impostorAtlas(ez) ? buildImpostorChunk(kind, ez, look, chunk) : buildTreeChunk(look, chunk);
+        return withEzSwap(far, chunk, kind);
+      });
+    }
+    const ez = EZ_VILLAGE[kind];
+    if (ez && hasEzTrees(ez)) {
+      registerEzCells(kind, ez, look, trees.filter((_, i) => species[i] === kind));
     }
   }
 }
@@ -2542,13 +2704,17 @@ function registerHortPlants(plants: PlantRow[]): void {
 }
 
 async function loadVillage(): Promise<void> {
-  const { ok, buffer } = await fetchAsset(`/village.json?${assetCacheKey}`, "village");
+  const [{ ok, buffer }] = await Promise.all([
+    fetchAsset(`/village.json?${assetCacheKey}`, "village"),
+    EZ_NEAR_M > 0 ? loadEzTrees(assetCacheKey) : Promise.resolve(),
+  ]);
   if (!ok) {
     return;
   }
   const data = decodeJson<VillageFile>(buffer);
   houseRefs = data.houses ?? {};
   applyHouseWear();
+  bakeVillageImpostors();
   if (data.trees?.length) {
     registerVillageTrees(data.trees);
   }
@@ -4964,9 +5130,14 @@ let slowSamples = 0;
 let fastSamples = 0;
 /** Fotogrames de la finestra de mig segon, per mirar el pitjor i no només la mitjana. */
 const perfTimes: number[] = [];
-/** Període del refresc (ms). Es parteix de 120 Hz, que és el sostre que es vol; si els
- *  fotogrames cauen al ritme de 60 Hz, es corregeix (vegeu updatePerf). */
-let refreshMs = 1000 / 120;
+/** Sostre de fotogrames: 60 FPS. Amb una pantalla de 120 Hz es dibuixa un refresc de cada dos, i el
+ *  marge que queda és per a la vegetació. `?fps=0` el treu (per mesurar), `?fps=<n>` el canvia. */
+const FPS_PARAM = new URLSearchParams(location.search).get("fps");
+const FRAME_CAP_FPS = FPS_PARAM === null ? 60 : Number(FPS_PARAM) || 0;
+const FRAME_CAP_MS = FRAME_CAP_FPS > 0 ? 1000 / FRAME_CAP_FPS : 0;
+/** Període del refresc (ms): el del sostre, o 120 Hz sense sostre; si els fotogrames cauen al ritme
+ *  de 60 Hz, es corregeix (vegeu updatePerf). */
+let refreshMs = FRAME_CAP_MS || 1000 / 120;
 /** La compilació de shaders i la vegetació inicial fan fotogrames lents que no representen el joc. */
 const ADAPT_WARMUP_MS = 5000;
 let adaptWarmupUntil = 0;
@@ -5062,7 +5233,7 @@ function updatePerf(frameMs: number): void {
   const sampleCap = Math.max(40, refreshMs * 3);
   if (frameMs < sampleCap) {
     perfTimes.push(frameMs);
-    if (frameMs > 7.2 && frameMs < 9.4) {
+    if (frameMs > 7.2 && frameMs < 9.4 && !FRAME_CAP_MS) {
       refreshMs = 1000 / 120;
     } else if (frameMs > 15.2 && frameMs < 18.2 && refreshMs > 12) {
       refreshMs = 1000 / 60;
@@ -5094,7 +5265,20 @@ function updatePerf(frameMs: number): void {
 }
 
 let last = performance.now();
+/** Rellotge del sostre: avança de FRAME_CAP_MS en FRAME_CAP_MS, perquè amb 144 Hz la mitjana també
+ *  quedi a ~60 i no salti a 48 (un de cada tres refrescos). */
+let capClock = last;
 function loop(now: number): void {
+  if (FRAME_CAP_MS) {
+    const sinceCap = now - capClock;
+    // 1 ms de marge: el refresc de 120 Hz no arriba mai exactament a 16,67 ms.
+    if (sinceCap < FRAME_CAP_MS - 1) {
+      requestAnimationFrame(loop);
+      return;
+    }
+    // El que ha fet tard es recupera al fotograma següent, però mai més de mig període.
+    capClock = now - THREE.MathUtils.clamp(sinceCap - FRAME_CAP_MS, 0, FRAME_CAP_MS / 2);
+  }
   const frameMs = now - last;
   const dt = Math.min(0.05, frameMs / 1000);
   last = now;
