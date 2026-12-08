@@ -962,12 +962,18 @@ def _claim(taken: OpeningRegistry | None, a, b, tc: float, half_m: float, z0: fl
     return taken.claim(a[0] + (b[0] - a[0]) * tc, a[1] + (b[1] - a[1]) * tc, half_m, z0, z1)
 
 
+# Marge entre la llinda d'una finestra generada i el capdamunt del mur.
+WINDOW_TOP_CLEAR_M = 0.25
+
+
 def _place_window(
     a, b, nx, ny, length: float, tc: float, avail_m: float, floor: int, floors: int,
     level0: float, ground, style: WindowStyle, details: list, windows: list,
-    door: tuple[float, float] | None = None, taken: OpeningRegistry | None = None,
+    door: tuple[float, float] | None = None, taken: OpeningRegistry | None = None, top: float | None = None,
 ) -> None:
-    """Col·loca una finestra centrada a `tc` si hi cap (dins `avail_m` i sense trepitjar la porta)."""
+    """Col·loca una finestra centrada a `tc` si hi cap (dins `avail_m` i sense trepitjar la porta).
+    `top`: capdamunt del mur; una finestra que no hi cap per sota no es posa (en una ruïna o un cobert
+    baix, la finestra d'una planta quedaria surant per sobre de la paret)."""
     fit = _fit_window(style.shape(floor, floors), style, avail_m)
     if fit is None:
         return
@@ -981,6 +987,8 @@ def _place_window(
     hw = shape.w / 2 / max(length, 1e-6)
     local = float(_wall_ground(ground, a, b, tc - hw, tc + hw).max())
     z0 = _window_z0(shape, floor, level0, local)
+    if top is not None and z0 + shape.h > top - WINDOW_TOP_CLEAR_M:
+        return
     if not _claim(taken, a, b, tc, _window_half_extent_m(shape, shutters), z0 - 0.1, z0 + shape.h + 0.1):
         return
     _add_window(a, b, nx, ny, length, tc, z0, shape, style, shutters, floor, details, windows)
@@ -988,7 +996,7 @@ def _place_window(
 
 def _facade_door_window(
     a, b, nx, ny, length: float, floors: int, level0: float, ground, style: WindowStyle,
-    details: list, windows: list, taken: OpeningRegistry | None = None,
+    details: list, windows: list, taken: OpeningRegistry | None = None, top: float | None = None,
 ) -> tuple[float, float]:
     """Almenys una porta i una finestra a la façana d'accés (també si el mur és curt). Retorna (door_tc, door_hw)."""
     door_tc = 0.5
@@ -1002,15 +1010,19 @@ def _facade_door_window(
     free_m = (door_tc - door_hw) * length - 0.15
     if free_m >= 0.6:
         tc = (door_tc - door_hw) / 2
-        _place_window(a, b, nx, ny, length, tc, free_m, 0, floors, level0, ground, style, details, windows, taken=taken)
+        _place_window(
+            a, b, nx, ny, length, tc, free_m, 0, floors, level0, ground, style, details, windows, taken=taken, top=top
+        )
     elif floors > 1 and length < 2.4:  # a partir de 2,4 m els pisos ja els omple house_meshes
         _place_window(
-            a, b, nx, ny, length, door_tc, length - 0.3, 1, floors, level0, ground, style, details, windows, taken=taken
+            a, b, nx, ny, length, door_tc, length - 0.3, 1, floors, level0, ground, style, details, windows,
+            taken=taken, top=top,
         )
     else:
         # Mur massa curt i casa d'una planta: finestreta sobre la porta.
         fit = _fit_window(ATTIC_SHAPE, style, length - 0.3)
-        if fit is not None and _claim(taken, a, b, door_tc, fit[0].w / 2 + 0.08, door_z + 2.2, door_z + 3.0):
+        fits = fit is not None and (top is None or door_z + 2.35 + fit[0].h <= top - WINDOW_TOP_CLEAR_M)
+        if fits and _claim(taken, a, b, door_tc, fit[0].w / 2 + 0.08, door_z + 2.2, door_z + 3.0):
             _add_window(a, b, nx, ny, length, door_tc, door_z + 2.35, fit[0], style, False, 1, details, windows)
     return door_tc, door_hw
 
@@ -1043,6 +1055,7 @@ def _openings_courtyard_facades(
     windows: list,
     taken: OpeningRegistry | None = None,
     skip: set[int] = frozenset(),
+    top: float | None = None,
 ) -> None:
     """Finestres a façanes que no són la d'accés ni donen directament al carrer (ni les que
     `skip`, que ja porten les obertures de la fitxa)."""
@@ -1065,7 +1078,7 @@ def _openings_courtyard_facades(
                 tc = (s + 0.5) / slots
                 _place_window(
                     a, b, nx, ny, length, tc, length / slots - 0.3, f, floors, level0, ground, style, details, windows,
-                    taken=taken,
+                    taken=taken, top=top,
                 )
 
 
@@ -1846,7 +1859,7 @@ def house_meshes(
             _spec_openings(spec["openings"], a, b, nx, ny, length, ground, style, details, windows, taken, level0)
         else:
             primary_door = _facade_door_window(
-                a, b, nx, ny, length, floors, level0, ground, style, details, windows, taken
+                a, b, nx, ny, length, floors, level0, ground, style, details, windows, taken, top=eave
             )
         if spec:
             solid, extra = _spec_extras(spec, wings or roof, a, b, nx, ny, length, ground, plinth, level0)
@@ -1890,11 +1903,12 @@ def house_meshes(
                 door = primary_door if i == primary_i else None
                 _place_window(
                     a, b, nx, ny, length, tc, length / slots - 0.3, f, floors, level0, ground, style, details, windows,
-                    door, taken,
+                    door, taken, top=eave,
                 )
 
     _openings_courtyard_facades(
-        rng, ext, primary_i, facing_street, floors, level0, ground, style, details, windows, taken, spec_edges
+        rng, ext, primary_i, facing_street, floors, level0, ground, style, details, windows, taken, spec_edges,
+        top=eave,
     )
 
     if flat and roof_spec.get("parapet_m"):
