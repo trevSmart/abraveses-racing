@@ -40,6 +40,7 @@ import { buildHouseCenters, houseCenterToClient, houseIdFromHit, resolveHouseRef
 import { inject as injectAnalytics } from "@vercel/analytics";
 import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
+import { StreetViewPane } from "./streetViewPane";
 
 type SpawnData = {
   position: { x: number; y: number; z: number };
@@ -146,9 +147,10 @@ const settings = loadSettings();
 
 const scene = new THREE.Scene();
 // Color de reserva: la cúpula del cel tapa el fons i la boira pren el color del cel (vegeu sky.ts).
-const SKY = 0xc8dae8;
+// Horitzó del cel (sky.ts): calitja clara, ja blava. El rebot de les parets continua càlid.
+const SKY = 0xd2e3f0;
 scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 140, 560);
+scene.fog = new THREE.Fog(SKY, 90, 480);
 // El sol que es veu al cel és més baix que la llum: així surt dins del pla de la càmera de
 // persecució sense que les ombres s'allarguin tant que enfosqueixin els carrers.
 const SUN_AZIMUTH = { x: 80, z: 40 };
@@ -156,8 +158,15 @@ const sky = new Sky(sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVAT
 scene.add(sky.dome);
 const craneFlocks = new CraneFlocks(scene);
 
-// La boira tapa del tot a 560 m: més enllà no cal dibuixar res.
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 600);
+/** Maj+V: el joc a la meitat esquerra i Street View a la dreta (independent del mode dev). */
+let splitView = false;
+/** Amplada CSS de la vista del joc: tota la finestra, o la meitat amb la pantalla partida. */
+function gameWidth(): number {
+  return splitView ? Math.floor(window.innerWidth / 2) : window.innerWidth;
+}
+
+// La boira tapa del tot a 480 m: més enllà no cal dibuixar res.
+const camera = new THREE.PerspectiveCamera(60, gameWidth() / window.innerHeight, 0.2, 600);
 camera.layers.enable(DETAIL_LAYER);
 const airParticles = new AirParticles(
   scene,
@@ -172,13 +181,13 @@ const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: "high-performance",
 });
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(gameWidth(), window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.14;
 renderer.domElement.tabIndex = 0;
 renderer.domElement.style.outline = "none";
 document.body.appendChild(renderer.domElement);
@@ -187,18 +196,22 @@ renderer.domElement.addEventListener("pointerdown", () => {
   renderer.domElement.focus();
 });
 
-// Menys ambient pla: deixa que l'hemisferi doni color diferent segons la normal (cel vs terra) a l'ombra.
-scene.add(new THREE.AmbientLight(0xe8eef2, 0.34));
-scene.add(new THREE.HemisphereLight(0x88b8e8, 0x6a9468, 0.5));
+// L'ombra oberta ve del rebot, no d'apujar el sol. Una paret vertical rep la meitat del cel i
+// la meitat del terra: el blau i l'herba la pintaven de formigó. Aquí el cel és pàl·lid i el
+// terra és pols i calç, que és el que es reflecteix als carrers.
+scene.add(new THREE.AmbientLight(0xf6f0e4, 0.5));
+scene.add(new THREE.HemisphereLight(0xd5e2ea, 0xc9a56c, 0.62));
 // El mapa d'ombres segueix el cotxe, desplaçat cap on mira la càmera (vegeu followSun).
 // La caixa fa els mateixos 100 m que abans (2048 px, ~5 cm per texel): eixamplar-la
 // omplia el mapa amb les choperes i es menjava els FPS. En canvi, posar-la més endavant
 // fa que els arbres que es veuen davant hi entrin sense dibuixar-ne més.
-const SUN_OFFSET = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, 34).multiplyScalar(160);
+// 46° i no 34°: a 34° l'ombra del cotxe era una taca negra que tapava el carrer. El disc
+// del cel continua baix (SUN_VISUAL_ELEVATION_DEG) perquè surti al pla de la càmera.
+const SUN_OFFSET = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, 46).multiplyScalar(160);
 const SHADOW_HALF_M = 50;
 const SHADOW_AHEAD_M = 30;
-const SUN_INTENSITY = 1.32;
-const sun = new THREE.DirectionalLight(0xfff0dc, SUN_INTENSITY);
+const SUN_INTENSITY = 1.08;
+const sun = new THREE.DirectionalLight(0xfff6e8, SUN_INTENSITY);
 sun.position.copy(SUN_OFFSET);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -211,7 +224,9 @@ sun.shadow.camera.bottom = -SHADOW_HALF_M;
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.00035;
 sun.shadow.normalBias = 0.025;
-sun.shadow.radius = 2.8;
+// 3,4 i no 4,6: el nucli del PCF suau creix amb el radi i es menja els FPS. L'ombra
+// oberta ve del rebot; el radi només n'estova la vora.
+sun.shadow.radius = 3.4;
 scene.add(sun);
 scene.add(sun.target);
 
@@ -739,6 +754,8 @@ function sharedTerrainMaterials(): { ground: THREE.MeshStandardMaterial; roof: T
     addWorldDetail(ground, { map: detailTextures.ground, mode: "top", scaleM: 3, strength: 0.85, secondScale: 0.11, fade: [45, 170] });
     addWorldDetail(roof, { map: detailTextures.roofTiles, mode: "ridge", scaleM: 1.6, strength: 0.9, fade: [35, 140], weather: "roof", grid: ROOF_TILE_GRID });
     installHouseHide(roof);
+    // La teula de l'ortofoto, il·luminada, sortia taronja de cartell. Una mica menys de saturació.
+    gradeVillageAlbedo(roof, 0.86, [1.02, 0.97, 0.9]);
     const sheet = (roughness: number, metalness: number) =>
       new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness, metalness, side: THREE.DoubleSide });
     roofFibroMaterial = sheet(0.92, 0);
@@ -1650,6 +1667,31 @@ function applySpawn(): void {
   placeCameraBehindKart();
 }
 
+/**
+ * L'albedo de les fitxes ja ve corregit d'exposició. Abans de la llum se li lleva saturació
+ * i s'escalfa: la calç deixa de ser gris fred i el maó deixa de ser cartell. `sat` 1 no toca
+ * el color; `warm` és un guany en espai lineal (r, g, b).
+ */
+function gradeVillageAlbedo(material: THREE.Material, sat: number, warm: [number, number, number]): void {
+  const previous = material.onBeforeCompile;
+  const previousKey = material.customProgramCacheKey();
+  const [wr, wg, wb] = warm;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous?.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_fragment_begin>",
+      `{
+  vec3 abrAlbedo = diffuseColor.rgb;
+  float abrLuma = dot(abrAlbedo, vec3(0.2126, 0.7152, 0.0722));
+  abrAlbedo = mix(vec3(abrLuma), abrAlbedo, ${sat.toFixed(3)});
+  diffuseColor.rgb = abrAlbedo * vec3(${wr.toFixed(3)}, ${wg.toFixed(3)}, ${wb.toFixed(3)});
+}
+#include <lights_fragment_begin>`,
+    );
+  };
+  material.customProgramCacheKey = () => `${previousKey}|village:${sat}:${wr},${wg},${wb}`;
+}
+
 const worldSunDir = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG);
 const worldMaterials = {
   building: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 }),
@@ -1661,7 +1703,7 @@ const worldMaterials = {
   // Formigó llis: l'arrebossat de les cases, a 2,5 m, es veia a un pal de 30 cm.
   pole: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 }),
   window: createWindowGlassMaterial(worldSunDir),
-  green: new THREE.MeshStandardMaterial({ color: 0x62c872, roughness: 0.92 }),
+  green: new THREE.MeshStandardMaterial({ color: 0x6e9460, roughness: 0.92 }),
   // Color per vèrtex: asfalt o terra segons l'ortofoto (vegeu _road_surface al pipeline).
   road: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
   // El camí de terra mostra la mateixa ortofoto que el terreny (la rep a sharedTerrainMaterials):
@@ -1685,7 +1727,7 @@ addWorldDetail(worldMaterials.road, {
   surface: detailTextures.asphaltSurface,
   mode: "top",
   scaleM: 4,
-  strength: 0.82,
+  strength: 0.58,
   relief: 0.85,
   fade: [45, 170],
 });
@@ -1697,6 +1739,13 @@ installHouseHide(worldMaterials.building);
 installHouseHide(worldMaterials.tapia);
 installHouseHide(worldMaterials.stone);
 installHouseHide(worldMaterials.prop);
+const WALL_GRADE: [number, number, number] = [1.06, 0.99, 0.88];
+gradeVillageAlbedo(worldMaterials.building, 0.82, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.tapia, 0.82, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.stone, 0.86, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.pole, 0.9, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.prop, 0.9, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.sidewalk, 0.92, [1.04, 1.0, 0.94]);
 
 /** Casa que la càmera té al voltant (0 = cap). El mateix uniform el llegeixen tots els materials. */
 const hideHouseUniform = { value: 0 };
@@ -2903,7 +2952,7 @@ function positionDevHouseTooltip(): void {
   const margin = 12;
   // El HUD de baix (velocímetre, FPS i el rètol DEV) i el minimapa de dalt a la dreta.
   const bottomHud = 240;
-  const miniLeft = window.innerWidth - 16 - 200;
+  const miniLeft = gameWidth() - 16 - 200;
   let left = pos.x - w / 2;
   let top = pos.y - h - 18;
   if (top < margin) {
@@ -2914,7 +2963,7 @@ function positionDevHouseTooltip(): void {
   if (top + h > window.innerHeight - margin) {
     top = Math.max(margin, window.innerHeight - h - margin);
   }
-  left = Math.min(Math.max(left, margin), window.innerWidth - w - margin);
+  left = Math.min(Math.max(left, margin), gameWidth() - w - margin);
   if (top < 16 + 200 && left + w > miniLeft) {
     left = Math.max(margin, miniLeft - w - 8);
   }
@@ -3092,11 +3141,11 @@ function layoutMinimap(): void {
   const dpr = renderer.getPixelRatio();
   const px = Math.round(minimapPx * dpr);
   minimapTarget.setSize(px, px);
-  hudCam.right = window.innerWidth;
+  hudCam.right = gameWidth();
   hudCam.top = window.innerHeight;
   hudCam.updateProjectionMatrix();
   minimapQuad.scale.setScalar(minimapPx / MINIMAP_PX);
-  minimapQuad.position.set(window.innerWidth - margin - minimapPx / 2, window.innerHeight - margin - minimapPx / 2, 0);
+  minimapQuad.position.set(gameWidth() - margin - minimapPx / 2, window.innerHeight - margin - minimapPx / 2, 0);
   if (minimapCanvas) {
     minimapCanvas.width = px;
     minimapCanvas.height = px;
@@ -3537,7 +3586,7 @@ function worldToMapPx(x: number, z: number, out: THREE.Vector3): THREE.Vector3 {
 }
 
 function layoutBigMap(): void {
-  bigMapPx = Math.max(240, Math.floor(Math.min(window.innerWidth, window.innerHeight - 56) - 48));
+  bigMapPx = Math.max(240, Math.floor(Math.min(gameWidth(), window.innerHeight - 56) - 48));
   const w = Math.round(bigMapPx * renderer.getPixelRatio());
   bigMapImage.width = w;
   bigMapImage.height = w;
@@ -3584,7 +3633,7 @@ function captureBigMap(): void {
     ?.drawImage(renderer.domElement, 0, renderer.domElement.height - w, w, w, 0, 0, w, w);
 
   renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+  renderer.setViewport(0, 0, gameWidth(), window.innerHeight);
   renderer.shadowMap.autoUpdate = true;
   endMapView();
   if (terrainColor !== undefined) {
@@ -4669,9 +4718,9 @@ function update(dt: number): void {
 }
 
 function onResize(): void {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = gameWidth() / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(gameWidth(), window.innerHeight);
   layoutMinimap();
   if (bigMapOpen) {
     layoutBigMap();
@@ -4680,6 +4729,18 @@ function onResize(): void {
 }
 
 window.addEventListener("resize", onResize);
+
+const streetViewPane = new StreetViewPane();
+/** Pantalla partida: el joc a l'esquerra i la captura de Street View a la dreta. */
+function setSplitView(on: boolean): void {
+  if (splitView === on) {
+    return;
+  }
+  splitView = on;
+  document.documentElement.classList.toggle("split", on);
+  streetViewPane.setVisible(on);
+  onResize();
+}
 const optionsModal = document.getElementById("options");
 const optHideStreetNames = document.getElementById("opt-hide-street-names") as HTMLInputElement | null;
 const optMotionBlur = document.getElementById("opt-motion-blur") as HTMLInputElement | null;
@@ -4788,6 +4849,12 @@ function trackKey(e: KeyboardEvent, down: boolean): void {
   // Maj+D: mode dev. No arriba a `keys`, perquè la D sola és girar a la dreta.
   if (down && !e.repeat && e.shiftKey && (fromKey === "d" || fromCode === "d")) {
     setDevMode(!devMode);
+    e.preventDefault();
+    return;
+  }
+  // Maj+V: pantalla partida amb Street View a la dreta, amb el mode dev o sense.
+  if (down && !e.repeat && e.shiftKey && (fromKey === "v" || fromCode === "v")) {
+    setSplitView(!splitView);
     e.preventDefault();
     return;
   }
@@ -5028,6 +5095,9 @@ function loop(now: number): void {
     sky.renderFlare(renderer);
     renderMinimap(now);
     updateHudCoords();
+    if (splitView) {
+      streetViewPane.update(now, kart.position.x, kart.position.z, geographicHeadingDeg());
+    }
     if (devMode && devHoverHouseId) {
       positionDevHouseTooltip();
     }

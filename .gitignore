@@ -19,3 +19,6 @@ web/dist/
 data/cases/*/streetview/
 data/cases/*/satellit/
 data/carrers/*/streetview/
+
+# Captures de Street View del mode dev (Maj+V): només referència, no es publiquen
+data/streetview/
