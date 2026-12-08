@@ -1,0 +1,150 @@
+// Panell de Street View del mode dev (Maj+V): la meitat dreta de la pantalla mostra la captura
+// desada en local més propera al cotxe i més ben orientada cap on va.
+//
+// Les captures (data/streetview/, fora del git) només són referència: el servidor de
+// desenvolupament de Vite les serveix a /__streetview/ i el build no les inclou mai.
+// Es generen amb tools/streetview/route.py i web/scripts/capture-streetview.mjs.
+
+/** Una captura de `index.json`: posició local del panorama (x = est, z = −nord) i rumb. */
+type Capture = {
+  file: string;
+  panoId: string;
+  x: number;
+  z: number;
+  /** Rumb geogràfic de la captura (0 = nord, 90 = est). */
+  heading: number;
+  date?: string;
+};
+
+const BASE = "/__streetview/";
+/** Més lluny no té sentit comparar res. */
+const MAX_DIST_M = 35;
+/** Metres de penalització per cada grau de diferència de rumb (30° ≈ 9 m). */
+const HEADING_WEIGHT = 0.3;
+/** Interval mínim entre dues cerques. */
+const UPDATE_MS = 300;
+
+function angleDiff(a: number, b: number): number {
+  const d = Math.abs((((a - b) % 360) + 360) % 360);
+  return d > 180 ? 360 - d : d;
+}
+
+export class StreetViewPane {
+  private readonly root: HTMLElement | null;
+  private readonly img: HTMLImageElement | null;
+  private readonly label: HTMLElement | null;
+  private captures: Capture[] | null = null;
+  private loading: Promise<void> | null = null;
+  private current: Capture | null = null;
+  /** La captura que s'està baixant: si n'arriba una altra abans, la primera no es mostra. */
+  private pending: Capture | null = null;
+  private lastUpdate = -Infinity;
+
+  constructor() {
+    this.root = document.getElementById("sv-pane");
+    this.img = this.root?.querySelector("img") ?? null;
+    this.label = this.root?.querySelector<HTMLElement>(".sv-label") ?? null;
+  }
+
+  setVisible(on: boolean): void {
+    this.root?.toggleAttribute("hidden", !on);
+    if (on) {
+      this.lastUpdate = -Infinity;
+      void this.load();
+    }
+  }
+
+  private load(): Promise<void> {
+    if (!this.loading) {
+      this.loading = fetch(`${BASE}index.json`)
+        .then((r) => {
+          if (!r.ok) {
+            throw new Error(`HTTP ${r.status}`);
+          }
+          return r.json() as Promise<Capture[]>;
+        })
+        .then((list) => {
+          this.captures = list;
+          console.info(`Street View: ${list.length} captures locals`);
+        })
+        .catch((err) => {
+          this.captures = [];
+          console.warn("Street View: no hi ha captures locals", err);
+          this.setLabel(
+            "No hi ha captures de Street View. Genera-les amb tools/streetview/route.py i npm run capture-streetview (vegeu AGENTS.md).",
+          );
+        });
+    }
+    return this.loading;
+  }
+
+  private setLabel(text: string): void {
+    if (this.label) {
+      this.label.textContent = text;
+    }
+  }
+
+  /** Tria la captura per a la posició local (x, z) del cotxe i el seu rumb geogràfic. */
+  update(now: number, x: number, z: number, headingDeg: number): void {
+    if (!this.captures || now - this.lastUpdate < UPDATE_MS) {
+      return;
+    }
+    this.lastUpdate = now;
+    if (this.captures.length === 0) {
+      return;
+    }
+    let best: Capture | null = null;
+    let bestScore = Infinity;
+    let bestDist = 0;
+    for (const c of this.captures) {
+      const dx = c.x - x;
+      const dz = c.z - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > MAX_DIST_M * MAX_DIST_M) {
+        continue;
+      }
+      const d = Math.sqrt(d2);
+      const score = d + HEADING_WEIGHT * angleDiff(c.heading, headingDeg);
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+        bestDist = d;
+      }
+    }
+    if (!best) {
+      this.current = null;
+      this.pending = null;
+      this.img?.removeAttribute("src");
+      this.setLabel(`Cap captura a menys de ${MAX_DIST_M} m · cotxe ${headingDeg.toFixed(0)}°`);
+      return;
+    }
+    const info = `pano a ${bestDist.toFixed(0)} m · rumb ${best.heading.toFixed(0)}° (cotxe ${headingDeg.toFixed(0)}°)${
+      best.date ? ` · ${best.date}` : ""
+    } · ${best.panoId}`;
+    if (best === this.current || best === this.pending) {
+      if (best === this.current) {
+        this.setLabel(info);
+      }
+      return;
+    }
+    // Precarrega la imatge abans de canviar-la, perquè el panell no parpellegi.
+    const next = best;
+    this.pending = next;
+    const pre = new Image();
+    pre.onload = () => {
+      if (this.pending !== next || !this.img) {
+        return;
+      }
+      this.img.src = pre.src;
+      this.current = next;
+      this.pending = null;
+      this.setLabel(info);
+    };
+    pre.onerror = () => {
+      if (this.pending === next) {
+        this.pending = null;
+      }
+    };
+    pre.src = `${BASE}img/${encodeURIComponent(next.file)}`;
+  }
+}

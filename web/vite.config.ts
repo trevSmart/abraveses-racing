@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const casesDir = path.join(repoRoot, "data", "cases");
+const streetViewDir = path.join(repoRoot, "data", "streetview");
 
 /** A Vercel el clone no baixa Git LFS, així que `world.glb.gz` queda com a punter.
  *  El model es llegeix de GitHub amb el SHA d'aquest commit. */
@@ -108,12 +109,41 @@ function facadePhotos(): Plugin {
   };
 }
 
+/** Serveix les captures de Street View del mode dev (`data/streetview/`) a `/__streetview/`.
+ *  Només el servidor de desenvolupament: són referència de Google i no es publiquen mai. */
+function streetViewCaptures(): Plugin {
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const url = decodeURIComponent(req.url?.split("?")[0] ?? "");
+    const match = /^\/__streetview\/(index\.json|img\/[A-Za-z0-9_\-]+\.jpg)$/.exec(url);
+    if (!match) {
+      next();
+      return;
+    }
+    const file = path.join(streetViewDir, match[1]);
+    if (!fs.existsSync(file)) {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
+    res.setHeader("Content-Type", match[1].endsWith(".json") ? "application/json" : "image/jpeg");
+    res.setHeader("Cache-Control", match[1].endsWith(".json") ? "no-cache" : "public, max-age=86400");
+    fs.createReadStream(file).pipe(res);
+  };
+  return {
+    name: "streetview-captures",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(serve);
+    },
+  };
+}
+
 export default defineConfig({
   root: ".",
   publicDir: "public",
   define: {
     __WORLD_GLB_URL__: JSON.stringify(remoteWorldGlbUrl()),
   },
-  plugins: [injectGameVersion(), facadePhotos(), dropLfsWorldPointer()],
+  plugins: [injectGameVersion(), facadePhotos(), streetViewCaptures(), dropLfsWorldPointer()],
   server: { port: 5173, open: true },
 });

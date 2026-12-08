@@ -40,6 +40,7 @@ import { buildHouseCenters, houseCenterToClient, houseIdFromHit, resolveHouseRef
 import { inject as injectAnalytics } from "@vercel/analytics";
 import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
+import { StreetViewPane } from "./streetViewPane";
 
 type SpawnData = {
   position: { x: number; y: number; z: number };
@@ -156,8 +157,15 @@ const sky = new Sky(sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVAT
 scene.add(sky.dome);
 const craneFlocks = new CraneFlocks(scene);
 
+/** Mode dev Maj+V: el joc a la meitat esquerra i Street View a la dreta. */
+let splitView = false;
+/** Amplada CSS de la vista del joc: tota la finestra, o la meitat amb la pantalla partida. */
+function gameWidth(): number {
+  return splitView ? Math.floor(window.innerWidth / 2) : window.innerWidth;
+}
+
 // La boira tapa del tot a 560 m: més enllà no cal dibuixar res.
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 600);
+const camera = new THREE.PerspectiveCamera(60, gameWidth() / window.innerHeight, 0.2, 600);
 camera.layers.enable(DETAIL_LAYER);
 const airParticles = new AirParticles(
   scene,
@@ -172,7 +180,7 @@ const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: "high-performance",
 });
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(gameWidth(), window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true;
@@ -2903,7 +2911,7 @@ function positionDevHouseTooltip(): void {
   const margin = 12;
   // El HUD de baix (velocímetre, FPS i el rètol DEV) i el minimapa de dalt a la dreta.
   const bottomHud = 240;
-  const miniLeft = window.innerWidth - 16 - 200;
+  const miniLeft = gameWidth() - 16 - 200;
   let left = pos.x - w / 2;
   let top = pos.y - h - 18;
   if (top < margin) {
@@ -2914,7 +2922,7 @@ function positionDevHouseTooltip(): void {
   if (top + h > window.innerHeight - margin) {
     top = Math.max(margin, window.innerHeight - h - margin);
   }
-  left = Math.min(Math.max(left, margin), window.innerWidth - w - margin);
+  left = Math.min(Math.max(left, margin), gameWidth() - w - margin);
   if (top < 16 + 200 && left + w > miniLeft) {
     left = Math.max(margin, miniLeft - w - 8);
   }
@@ -3010,6 +3018,7 @@ function setDevMode(on: boolean): void {
   devBadge?.toggleAttribute("hidden", !on);
   if (!on) {
     clearDevHouseHover();
+    setSplitView(false);
   }
   lastMinimapRender = -Infinity; // el minimapa també es pinta amb els colors del mode dev
 }
@@ -3092,11 +3101,11 @@ function layoutMinimap(): void {
   const dpr = renderer.getPixelRatio();
   const px = Math.round(minimapPx * dpr);
   minimapTarget.setSize(px, px);
-  hudCam.right = window.innerWidth;
+  hudCam.right = gameWidth();
   hudCam.top = window.innerHeight;
   hudCam.updateProjectionMatrix();
   minimapQuad.scale.setScalar(minimapPx / MINIMAP_PX);
-  minimapQuad.position.set(window.innerWidth - margin - minimapPx / 2, window.innerHeight - margin - minimapPx / 2, 0);
+  minimapQuad.position.set(gameWidth() - margin - minimapPx / 2, window.innerHeight - margin - minimapPx / 2, 0);
   if (minimapCanvas) {
     minimapCanvas.width = px;
     minimapCanvas.height = px;
@@ -3537,7 +3546,7 @@ function worldToMapPx(x: number, z: number, out: THREE.Vector3): THREE.Vector3 {
 }
 
 function layoutBigMap(): void {
-  bigMapPx = Math.max(240, Math.floor(Math.min(window.innerWidth, window.innerHeight - 56) - 48));
+  bigMapPx = Math.max(240, Math.floor(Math.min(gameWidth(), window.innerHeight - 56) - 48));
   const w = Math.round(bigMapPx * renderer.getPixelRatio());
   bigMapImage.width = w;
   bigMapImage.height = w;
@@ -3584,7 +3593,7 @@ function captureBigMap(): void {
     ?.drawImage(renderer.domElement, 0, renderer.domElement.height - w, w, w, 0, 0, w, w);
 
   renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+  renderer.setViewport(0, 0, gameWidth(), window.innerHeight);
   renderer.shadowMap.autoUpdate = true;
   endMapView();
   if (terrainColor !== undefined) {
@@ -4669,9 +4678,9 @@ function update(dt: number): void {
 }
 
 function onResize(): void {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = gameWidth() / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(gameWidth(), window.innerHeight);
   layoutMinimap();
   if (bigMapOpen) {
     layoutBigMap();
@@ -4680,6 +4689,18 @@ function onResize(): void {
 }
 
 window.addEventListener("resize", onResize);
+
+const streetViewPane = new StreetViewPane();
+/** Pantalla partida del mode dev: el joc a l'esquerra i la captura de Street View a la dreta. */
+function setSplitView(on: boolean): void {
+  if (splitView === on) {
+    return;
+  }
+  splitView = on;
+  document.documentElement.classList.toggle("split", on);
+  streetViewPane.setVisible(on);
+  onResize();
+}
 const optionsModal = document.getElementById("options");
 const optHideStreetNames = document.getElementById("opt-hide-street-names") as HTMLInputElement | null;
 const optMotionBlur = document.getElementById("opt-motion-blur") as HTMLInputElement | null;
@@ -4788,6 +4809,12 @@ function trackKey(e: KeyboardEvent, down: boolean): void {
   // Maj+D: mode dev. No arriba a `keys`, perquè la D sola és girar a la dreta.
   if (down && !e.repeat && e.shiftKey && (fromKey === "d" || fromCode === "d")) {
     setDevMode(!devMode);
+    e.preventDefault();
+    return;
+  }
+  // Maj+V (només en mode dev): pantalla partida amb Street View a la dreta.
+  if (down && !e.repeat && e.shiftKey && devMode && (fromKey === "v" || fromCode === "v")) {
+    setSplitView(!splitView);
     e.preventDefault();
     return;
   }
@@ -5028,6 +5055,9 @@ function loop(now: number): void {
     sky.renderFlare(renderer);
     renderMinimap(now);
     updateHudCoords();
+    if (splitView) {
+      streetViewPane.update(now, kart.position.x, kart.position.z, geographicHeadingDeg());
+    }
     if (devMode && devHoverHouseId) {
       positionDevHouseTooltip();
     }
