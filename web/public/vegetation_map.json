@@ -1,0 +1,3983 @@
+{
+  "stretches": [
+    {
+      "name": "Santibáñez, entrada, nord sense verd",
+      "from": [
+        259889,
+        4653025
+      ],
+      "to": [
+        259960,
+        4653028
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 9
+    },
+    {
+      "name": "Cruïlla de la Calzada, arbres del camí",
+      "from": [
+        259962,
+        4653046
+      ],
+      "to": [
+        259948,
+        4653092
+      ],
+      "side": "L",
+      "kind": "frondosa",
+      "offset": 5,
+      "spacing": 8
+    },
+    {
+      "name": "Santibáñez nord, hort d'arbres",
+      "from": [
+        259993,
+        4653037
+      ],
+      "to": [
+        260055,
+        4653011
+      ],
+      "side": "L",
+      "kind": "filera",
+      "offset": 8,
+      "spacing": 5.2
+    },
+    {
+      "name": "Santibáñez nord, façanes davant el blat",
+      "from": [
+        260058,
+        4653008
+      ],
+      "to": [
+        260084,
+        4652998
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 9
+    },
+    {
+      "name": "Santibáñez sud, pati sec",
+      "from": [
+        259889,
+        4653025
+      ],
+      "to": [
+        259932,
+        4653023
+      ],
+      "side": "R",
+      "kind": "erm",
+      "offset": 6.5,
+      "depth": 4,
+      "spacing": 1.55,
+      "rowGap": 1.45
+    },
+    {
+      "name": "Santibáñez sud, bardissa",
+      "from": [
+        259932,
+        4653023
+      ],
+      "to": [
+        259948,
+        4653024
+      ],
+      "side": "R",
+      "kind": "matoll",
+      "offset": 6.5,
+      "depth": 1.4,
+      "spacing": 2.3,
+      "rowGap": 1.4
+    },
+    {
+      "name": "Santibáñez sud, mur cec",
+      "from": [
+        259948,
+        4653024
+      ],
+      "to": [
+        259980,
+        4653035
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 9
+    },
+    {
+      "name": "Santibáñez sud, túnel de frondoses",
+      "from": [
+        259993,
+        4653037
+      ],
+      "to": [
+        260055,
+        4653011
+      ],
+      "side": "R",
+      "kind": "frondosa",
+      "offset": 8.5,
+      "spacing": 8
+    },
+    {
+      "name": "Santibáñez sud, blat de moro",
+      "from": [
+        260058,
+        4653008
+      ],
+      "to": [
+        260086,
+        4652995
+      ],
+      "side": "R",
+      "kind": "panis",
+      "offset": 6.2,
+      "depth": 11,
+      "spacing": 0.85,
+      "rowGap": 0.9
+    },
+    {
+      "name": "Santibáñez sud, filera de la vega",
+      "from": [
+        260055,
+        4653009
+      ],
+      "to": [
+        260092,
+        4652993
+      ],
+      "side": "R",
+      "kind": "vega",
+      "offset": 21,
+      "spacing": 4.4
+    },
+    {
+      "name": "C. el Cristo, enfiladissa del centre mèdic",
+      "from": [
+        260229.5,
+        4653008
+      ],
+      "to": [
+        260237.5,
+        4652991
+      ],
+      "side": "R",
+      "kind": "enfiladissa",
+      "offset": 3.6,
+      "spacing": 0.7
+    },
+    {
+      "name": "C. Calzada, gespa darrere la tanca",
+      "from": [
+        260127,
+        4653117
+      ],
+      "to": [
+        260139,
+        4653129
+      ],
+      "side": "L",
+      "kind": "gespa",
+      "offset": 6,
+      "depth": 3.6,
+      "spacing": 0.42,
+      "rowGap": 0.42
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        260184.9,
+        4654727.4
+      ],
+      "to": [
+        260138.3,
+        4654730.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        260184.9,
+        4654727.4
+      ],
+      "to": [
+        260138.3,
+        4654730.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        260138.3,
+        4654730.0
+      ],
+      "to": [
+        260088.4,
+        4654717.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        260138.3,
+        4654730.0
+      ],
+      "to": [
+        260088.4,
+        4654717.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        260088.4,
+        4654717.2
+      ],
+      "to": [
+        259997.5,
+        4654706.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        260088.4,
+        4654717.2
+      ],
+      "to": [
+        259997.5,
+        4654706.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259997.5,
+        4654706.9
+      ],
+      "to": [
+        259937.7,
+        4654706.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259997.5,
+        4654706.9
+      ],
+      "to": [
+        259937.7,
+        4654706.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259937.7,
+        4654706.6
+      ],
+      "to": [
+        259876.4,
+        4654701.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259937.7,
+        4654706.6
+      ],
+      "to": [
+        259876.4,
+        4654701.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259876.4,
+        4654701.4
+      ],
+      "to": [
+        259801.8,
+        4654687.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259876.4,
+        4654701.4
+      ],
+      "to": [
+        259801.8,
+        4654687.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259801.8,
+        4654687.5
+      ],
+      "to": [
+        259758.6,
+        4654679.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259801.8,
+        4654687.5
+      ],
+      "to": [
+        259758.6,
+        4654679.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259758.6,
+        4654679.3
+      ],
+      "to": [
+        259720.2,
+        4654676.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Caño",
+      "from": [
+        259758.6,
+        4654679.3
+      ],
+      "to": [
+        259720.2,
+        4654676.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259608.0,
+        4654447.6
+      ],
+      "to": [
+        259553.9,
+        4654503.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259608.0,
+        4654447.6
+      ],
+      "to": [
+        259553.9,
+        4654503.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259553.9,
+        4654503.1
+      ],
+      "to": [
+        259498.9,
+        4654527.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259553.9,
+        4654503.1
+      ],
+      "to": [
+        259498.9,
+        4654527.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259498.9,
+        4654527.6
+      ],
+      "to": [
+        259463.9,
+        4654551.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259498.9,
+        4654527.6
+      ],
+      "to": [
+        259463.9,
+        4654551.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259463.9,
+        4654551.4
+      ],
+      "to": [
+        259425.5,
+        4654587.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259463.9,
+        4654551.4
+      ],
+      "to": [
+        259425.5,
+        4654587.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259425.5,
+        4654587.3
+      ],
+      "to": [
+        259392.0,
+        4654634.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259425.5,
+        4654587.3
+      ],
+      "to": [
+        259392.0,
+        4654634.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259392.0,
+        4654634.9
+      ],
+      "to": [
+        259352.4,
+        4654668.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259392.0,
+        4654634.9
+      ],
+      "to": [
+        259352.4,
+        4654668.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259352.4,
+        4654668.0
+      ],
+      "to": [
+        259346.1,
+        4654692.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Larga",
+      "from": [
+        259352.4,
+        4654668.0
+      ],
+      "to": [
+        259346.1,
+        4654692.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259449.2,
+        4654366.5
+      ],
+      "to": [
+        259505.2,
+        4654403.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259449.2,
+        4654366.5
+      ],
+      "to": [
+        259505.2,
+        4654403.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259505.2,
+        4654403.5
+      ],
+      "to": [
+        259573.8,
+        4654432.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259505.2,
+        4654403.5
+      ],
+      "to": [
+        259573.8,
+        4654432.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259573.8,
+        4654432.9
+      ],
+      "to": [
+        259661.0,
+        4654459.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259573.8,
+        4654432.9
+      ],
+      "to": [
+        259661.0,
+        4654459.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259661.0,
+        4654459.9
+      ],
+      "to": [
+        259735.5,
+        4654471.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259661.0,
+        4654459.9
+      ],
+      "to": [
+        259735.5,
+        4654471.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259735.5,
+        4654471.7
+      ],
+      "to": [
+        259781.0,
+        4654493.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259735.5,
+        4654471.7
+      ],
+      "to": [
+        259781.0,
+        4654493.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259781.0,
+        4654493.7
+      ],
+      "to": [
+        259832.4,
+        4654496.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259781.0,
+        4654493.7
+      ],
+      "to": [
+        259832.4,
+        4654496.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259832.4,
+        4654496.9
+      ],
+      "to": [
+        259956.7,
+        4654557.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259832.4,
+        4654496.9
+      ],
+      "to": [
+        259956.7,
+        4654557.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259956.7,
+        4654557.3
+      ],
+      "to": [
+        260095.8,
+        4654621.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        259956.7,
+        4654557.3
+      ],
+      "to": [
+        260095.8,
+        4654621.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        260095.8,
+        4654621.1
+      ],
+      "to": [
+        260096.4,
+        4654629.8
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Real",
+      "from": [
+        260095.8,
+        4654621.1
+      ],
+      "to": [
+        260096.4,
+        4654629.8
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259669.1,
+        4654461.8
+      ],
+      "to": [
+        259623.0,
+        4654514.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259669.1,
+        4654461.8
+      ],
+      "to": [
+        259623.0,
+        4654514.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259623.0,
+        4654514.9
+      ],
+      "to": [
+        259588.6,
+        4654546.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259623.0,
+        4654514.9
+      ],
+      "to": [
+        259588.6,
+        4654546.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259588.6,
+        4654546.6
+      ],
+      "to": [
+        259547.3,
+        4654574.8
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259588.6,
+        4654546.6
+      ],
+      "to": [
+        259547.3,
+        4654574.8
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259547.3,
+        4654574.8
+      ],
+      "to": [
+        259509.0,
+        4654611.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259547.3,
+        4654574.8
+      ],
+      "to": [
+        259509.0,
+        4654611.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259509.0,
+        4654611.7
+      ],
+      "to": [
+        259446.3,
+        4654641.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259509.0,
+        4654611.7
+      ],
+      "to": [
+        259446.3,
+        4654641.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259446.3,
+        4654641.7
+      ],
+      "to": [
+        259404.2,
+        4654661.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259446.3,
+        4654641.7
+      ],
+      "to": [
+        259404.2,
+        4654661.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259404.2,
+        4654661.9
+      ],
+      "to": [
+        259380.2,
+        4654689.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Paneras",
+      "from": [
+        259404.2,
+        4654661.9
+      ],
+      "to": [
+        259380.2,
+        4654689.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260182.1,
+        4653155.3
+      ],
+      "to": [
+        260209.9,
+        4653193.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260182.1,
+        4653155.3
+      ],
+      "to": [
+        260209.9,
+        4653193.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260209.9,
+        4653193.7
+      ],
+      "to": [
+        260256.5,
+        4653245.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260209.9,
+        4653193.7
+      ],
+      "to": [
+        260256.5,
+        4653245.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260256.5,
+        4653245.1
+      ],
+      "to": [
+        260329.1,
+        4653315.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260256.5,
+        4653245.1
+      ],
+      "to": [
+        260329.1,
+        4653315.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259579.1,
+        4654556.9
+      ],
+      "to": [
+        259618.7,
+        4654581.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259579.1,
+        4654556.9
+      ],
+      "to": [
+        259618.7,
+        4654581.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259618.7,
+        4654581.4
+      ],
+      "to": [
+        259665.9,
+        4654625.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259618.7,
+        4654581.4
+      ],
+      "to": [
+        259665.9,
+        4654625.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259665.9,
+        4654625.9
+      ],
+      "to": [
+        259716.2,
+        4654649.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259665.9,
+        4654625.9
+      ],
+      "to": [
+        259716.2,
+        4654649.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259716.2,
+        4654649.9
+      ],
+      "to": [
+        259720.2,
+        4654676.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Álamo",
+      "from": [
+        259716.2,
+        4654649.9
+      ],
+      "to": [
+        259720.2,
+        4654676.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Alta",
+      "from": [
+        259419.3,
+        4654606.4
+      ],
+      "to": [
+        259446.3,
+        4654641.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Alta",
+      "from": [
+        259419.3,
+        4654606.4
+      ],
+      "to": [
+        259446.3,
+        4654641.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259716.2,
+        4654649.9
+      ],
+      "to": [
+        259748.4,
+        4654622.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259716.2,
+        4654649.9
+      ],
+      "to": [
+        259748.4,
+        4654622.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259748.4,
+        4654622.1
+      ],
+      "to": [
+        259776.9,
+        4654576.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259748.4,
+        4654622.1
+      ],
+      "to": [
+        259776.9,
+        4654576.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259776.9,
+        4654576.6
+      ],
+      "to": [
+        259788.1,
+        4654535.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259776.9,
+        4654576.6
+      ],
+      "to": [
+        259788.1,
+        4654535.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259788.1,
+        4654535.7
+      ],
+      "to": [
+        259802.5,
+        4654497.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Callejina",
+      "from": [
+        259788.1,
+        4654535.7
+      ],
+      "to": [
+        259802.5,
+        4654497.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Iglesia",
+      "from": [
+        259650.7,
+        4654607.4
+      ],
+      "to": [
+        259665.2,
+        4654556.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Iglesia",
+      "from": [
+        259650.7,
+        4654607.4
+      ],
+      "to": [
+        259665.2,
+        4654556.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Iglesia",
+      "from": [
+        259665.2,
+        4654556.3
+      ],
+      "to": [
+        259630.0,
+        4654527.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Iglesia",
+      "from": [
+        259665.2,
+        4654556.3
+      ],
+      "to": [
+        259630.0,
+        4654527.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Iglesia",
+      "from": [
+        259630.0,
+        4654527.2
+      ],
+      "to": [
+        259618.2,
+        4654519.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Iglesia",
+      "from": [
+        259630.0,
+        4654527.2
+      ],
+      "to": [
+        259618.2,
+        4654519.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259712.0,
+        4654724.6
+      ],
+      "to": [
+        259649.4,
+        4654704.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259712.0,
+        4654724.6
+      ],
+      "to": [
+        259649.4,
+        4654704.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259649.4,
+        4654704.7
+      ],
+      "to": [
+        259607.6,
+        4654698.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259649.4,
+        4654704.7
+      ],
+      "to": [
+        259607.6,
+        4654698.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259607.6,
+        4654698.4
+      ],
+      "to": [
+        259551.6,
+        4654682.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259607.6,
+        4654698.4
+      ],
+      "to": [
+        259551.6,
+        4654682.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259551.6,
+        4654682.1
+      ],
+      "to": [
+        259540.5,
+        4654675.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Las Bodegas",
+      "from": [
+        259551.6,
+        4654682.1
+      ],
+      "to": [
+        259540.5,
+        4654675.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259595.9,
+        4654463.1
+      ],
+      "to": [
+        259621.9,
+        4654494.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259595.9,
+        4654463.1
+      ],
+      "to": [
+        259621.9,
+        4654494.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259621.9,
+        4654494.3
+      ],
+      "to": [
+        259623.0,
+        4654514.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259621.9,
+        4654494.3
+      ],
+      "to": [
+        259623.0,
+        4654514.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259720.2,
+        4654676.1
+      ],
+      "to": [
+        259712.0,
+        4654724.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259720.2,
+        4654676.1
+      ],
+      "to": [
+        259712.0,
+        4654724.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259712.0,
+        4654724.6
+      ],
+      "to": [
+        259697.5,
+        4654766.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259712.0,
+        4654724.6
+      ],
+      "to": [
+        259697.5,
+        4654766.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259697.5,
+        4654766.0
+      ],
+      "to": [
+        259650.6,
+        4654835.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259697.5,
+        4654766.0
+      ],
+      "to": [
+        259650.6,
+        4654835.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259650.6,
+        4654835.4
+      ],
+      "to": [
+        259575.1,
+        4654925.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259650.6,
+        4654835.4
+      ],
+      "to": [
+        259575.1,
+        4654925.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259575.1,
+        4654925.5
+      ],
+      "to": [
+        259537.1,
+        4654960.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259575.1,
+        4654925.5
+      ],
+      "to": [
+        259537.1,
+        4654960.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259537.1,
+        4654960.4
+      ],
+      "to": [
+        259440.1,
+        4655114.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259537.1,
+        4654960.4
+      ],
+      "to": [
+        259440.1,
+        4655114.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259440.1,
+        4655114.5
+      ],
+      "to": [
+        259366.8,
+        4655241.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259440.1,
+        4655114.5
+      ],
+      "to": [
+        259366.8,
+        4655241.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259366.8,
+        4655241.9
+      ],
+      "to": [
+        259334.4,
+        4655297.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259366.8,
+        4655241.9
+      ],
+      "to": [
+        259334.4,
+        4655297.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259334.4,
+        4655297.4
+      ],
+      "to": [
+        259306.1,
+        4655333.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259334.4,
+        4655297.4
+      ],
+      "to": [
+        259306.1,
+        4655333.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259306.1,
+        4655333.2
+      ],
+      "to": [
+        259276.4,
+        4655364.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259306.1,
+        4655333.2
+      ],
+      "to": [
+        259276.4,
+        4655364.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259276.4,
+        4655364.9
+      ],
+      "to": [
+        259243.6,
+        4655402.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Valdelatorre",
+      "from": [
+        259276.4,
+        4655364.9
+      ],
+      "to": [
+        259243.6,
+        4655402.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Rinconada",
+      "from": [
+        260100.7,
+        4652996.7
+      ],
+      "to": [
+        260143.4,
+        4653008.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Rinconada",
+      "from": [
+        260100.7,
+        4652996.7
+      ],
+      "to": [
+        260143.4,
+        4653008.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260243.1,
+        4652957.4
+      ],
+      "to": [
+        260233.0,
+        4652999.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260243.1,
+        4652957.4
+      ],
+      "to": [
+        260233.0,
+        4652999.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260233.0,
+        4652999.3
+      ],
+      "to": [
+        260225.5,
+        4653013.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260233.0,
+        4652999.3
+      ],
+      "to": [
+        260225.5,
+        4653013.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260063.8,
+        4653078.3
+      ],
+      "to": [
+        260113.2,
+        4653058.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260063.8,
+        4653078.3
+      ],
+      "to": [
+        260113.2,
+        4653058.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260113.2,
+        4653058.7
+      ],
+      "to": [
+        260134.5,
+        4653059.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260113.2,
+        4653058.7
+      ],
+      "to": [
+        260134.5,
+        4653059.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260183.0,
+        4653013.5
+      ],
+      "to": [
+        260170.6,
+        4652985.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260183.0,
+        4653013.5
+      ],
+      "to": [
+        260170.6,
+        4652985.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260256.5,
+        4653245.1
+      ],
+      "to": [
+        260309.4,
+        4653229.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260256.5,
+        4653245.1
+      ],
+      "to": [
+        260309.4,
+        4653229.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260129.5,
+        4653118.6
+      ],
+      "to": [
+        260134.5,
+        4653059.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260129.5,
+        4653118.6
+      ],
+      "to": [
+        260134.5,
+        4653059.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260303.3,
+        4652751.5
+      ],
+      "to": [
+        260294.4,
+        4652852.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260303.3,
+        4652751.5
+      ],
+      "to": [
+        260294.4,
+        4652852.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260294.4,
+        4652852.2
+      ],
+      "to": [
+        260281.6,
+        4652885.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260294.4,
+        4652852.2
+      ],
+      "to": [
+        260281.6,
+        4652885.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260179.4,
+        4653120.6
+      ],
+      "to": [
+        260141.2,
+        4653102.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260179.4,
+        4653120.6
+      ],
+      "to": [
+        260141.2,
+        4653102.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260141.2,
+        4653102.7
+      ],
+      "to": [
+        260132.1,
+        4653102.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260141.2,
+        4653102.7
+      ],
+      "to": [
+        260132.1,
+        4653102.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259553.9,
+        4654503.1
+      ],
+      "to": [
+        259581.9,
+        4654540.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259553.9,
+        4654503.1
+      ],
+      "to": [
+        259581.9,
+        4654540.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259581.9,
+        4654540.4
+      ],
+      "to": [
+        259588.6,
+        4654546.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Travesía Baja",
+      "from": [
+        259581.9,
+        4654540.4
+      ],
+      "to": [
+        259588.6,
+        4654546.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260312.2,
+        4652867.1
+      ],
+      "to": [
+        260360.8,
+        4652885.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260312.2,
+        4652867.1
+      ],
+      "to": [
+        260360.8,
+        4652885.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260360.8,
+        4652885.3
+      ],
+      "to": [
+        260411.7,
+        4652902.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260360.8,
+        4652885.3
+      ],
+      "to": [
+        260411.7,
+        4652902.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260411.7,
+        4652902.2
+      ],
+      "to": [
+        260506.4,
+        4652907.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260411.7,
+        4652902.2
+      ],
+      "to": [
+        260506.4,
+        4652907.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Taburete",
+      "from": [
+        260262.2,
+        4652906.6
+      ],
+      "to": [
+        260303.8,
+        4652933.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Taburete",
+      "from": [
+        260262.2,
+        4652906.6
+      ],
+      "to": [
+        260303.8,
+        4652933.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260244.4,
+        4652960.7
+      ],
+      "to": [
+        260254.9,
+        4652980.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260244.4,
+        4652960.7
+      ],
+      "to": [
+        260254.9,
+        4652980.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260254.9,
+        4652980.0
+      ],
+      "to": [
+        260241.1,
+        4652980.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260254.9,
+        4652980.0
+      ],
+      "to": [
+        260241.1,
+        4652980.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260243.1,
+        4652957.4
+      ],
+      "to": [
+        260262.2,
+        4652906.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260243.1,
+        4652957.4
+      ],
+      "to": [
+        260262.2,
+        4652906.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260262.2,
+        4652906.6
+      ],
+      "to": [
+        260306.8,
+        4652871.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260262.2,
+        4652906.6
+      ],
+      "to": [
+        260306.8,
+        4652871.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260306.8,
+        4652871.3
+      ],
+      "to": [
+        260345.5,
+        4652839.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260306.8,
+        4652871.3
+      ],
+      "to": [
+        260345.5,
+        4652839.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260345.5,
+        4652839.1
+      ],
+      "to": [
+        260407.4,
+        4652794.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260345.5,
+        4652839.1
+      ],
+      "to": [
+        260407.4,
+        4652794.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        259884.5,
+        4653025.5
+      ],
+      "to": [
+        259938.6,
+        4653023.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        259884.5,
+        4653025.5
+      ],
+      "to": [
+        259938.6,
+        4653023.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        259938.6,
+        4653023.2
+      ],
+      "to": [
+        259986.4,
+        4653036.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        259938.6,
+        4653023.2
+      ],
+      "to": [
+        259986.4,
+        4653036.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        259986.4,
+        4653036.7
+      ],
+      "to": [
+        260032.5,
+        4653018.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        259986.4,
+        4653036.7
+      ],
+      "to": [
+        260032.5,
+        4653018.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260032.5,
+        4653018.7
+      ],
+      "to": [
+        260077.8,
+        4653001.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260032.5,
+        4653018.7
+      ],
+      "to": [
+        260077.8,
+        4653001.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260077.8,
+        4653001.5
+      ],
+      "to": [
+        260140.3,
+        4652992.8
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260077.8,
+        4653001.5
+      ],
+      "to": [
+        260140.3,
+        4652992.8
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260140.3,
+        4652992.8
+      ],
+      "to": [
+        260202.2,
+        4652972.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260140.3,
+        4652992.8
+      ],
+      "to": [
+        260202.2,
+        4652972.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260202.2,
+        4652972.4
+      ],
+      "to": [
+        260243.1,
+        4652957.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santibáñez",
+      "from": [
+        260202.2,
+        4652972.4
+      ],
+      "to": [
+        260243.1,
+        4652957.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260134.5,
+        4653059.3
+      ],
+      "to": [
+        260148.8,
+        4653024.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260134.5,
+        4653059.3
+      ],
+      "to": [
+        260148.8,
+        4653024.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260218.2,
+        4653028.3
+      ],
+      "to": [
+        260242.0,
+        4653034.7
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260218.2,
+        4653028.3
+      ],
+      "to": [
+        260242.0,
+        4653034.7
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260148.8,
+        4653024.0
+      ],
+      "to": [
+        260190.4,
+        4653011.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260148.8,
+        4653024.0
+      ],
+      "to": [
+        260190.4,
+        4653011.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260190.4,
+        4653011.2
+      ],
+      "to": [
+        260225.5,
+        4653013.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Viriato",
+      "from": [
+        260190.4,
+        4653011.2
+      ],
+      "to": [
+        260225.5,
+        4653013.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260225.5,
+        4653013.2
+      ],
+      "to": [
+        260202.9,
+        4653058.1
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260225.5,
+        4653013.2
+      ],
+      "to": [
+        260202.9,
+        4653058.1
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260202.9,
+        4653058.1
+      ],
+      "to": [
+        260186.7,
+        4653097.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260202.9,
+        4653058.1
+      ],
+      "to": [
+        260186.7,
+        4653097.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260186.7,
+        4653097.6
+      ],
+      "to": [
+        260183.8,
+        4653144.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260186.7,
+        4653097.6
+      ],
+      "to": [
+        260183.8,
+        4653144.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260183.8,
+        4653144.6
+      ],
+      "to": [
+        260182.1,
+        4653155.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260183.8,
+        4653144.6
+      ],
+      "to": [
+        260182.1,
+        4653155.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        259986.4,
+        4653036.7
+      ],
+      "to": [
+        260048.3,
+        4653071.8
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        259986.4,
+        4653036.7
+      ],
+      "to": [
+        260048.3,
+        4653071.8
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260048.3,
+        4653071.8
+      ],
+      "to": [
+        260118.8,
+        4653109.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260048.3,
+        4653071.8
+      ],
+      "to": [
+        260118.8,
+        4653109.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260118.8,
+        4653109.9
+      ],
+      "to": [
+        260154.1,
+        4653137.6
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260118.8,
+        4653109.9
+      ],
+      "to": [
+        260154.1,
+        4653137.6
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260154.1,
+        4653137.6
+      ],
+      "to": [
+        260182.1,
+        4653155.3
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Calzada",
+      "from": [
+        260154.1,
+        4653137.6
+      ],
+      "to": [
+        260182.1,
+        4653155.3
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260140.3,
+        4652992.8
+      ],
+      "to": [
+        260148.8,
+        4653024.0
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle de la Iglesia",
+      "from": [
+        260140.3,
+        4652992.8
+      ],
+      "to": [
+        260148.8,
+        4653024.0
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Rinconada",
+      "from": [
+        260107.5,
+        4653021.0
+      ],
+      "to": [
+        260095.9,
+        4653024.9
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle La Rinconada",
+      "from": [
+        260107.5,
+        4653021.0
+      ],
+      "to": [
+        260095.9,
+        4653024.9
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260191.7,
+        4653172.8
+      ],
+      "to": [
+        260167.2,
+        4653204.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260191.7,
+        4653172.8
+      ],
+      "to": [
+        260167.2,
+        4653204.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Taburete",
+      "from": [
+        260268.8,
+        4652897.8
+      ],
+      "to": [
+        260296.1,
+        4652898.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Taburete",
+      "from": [
+        260268.8,
+        4652897.8
+      ],
+      "to": [
+        260296.1,
+        4652898.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Taburete",
+      "from": [
+        260288.9,
+        4652881.1
+      ],
+      "to": [
+        260300.3,
+        4652911.4
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Taburete",
+      "from": [
+        260288.9,
+        4652881.1
+      ],
+      "to": [
+        260300.3,
+        4652911.4
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260315.8,
+        4652864.3
+      ],
+      "to": [
+        260294.4,
+        4652852.2
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle el Cristo",
+      "from": [
+        260315.8,
+        4652864.3
+      ],
+      "to": [
+        260294.4,
+        4652852.2
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260182.6,
+        4653137.9
+      ],
+      "to": [
+        260214.7,
+        4653117.5
+      ],
+      "side": "L",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "Carrer · Calle Santiago",
+      "from": [
+        260182.6,
+        4653137.9
+      ],
+      "to": [
+        260214.7,
+        4653117.5
+      ],
+      "side": "R",
+      "kind": "cap",
+      "offset": 5,
+      "depth": 3
+    },
+    {
+      "name": "ZA-P-2547 oest, blat de moro al nord",
+      "from": [
+        259393.8,
+        4653098.0
+      ],
+      "to": [
+        259473.3,
+        4653074.2
+      ],
+      "side": "L",
+      "kind": "panis",
+      "offset": 8,
+      "depth": 8,
+      "spacing": 1.15,
+      "rowGap": 1.15
+    },
+    {
+      "name": "ZA-P-2547 oest, blat de moro al nord",
+      "from": [
+        259473.3,
+        4653074.2
+      ],
+      "to": [
+        259558.8,
+        4653065.8
+      ],
+      "side": "L",
+      "kind": "panis",
+      "offset": 8,
+      "depth": 8,
+      "spacing": 1.15,
+      "rowGap": 1.15
+    },
+    {
+      "name": "ZA-P-2547 oest, blat de moro al nord",
+      "from": [
+        259558.8,
+        4653065.8
+      ],
+      "to": [
+        259582.0,
+        4653064.0
+      ],
+      "side": "L",
+      "kind": "panis",
+      "offset": 8,
+      "depth": 8,
+      "spacing": 1.15,
+      "rowGap": 1.15
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al nord del blat",
+      "from": [
+        259393.8,
+        4653098.0
+      ],
+      "to": [
+        259473.3,
+        4653074.2
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 4.2,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al nord del blat",
+      "from": [
+        259473.3,
+        4653074.2
+      ],
+      "to": [
+        259558.8,
+        4653065.8
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 4.2,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al nord del blat",
+      "from": [
+        259558.8,
+        4653065.8
+      ],
+      "to": [
+        259582.0,
+        4653064.0
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 4.2,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, rostoll al nord",
+      "from": [
+        259582.0,
+        4653064.0
+      ],
+      "to": [
+        259742.7,
+        4653053.3
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, rostoll al nord",
+      "from": [
+        259742.7,
+        4653053.3
+      ],
+      "to": [
+        259825.6,
+        4653046.9
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, rostoll al nord",
+      "from": [
+        259825.6,
+        4653046.9
+      ],
+      "to": [
+        259884.5,
+        4653025.5
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al sud",
+      "from": [
+        259393.8,
+        4653098.0
+      ],
+      "to": [
+        259473.3,
+        4653074.2
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al sud",
+      "from": [
+        259473.3,
+        4653074.2
+      ],
+      "to": [
+        259558.8,
+        4653065.8
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al sud",
+      "from": [
+        259558.8,
+        4653065.8
+      ],
+      "to": [
+        259742.7,
+        4653053.3
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al sud",
+      "from": [
+        259742.7,
+        4653053.3
+      ],
+      "to": [
+        259825.6,
+        4653046.9
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "ZA-P-2547 oest, voral sec al sud",
+      "from": [
+        259825.6,
+        4653046.9
+      ],
+      "to": [
+        259884.5,
+        4653025.5
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "Entrada, chopera del sud",
+      "from": [
+        259820.0,
+        4653048.0
+      ],
+      "to": [
+        259866.2,
+        4653032.9
+      ],
+      "side": "R",
+      "kind": "vega",
+      "offset": 16,
+      "spacing": 4.6
+    },
+    {
+      "name": "C. Santiago, hort al nord",
+      "from": [
+        260256.5,
+        4653245.1
+      ],
+      "to": [
+        260329.1,
+        4653315.2
+      ],
+      "side": "R",
+      "kind": "filera",
+      "offset": 8,
+      "spacing": 6
+    },
+    {
+      "name": "C. el Cristo, sortida sud, herbassar",
+      "from": [
+        260407.4,
+        4652794.4
+      ],
+      "to": [
+        260556.2,
+        4652715.9
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 5.5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    },
+    {
+      "name": "C. el Cristo, sortida sud, herbassar",
+      "from": [
+        260407.4,
+        4652794.4
+      ],
+      "to": [
+        260556.2,
+        4652715.9
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 5.5,
+      "depth": 2.2,
+      "spacing": 2.6,
+      "rowGap": 2.2
+    }
+  ],
+  "spots": [
+    {
+      "name": "Santibáñez sud, frondosa de l'entrada",
+      "at": [
+        259930,
+        4653015
+      ],
+      "kind": "frondosa",
+      "cover": 7
+    },
+    {
+      "name": "Rinconada, arbre de pati",
+      "at": [
+        260103.5,
+        4653028.5
+      ],
+      "kind": "frondosa",
+      "cover": 7,
+      "scale": 0.85
+    },
+    {
+      "name": "C. el Cristo, palmera",
+      "at": [
+        260230.8,
+        4652998.2
+      ],
+      "kind": "palmera",
+      "cover": 5
+    },
+    {
+      "name": "C. el Cristo, conífera",
+      "at": [
+        260232.2,
+        4652995.2
+      ],
+      "kind": "conifera",
+      "cover": 4
+    },
+    {
+      "name": "C. Calzada, matoll de façana",
+      "at": [
+        260186.2,
+        4653156
+      ],
+      "kind": "matoll",
+      "cover": 2.5,
+      "scale": 0.7
+    },
+    {
+      "name": "C. el Cristo, fruiter jove",
+      "at": [
+        260308,
+        4652774
+      ],
+      "kind": "fruiter",
+      "cover": 4,
+      "scale": 0.62
+    },
+    {
+      "name": "C. Calzada, frondosa que entra al carrer",
+      "at": [
+        260075.0,
+        4653062.9
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 0.9
+    },
+    {
+      "name": "C. el Cristo, frondosa de pati",
+      "at": [
+        260387.9,
+        4652802.3
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 0.85
+    },
+    {
+      "name": "C. el Cristo, frondosa del passeig",
+      "at": [
+        260463.4,
+        4652773.1
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 0.95
+    },
+    {
+      "name": "C. el Cristo, matolls de jardí",
+      "at": [
+        260338.3,
+        4652853.8
+      ],
+      "kind": "matoll",
+      "cover": 3.5,
+      "scale": 0.85
+    }
+  ]
+}

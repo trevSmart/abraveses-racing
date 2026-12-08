@@ -41,6 +41,7 @@ import { inject as injectAnalytics } from "@vercel/analytics";
 import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
 import { StreetViewPane } from "./streetViewPane";
+import { buildSurveyVegetation, loadVegetationMap, surveyHides } from "./vegetation";
 
 type SpawnData = {
   position: { x: number; y: number; z: number };
@@ -2352,17 +2353,36 @@ type SpeciesLook = {
   shape: (r: number, h: number) => { height: number; girth: number; crownR: number; crownH: number; trunkR: number };
 };
 
+/** Pollancre: columna estreta, no una bola. L'espai és el de la copa unitat (−1…1). */
+function chopoCrownGeometry(): THREE.BufferGeometry {
+  // Detall 0: n'hi ha milers, i des del cotxe la silueta ja es llegeix.
+  const part = (r: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+    const g = new THREE.IcosahedronGeometry(r, 0);
+    g.scale(sx, sy, sz);
+    g.translate(x, y, z);
+    return g;
+  };
+  return mergeGeometries([
+    part(0.8, 0, 0.1, 0, 0.85, 0.95, 0.85),
+    part(0.62, 0.05, 0.4, 0.02, 0.7, 0.75, 0.7),
+    part(0.55, -0.04, -0.22, 0, 0.72, 0.7, 0.65),
+    part(0.4, 0.02, 0.68, -0.03, 0.6, 0.55, 0.6),
+    part(0.32, -0.06, 0.22, 0.08, 0.55, 0.6, 0.5),
+  ])!;
+}
+
 const barkTexture = barkMap();
 const SPECIES: Record<TreeSpecies, SpeciesLook> = {
-  // Pollancre de plantació: tronc alt, recte i clar; copa estreta i allargada a la part de dalt.
+  // Pollancre de plantació: tronc alt i clar, copa estreta a la part de dalt.
   chopo: {
-    crownGeo: new THREE.IcosahedronGeometry(1, 1),
+    crownGeo: chopoCrownGeometry(),
     trunkMat: new THREE.MeshStandardMaterial({ color: 0xe0dccf, map: barkTexture, roughness: 0.9 }),
     colorGain: 1.6,
     shape: (r) => {
-      const height = THREE.MathUtils.clamp(10 + r * 3.5, 14, 26);
-      const crownR = Math.max(1.5, r * 0.85);
-      return { height, girth: THREE.MathUtils.clamp(height / 9, 1.6, 2.6), crownR, crownH: height * 0.33, trunkR: 0.25 };
+      const height = THREE.MathUtils.clamp(16 + r * 1.8, 18, 26);
+      const crownR = THREE.MathUtils.clamp(1.7 + r * 0.12, 1.8, 2.5);
+      const crownH = height * 0.42;
+      return { height, girth: THREE.MathUtils.clamp(height / 12, 1.35, 2.1), crownR, crownH, trunkR: 0.22 };
     },
   },
   // Encina: tronc curt i fosc; la copa és un paraigua ample, no una bola.
@@ -2448,6 +2468,12 @@ function buildTreeChunk(look: SpeciesLook, chunk: VillageTree[]): THREE.Object3D
 /** Classifica les espècies, registra els troncs per a les col·lisions (tots, des del principi) i
  * deixa les malles per construir zona a zona quan la càmera s'hi acosti. */
 function registerVillageTrees(trees: VillageFile["trees"]): void {
+  const kept = trees.filter((t) => !surveyHides(t.x, t.z));
+  const dropped = trees.length - kept.length;
+  if (dropped) {
+    console.info(`[vegetació] ${dropped} arbres de l'ortofoto trets on el mapa en posa un de propi`);
+  }
+  trees = kept;
   const species = classifyTrees(trees);
   const counts: Record<TreeSpecies, number> = { chopo: 0, encina: 0, frondos: 0, fruiter: 0 };
   species.forEach((s) => counts[s]++);
@@ -2493,6 +2519,11 @@ function buildPlantChunk(rows: PlantRow[]): THREE.Object3D {
 /** Plantes d'hort (centenars de milers): només es reparteixen per zones; cada zona es construeix
  * quan la càmera hi arriba a menys de PLANT_DRAW_DIST_M. */
 function registerHortPlants(plants: PlantRow[]): void {
+  const kept = plants.filter((row) => !surveyHides(row[0], row[2]));
+  if (kept.length !== plants.length) {
+    console.info(`[vegetació] ${plants.length - kept.length} plantes d'hort tretes on el mapa en posa un tipus`);
+  }
+  plants = kept;
   const groups = new Map<number, PlantRow[]>();
   for (const row of plants) {
     const key = chunkCell(row[0]) * CHUNKS_PER_SIDE + chunkCell(row[2]);
@@ -2521,8 +2552,14 @@ async function loadVillage(): Promise<void> {
   if (data.trees?.length) {
     registerVillageTrees(data.trees);
   }
+  // Les fileres idèntiques de l'ortofoto no són el que es veu (blat, pati sec o mur).
+  // El que es planta surt del mapa de vegetació.
   if (data.plants?.length) {
-    registerHortPlants(data.plants);
+    console.info(`[vegetació] ${data.plants.length} plantes d'hort de l'ortofoto no es planten`);
+  }
+  const survey = buildSurveyVegetation(groundY);
+  if (survey) {
+    vegetationRoot.add(survey);
   }
   vegetationRoot.matrixAutoUpdate = false;
   worldRoot.add(vegetationRoot);
@@ -5125,6 +5162,9 @@ async function boot(): Promise<void> {
     await nextPaint();
     await loadWorld();
     markLoad("món");
+    if (worldOriginUtm) {
+      await loadVegetationMap(worldOriginUtm);
+    }
     setLoading("Plantant arbres i horts…");
     await nextPaint();
     await Promise.all([loadTrees(), loadVillage(), loadStreets(), loadHouseCards()]);
