@@ -69,6 +69,17 @@ class WaterSpecTest(unittest.TestCase):
         self.assertTrue(outer.any())
         self.assertTrue(np.all(np.sign(normals[outer, 2]) == np.sign(centers[outer, 2])))
 
+    def test_lined_channel_moves_off_the_road_ramp(self):
+        class RoadGround(FlatGround):
+            margin_m, ramp_m = 0.8, 1.2
+
+            def road_distance(self, xs, ys):
+                return np.maximum(np.abs(np.asarray(ys, dtype=float)) - 3.0, 0.0)  # calçada de 6 m
+
+        concrete, _ = lined_meshes([LineString([(0, 3.5), (30, 3.5)])], RoadGround(), 1000.0)
+        # Tota la canaleta queda a la part plana: a més de 2 m de la vora de la calçada.
+        self.assertGreater(np.abs(concrete.vertices[:, 2]).min() - 3.0, 2.0 - 1e-6)
+
     def test_project_specs_load(self):
         specs = load_water_specs(Path(__file__).with_name("water.yaml"), 0.0, 0.0)
         self.assertTrue(any(s.show == "lined" for s in specs))
