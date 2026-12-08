@@ -222,7 +222,7 @@
         backdrop-filter: blur(16px) saturate(1.2);
       }
       #house-tooltip.visible { opacity: 1; }
-      /* Mode dev Maj+V: pantalla partida, el joc a l'esquerra i Street View a la dreta. */
+      /* Maj+V: pantalla partida, el joc a l'esquerra i Street View a la dreta. */
       #sv-pane {
         position: fixed; left: 50%; top: 0; width: 50vw; height: 100vh; z-index: 9;
         background: #111; overflow: hidden; border-left: 2px solid #ffd400;
@@ -330,7 +330,7 @@
     <div id="perf" aria-live="off">– FPS</div>
     <canvas id="speedometer" role="img" aria-label="0 km/h, D1"></canvas>
     <div id="autopilot-badge" hidden>AUTOPILOT<span class="desktop-only"> · I per sortir</span></div>
-    <div id="dev-badge" hidden>DEV · Maj+D per sortir · Maj+V Street View</div>
+    <div id="dev-badge" hidden>DEV · Maj+D per sortir</div>
     <div id="sv-pane" hidden><img alt=""><img alt=""><div class="sv-label">Carregant les captures de Street View…</div></div>
     <div id="house-tooltip" hidden title="Clic per copiar la referència">
       <div class="photo">
@@ -385,7 +385,7 @@
         <div class="shortcuts desktop-only" aria-label="Controls del joc">
           <h3>Controls</h3>
           <kbd>W</kbd> accelerar · <kbd>S</kbd> frenar / enrere · <kbd>A</kbd>/<kbd>D</kbd> girar · <kbd>Espai</kbd> salt · <kbd>E</kbd>/<kbd>Q</kbd> pujar / baixar de marxa (canvi manual) ·
-          <kbd>R</kbd> respawn · <kbd>Maj</kbd>+<kbd>R</kbd> inici · <kbd>I</kbd> autopilot · <kbd>M</kbd> mapa · <kbd>Maj</kbd>+<kbd>D</kbd> mode dev · <kbd>Maj</kbd>+<kbd>V</kbd> Street View (dev) ·
+          <kbd>R</kbd> respawn · <kbd>Maj</kbd>+<kbd>R</kbd> inici · <kbd>I</kbd> autopilot · <kbd>M</kbd> mapa · <kbd>Maj</kbd>+<kbd>D</kbd> mode dev · <kbd>Maj</kbd>+<kbd>V</kbd> Street View ·
           <kbd>Z</kbd> perspectiva · <kbd>O</kbd><kbd>K</kbd><kbd>L</kbd><kbd>Ñ</kbd> càmera · <kbd>Esc</kbd> opcions
         </div>
         <p class="hint desktop-only">Esc per tancar</p>

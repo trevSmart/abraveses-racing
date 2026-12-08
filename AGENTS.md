@@ -44,7 +44,7 @@ python tools/mapgen/casa_info.py <ref>          # expedient d'una casa (vegeu m�
 python tools/mapgen/preview_casa.py <ref>       # previsualitza una casa i les seves tàpies (tmp/)
 python tools/mapgen/cases_status.py             # recompte de cases → data/cases/ESTAT.md
 python tools/mapgen/preview_sidewalks.py        # planta de les voreres sobre l'ortofoto (tmp/)
-python tools/streetview/route.py route|add|index  # captures de Street View del mode dev (Maj+V)
+python tools/streetview/route.py route|add|index  # captures de Street View de la pantalla partida (Maj+V)
 cd web && npm run dev                           # joc a http://localhost:5173
 cd web && npm run build                         # tsc + vite build
 ```
@@ -78,8 +78,8 @@ necessita.
 | `web/src/speedometer.ts` | velocímetre d'agulla del HUD: km/h, anell de voltes i marxa |
 | `web/src/engineAudio.ts` | so del motor, sintetitzat amb Web Audio segons les voltes i el gas (sense fitxers de so) |
 | `web/src/touchControls.ts` | controls tàctils per al mòbil (l'HTML i el CSS són a `web/index.html`) |
-| `web/src/streetViewPane.ts` | mode dev **Maj+V**: pantalla partida, el joc a l'esquerra i la captura de Street View més propera a la dreta (vegeu «Street View al costat del joc») |
-| `tools/streetview/route.py` | ruta, desat i índex de les captures de Street View del mode dev (`data/streetview/`, fora del git) |
+| `web/src/streetViewPane.ts` | **Maj+V**: pantalla partida, el joc a l'esquerra i la captura de Street View més propera a la dreta (vegeu «Street View al costat del joc») |
+| `tools/streetview/route.py` | ruta, desat i índex de les captures de Street View de la pantalla partida (`data/streetview/`, fora del git) |
 | `docs/MAP_PIPELINE.md` | detall del pipeline de dades |
 
 ## Cases a mida: substituir les cases genèriques una per una
@@ -509,9 +509,9 @@ Sèquia del camí de l'ermita:
   curs.
 - Recorregut de 2026-12-08: `data/carrers/vies/aigua.md`.
 
-### Street View al costat del joc (mode dev, Maj+V)
+### Street View al costat del joc (Maj+V)
 
-Amb el mode dev (Maj+D), **Maj+V** parteix la pantalla: el joc a l'esquerra i, a la dreta, la captura
+**Maj+V** parteix la pantalla, amb el mode dev (Maj+D) o sense: el joc a l'esquerra i, a la dreta, la captura
 de Street View més propera al cotxe i més ben orientada cap on va (distància + 0,3 m per grau de
 diferència de rumb, fins a 35 m). L'etiqueta de sota diu la distància al panorama, el rumb, la data i
 el panoId. Quan canvia la captura, la nova entra amb un fos de 180 ms. Les captures són a `data/streetview/` (fora del git): el servidor de desenvolupament les
@@ -539,9 +539,16 @@ Les captures es fan amb el Chrome de l'usuari (l'extensió Claude in Chrome). Un
 - Retalla la ruta a la zona edificada: l'OSM allarga alguns carrers fins al camp, sovint sense
   Street View.
 
-Fet el 2026-12-08: 302 captures de 122 panorames (set. del 2024; un tram de la C. Santiago, nov. del
-2008) a la C. Santibáñez (cada ~8–10 m), la C. Santiago, la C. el Cristo, la C. Calzada, la C. de la
-Iglesia, la C. Taburete, la C. Viriato i la Rinconada. Sitrama i els camins de fora del poble no hi són.
+Fet el 2026-12-08: 474 captures de 208 panorames (set. del 2024; un tram de la C. Santiago, nov. del
+2008), una cada ~8–10 m a la C. Santibáñez, la C. Santiago, la C. el Cristo, la C. Calzada, la C.
+Taburete i la Rinconada, i a la ZA-P-2547 de l'entrada oest (cada ~20 m). La C. Viriato i el tram sud de
+la C. de la Iglesia no tenen Street View. Sitrama i els camins de fora del poble no hi són.
+
+- Per densificar un carrer, primer resol el panorama de cada parada nova (sovint dues parades cauen al
+  mateix) i captura només els panorames que no hi són. Google pot enganxar una parada a un panorama a
+  desenes de metres: l'índex fa servir la posició real del panorama, no la de la parada.
+- La captura de l'extensió dibuixa la fletxa del ratolí al centre: s'ha esborrat (inpainting) de totes les
+  captures. Si en fas de noves, fes-ho també.
 
 ### Recorregut de tàpies d'un carrer
 

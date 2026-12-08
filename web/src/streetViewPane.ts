@@ -1,4 +1,4 @@
-// Panell de Street View del mode dev (Maj+V): la meitat dreta de la pantalla mostra la captura
+// Panell de Street View (Maj+V, amb el mode dev o sense): la meitat dreta de la pantalla mostra la captura
 // desada en local més propera al cotxe i més ben orientada cap on va.
 //
 // Les captures (data/streetview/, fora del git) només són referència: el servidor de

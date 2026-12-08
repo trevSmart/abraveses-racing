@@ -158,7 +158,7 @@ const sky = new Sky(sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVAT
 scene.add(sky.dome);
 const craneFlocks = new CraneFlocks(scene);
 
-/** Mode dev Maj+V: el joc a la meitat esquerra i Street View a la dreta. */
+/** Maj+V: el joc a la meitat esquerra i Street View a la dreta (independent del mode dev). */
 let splitView = false;
 /** Amplada CSS de la vista del joc: tota la finestra, o la meitat amb la pantalla partida. */
 function gameWidth(): number {
@@ -3059,7 +3059,6 @@ function setDevMode(on: boolean): void {
   devBadge?.toggleAttribute("hidden", !on);
   if (!on) {
     clearDevHouseHover();
-    setSplitView(false);
   }
   lastMinimapRender = -Infinity; // el minimapa també es pinta amb els colors del mode dev
 }
@@ -4732,7 +4731,7 @@ function onResize(): void {
 window.addEventListener("resize", onResize);
 
 const streetViewPane = new StreetViewPane();
-/** Pantalla partida del mode dev: el joc a l'esquerra i la captura de Street View a la dreta. */
+/** Pantalla partida: el joc a l'esquerra i la captura de Street View a la dreta. */
 function setSplitView(on: boolean): void {
   if (splitView === on) {
     return;
@@ -4853,8 +4852,8 @@ function trackKey(e: KeyboardEvent, down: boolean): void {
     e.preventDefault();
     return;
   }
-  // Maj+V (només en mode dev): pantalla partida amb Street View a la dreta.
-  if (down && !e.repeat && e.shiftKey && devMode && (fromKey === "v" || fromCode === "v")) {
+  // Maj+V: pantalla partida amb Street View a la dreta, amb el mode dev o sense.
+  if (down && !e.repeat && e.shiftKey && (fromKey === "v" || fromCode === "v")) {
     setSplitView(!splitView);
     e.preventDefault();
     return;
