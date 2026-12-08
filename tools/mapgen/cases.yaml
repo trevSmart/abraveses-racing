@@ -161,7 +161,7 @@
   photo: "Street View, set. 2024, des de la ZA-P-2547 mirant al sud (només referència)"
   facade: N
   footprint: rect
-  wall: [166, 56, 60]  # arrebossat granat
+  wall: [182, 124, 118]  # rosa apagat de SV 2024 (el [198, 96, 108] sortia massa vermell al joc; correcció de l'usuari 2026-12-08)
   plinth: [204, 170, 104]
   plinth_h: 0.35
   windows:
@@ -175,13 +175,10 @@
       # Una aigua: el ràfec baix al carrer (N) i el capdamunt al sud (SV 7463 rumbs 102 i 130).
       roof: {type: shed, toward: N, pitch_deg: 12, overhang_m: 0.35}
       openings: []
-      # El garatge blanc mira a l'oest, a la meitat nord de la paret (Street View rumbs 102 i 130).
+      # El garatge és a la cara est del cos alt (part2): des d'aquí, mirant a l'oest, aquesta
+      # testera queda tapada. Es deixa cega.
       facades:
-        - facade: O
-          openings:
-            - {kind: garage, t: 0.45, w: 2.4, h: 2.25, color: [236, 234, 228], frame: [228, 220, 190], leaves: 1}
-      chimneys:
-        - {t: 0.4, depth_m: 2.5, size_m: 0.8, above_m: 0.9, color: [224, 204, 160], cap: [92, 80, 70]}
+        - {facade: O, openings: []}
     part2:
       floors: 2
       eave_m: 5.6
@@ -193,12 +190,17 @@
         - {kind: window, floor: 1, t: 0.17, w: 0.9, h: 1.0, sill_m: 0.9, roller: 0.9}
         - {kind: window, floor: 1, t: 0.39, w: 0.9, h: 1.0, sill_m: 0.9, roller: 0.9}
         - {kind: window, floor: 1, t: 0.73, w: 1.25, h: 1.1, sill_m: 0.85, roller: 0.9}
-      # El pis de la mitgera oest queda vist per damunt de l'annex: finestreta al frontó.
+      # Mirant a l'oest des d'E 259929 es veu aquesta testera: porta blanca i xemeneia
+      # (Street View set. 2024, rumb 273). El carener és la cara nord; la xemeneia cau a la punta est.
+      chimneys:
+        - {t: 0.12, depth_m: 1.8, size_m: 0.8, above_m: 0.9, color: [224, 204, 160], cap: [92, 80, 70]}
       facades:
         - facade: O
           openings:
             - {kind: window, floor: 1, t: 0.55, w: 0.55, h: 0.45, sill_m: 1.7}
-        - {facade: E, openings: []}   # frontó de l'est, cec (SV 7742 rumb 280)
+        - facade: E
+          openings:
+            - {kind: garage, t: 0.55, w: 2.4, h: 2.3, color: [236, 234, 228], frame: [228, 220, 190], leaves: 1}
 
 # Casa groga d'una planta, retirada del carrer (el set. 2024 la vegetació la tapa des de
 # la ZA-P-2547). La foto de façana del Cadastre mira el front llarg, cap al nord-est.
@@ -209,20 +211,25 @@
   footprint: rect
   windows:
     frame: [236, 232, 220]
-  # Nau llarga al sud de la parcel·la, fora de les parts. Mur de bloc cec al carrer (Street View
-  # set. 2024, 7742 ZA-P-2547). L'alçada és estimada: no es veu cap obertura.
+  # Cobert llarg al carrer, a l'oest de la part2, fora de les parts (Street View set. 2024, panells
+  # k1thr… rumb 94 i gfmx… rumb 86 de la C. Santibáñez). Parets de bloc (beix a baix, gris a dalt)
+  # acabades rectes, i al damunt una coberta fosca d'una sola aigua sobre pals: entre la paret i la
+  # coberta hi ha un buit. A l'oest, la paret préssec arrebossada fa de límit amb el solar de tova
+  # (0132136). Correcció de l'usuari 2026-12-08: no és una nau a dues aigües.
   extra_parts:
-    - outline: [[259965.6, 4653026.9], [259939.9, 4653019.3], [259942.0, 4653012.5], [259967.6, 4653020.1]]
+    - outline: [[259965.6, 4653026.9], [259944.6, 4653020.9], [259942.4, 4653013.8], [259967.6, 4653020.1]]
       floors: 1
-      eave_m: 2.6
+      eave_m: 2.4            # ràfec baix, al sud (dins la parcel·la)
+      walls_top_m: 2.5       # capdamunt recte de les parets: buit fins a la coberta
       facade: N
       wall_material: block
-      wall: [176, 172, 164]
-      roof: {type: gable, ridge: along, pitch_deg: 12, overhang_m: 0.25, fascia: [150, 108, 96]}
+      wall: [160, 154, 144]
+      cladding: [{material: block, color: [196, 182, 156], height_m: 1.3}]
+      roof: {type: shed, toward: S, pitch_deg: 6, overhang_m: 0.3, material: metal, color: [74, 74, 76], fascia: [62, 62, 64]}
       openings: []
       facades:
         - {facade: S, openings: []}
-        - {facade: O, openings: []}
+        - {facade: O, openings: [], wall: [214, 160, 120], wall_material: null}   # paret préssec
         - {facade: E, openings: []}
   parts:
     part4:
@@ -661,11 +668,19 @@
         - {kind: window, t: 0.645, w: 1.05, h: 1.15, sill_m: 1.25, roller: 0.95}
         - {kind: window, floor: 1, t: 0.38, w: 1.0, h: 1.05, sill_m: 1.2, roller: 0.95}
         - {kind: window, floor: 1, t: 0.63, w: 1.0, h: 1.05, sill_m: 1.2, roller: 0.95}
+      # Tester oest, el que es veu venint per Santibáñez (E 260145, rumb 103): mur clar, sense
+      # el forat fosc que hi posava la façana generada. El maó és el del carrer (façana nord).
+      facades:
+        - facade: O
+          wall: [228, 224, 214]
+          openings: []
     part1:
       floors: 1
       eave_m: 3.4
       wall: [232, 230, 222]
       roof: {type: gable, ridge: along, pitch_deg: 12, overhang_m: 0.3}
+      # El portal fosc del carrer és el de la foto de cara (façana nord). El que es veu venint
+      # de l'oest és la tàpia del pati, no aquesta testera.
       openings:
         - {kind: garage, t: 0.33, w: 2.5, h: 2.6, color: [40, 48, 46], frame: [60, 66, 64], leaves: 2}
         - {kind: window, t: 0.82, w: 0.9, h: 1.0, sill_m: 1.2, fill: [44, 50, 50]}  # persiana metàl·lica tancada
@@ -953,39 +968,75 @@
       chimneys:
         - {t: 0.37, depth_m: 0.3, size_m: 0.8, above_m: 1.3, color: [150, 40, 40], cap: [130, 36, 36]}
       facades:
-        # Capçal oest (23 Calle El Cristo, rumb 90): finestreta al mig de la planta baixa.
+        # Capçal oest, vist des de Santibáñez (E 260246, rumb 135): mur amb el sòcol granat
+        # i una porta estreta de planxa al capdavall, no una finestreta fosca.
         - facade: O
           openings:
-            - {kind: window, t: 0.5, w: 0.5, h: 0.6, sill_m: 1.4}
+            - {kind: door, t: 0.22, w: 0.9, h: 2.05, bottom_m: 0.0, color: [72, 70, 66]}
 
 # Centre mèdic i velatori (1978): maó crema amb franges, sòcol groc i torre del rellotge.
 0432601TM6503S:
-  review: {level: full, date: "2026-10-09"}   # anàlisi detallada (skill casa-a-mida)
-  photo: "Foto de façana del Cadastre i Street View set. 2024, 17 C. El Cristo, rumb 100 (només referència)"
+  review: {level: full, date: "2026-12-08"}   # refeta amb les correccions de l'usuari
+  photo: "Foto de façana del Cadastre (des del NO) i Street View set. 2024, 17 i 23 C. El Cristo (només referència)"
   facade: O
   floors: 1
-  eave_m: 3.4
-  wall: [218, 186, 128]
+  eave_m: 3.75
+  # Maó crema; franja de maons a sardinell vermells i crems sota el ràfec, i cantoneres i brancals
+  # de filades alternes vermelles. Testeres arrebossades de groc.
+  wall: [214, 190, 146]
   wall_material: brick
-  cladding: {color: [214, 166, 60], height_m: 0.5}
-  roof: {type: gable, ridge: along, pitch_deg: 20, overhang_m: 0.8, fascia: [214, 170, 80]}
+  cladding: {color: [218, 174, 90], height_m: 0.35}
+  plinth: [218, 174, 90]
+  roof: {type: gable, ridge: along, pitch_deg: 20, overhang_m: 0.9, fascia: [218, 170, 74]}
   windows:
-    frame: [236, 234, 228]
+    frame: [240, 240, 236]
+    frame_w: 0.12
+    roller: [222, 220, 210]
+  # Façana O (11,03 m, t = 0 al nord): pilar 0,55, tres finestrals de 2,1 m amb pilars de 0,9 m, la
+  # porta i un pilar de 0,4 m a la cantonada sud. Persianes blanques baixades.
   openings:
-    - {kind: window, t: 0.22, w: 1.9, h: 1.2, sill_m: 1.0}
-    - {kind: window, t: 0.52, w: 1.9, h: 1.2, sill_m: 1.0}
-    - {kind: window, t: 0.75, w: 1.6, h: 1.2, sill_m: 1.0}
-    - {kind: door, t: 0.93, w: 1.0, h: 2.3, bottom_m: 0.3, color: [236, 236, 232], steps: 2, step_color: [214, 166, 60]}
-  # La torre del rellotge (any 1992) es fa com una xemeneia grossa damunt el carener.
-  chimneys:
-    - {t: 0.55, depth_m: 3.6, size_m: 2.2, above_m: 2.8, color: [176, 104, 80], cap: [150, 72, 56]}
-  # Barana de ferro sobre un muret groc davant de les finestres; s'obre a l'entrada (t 0,93).
-  fence: {offset_m: 1.6, from: -0.05, to: 0.85, height_m: 1.0, rail: [40, 40, 42], base: [214, 166, 60]}
+    - {kind: window, t: 0.145, w: 2.1, h: 1.55, sill_m: 0.95, roller: 0.95}
+    - {kind: window, t: 0.417, w: 2.1, h: 1.55, sill_m: 0.95, roller: 0.95}
+    - {kind: window, t: 0.69, w: 2.1, h: 1.55, sill_m: 0.95, roller: 0.95}
+    - {kind: door, t: 0.915, w: 1.05, h: 2.2, bottom_m: 0.45, color: [236, 236, 232], glass: 4}
+  bands:
+    - {z_m: 2.65, h_m: 0.3, color: [178, 84, 62], dash_m: 0.12}
+  quoins: {at: [0.0, 0.862, 0.968, 1.0], w_m: 0.24, course_m: 0.075, from_m: 0.4, to_m: 3.6, color: [178, 84, 62]}
+  # Plataforma elevada davant la porta, només a la part dreta: barana de ferro al davant i a la
+  # cantonada sud, i escales que hi pugen per l'esquerra.
+  terrace: {from: 0.66, to: 1.0, depth_m: 1.6, height_m: 0.45, floor: [196, 190, 178], rail_style: iron, rail: [30, 30, 32], side_steps: left}
+  # Torre del rellotge (any 1992) damunt el carener: arrebossat granat clar, cantoneres de pedra
+  # blanca, teulada piramidal. Rellotge a la cara oest, amb la placa de l'any a sobre i l'escut a
+  # sota; ulls de bou a les cares nord i sud.
+  towers:
+    - t: 0.4
+      depth_m: 3.6
+      size_m: 2.6
+      above_m: 2.8
+      color: [176, 120, 94]
+      quoins: [228, 222, 208]
+      roof: {pitch_deg: 24, overhang_m: 0.35, color: [150, 90, 70], finial_m: 0.5}
+      faces:
+        O:
+          - {kind: clock, below_top_m: 1.1, size_m: 1.0}
+          - {kind: plaque, below_top_m: 0.38, w: 0.62, h: 0.22}
+          - {kind: plaque, below_top_m: 2.0, w: 0.5, h: 0.6}
+        N:
+          - {kind: rosette, below_top_m: 1.1, size_m: 0.75}
+        S:
+          - {kind: rosette, below_top_m: 1.1, size_m: 0.75}
   facades:
-    - facade: S
+    # Testera nord (la de la foto del Cadastre): groga, amb la porta blanca vidriada a prop de la
+    # cantonada oest (t = 0 a l'est).
+    - facade: N
+      wall: [218, 172, 84]
+      wall_material: null
       openings:
-        - {kind: door, t: 0.4, w: 1.3, h: 2.3, color: [236, 236, 232]}
-        - {kind: window, t: 0.78, w: 0.6, h: 0.7, sill_m: 1.4}
+        - {kind: door, t: 0.82, w: 1.3, h: 2.2, bottom_m: 0.3, color: [236, 236, 232], glass: 2, steps: 2, step_color: [218, 174, 90]}
+    - facade: S
+      wall: [218, 172, 84]
+      wall_material: null
+      openings: []
 
 # Casa de maó de dues plantes amb balcó i teulada a quatre aigües, darrere el jardí de la
 # cruïlla (part4). El mur de bloc del jardí és a walls.yaml.
@@ -1027,25 +1078,28 @@
 # Casa groga d'una planta amb aplacat de pedra (part1) i porta grisa del pati (part2),
 # 6 C. El Cristo. El Cadastre en diu dues plantes; a la foto i a Street View n'és una.
 0431701TM6503S:
-  review: {level: full, date: "2026-10-09"}   # anàlisi detallada (skill casa-a-mida)
-  photo: "Foto de façana del Cadastre i Street View set. 2024, 6 C. El Cristo, rumb 230 (només referència)"
-  wall: [232, 206, 140]
-  cladding: {material: stone, color: [176, 156, 124], height_m: 0.8}
+  review: {level: full, date: "2026-12-08"}   # refeta amb les correccions de l'usuari
+  photo: "Street View set. 2024, 6 i 8 Calle El Cristo (rumbs 230 i 250) i 3u81A… / KaKdKCD5… rumb 171 (només referència)"
+  # Casa groga d'una planta del 6 C. El Cristo: sòcol i cantoneres de pedra, porta de fusta i
+  # finestra amb reixa a la façana del carrer (NE, 5,55 m; t = 0 al sud). El portal gris del
+  # costat sud és a walls.yaml (0431701-portal). L'ortofoto hi veia un cobert davant la façana
+  # (la perspectiva desplaça la teulada cap al carrer): no n'hi ha.
+  extra_roofs: false
+  wall: [234, 208, 148]
+  cladding: {material: stone, color: [168, 150, 124], height_m: 0.9}
   windows:
     frame: [236, 234, 228]
+    roller: [236, 234, 228]
   parts:
     part1:
-      facade: SE
+      facade: NE
       floors: 1
-      eave_m: 3.3
-      roof: {type: gable, ridge: along, pitch_deg: 20, overhang_m: 0.35, fascia: [140, 90, 60]}
+      eave_m: 3.1
+      roof: {type: hip, pitch_deg: 22, overhang_m: 0.4, fascia: [236, 234, 228], wings: true}
       openings:
-        - {kind: door, t: 0.23, w: 0.9, h: 2.1, color: [120, 60, 40]}
-        - {kind: window, t: 0.5, w: 1.6, h: 1.3, sill_m: 1.0}
-      facades:
-        - facade: E
-          openings:
-            - {kind: window, t: 0.5, w: 1.0, h: 1.1, sill_m: 1.0}
+        - {kind: door, t: 0.24, w: 0.95, h: 2.1, color: [118, 62, 40]}
+        - {kind: window, t: 0.64, w: 1.5, h: 1.35, sill_m: 0.9, roller: 0.9, grille: [30, 30, 32]}
+      quoins: {at: [0.0, 1.0], w_m: 0.6, course_m: 2.3, from_m: 0.9, to_m: 3.2, color: [176, 156, 128]}
     part2:
       facade: E
       floors: 1
@@ -1054,36 +1108,41 @@
       openings:
         - {kind: garage, t: 0.5, w: 1.3, h: 2.0, color: [196, 198, 196], frame: [170, 172, 170], leaves: 2}
 
-# Casa de dues plantes amb el pis de maó, balcó corregut i ràfec vermell; planta baixa groga
-# (part3). Els coberts petits (part1, part2) com sempre.
+# Casa de dues plantes del 8 C. El Cristo: pis de maó amb balcó corregut de ferro i ràfec vermell;
+# planta baixa crema amb sòcol de pedra. És la part1 (façana NE de 12,2 m al carrer, t = 0 al sud);
+# la fitxa vella era a la part3, un cobert de 6 m² del darrere, i la casa sortia genèrica.
 0431702TM6503S:
-  review: {level: full, date: "2026-10-09"}   # anàlisi detallada (skill casa-a-mida)
-  photo: "Foto de façana del Cadastre i Street View set. 2024, 6 C. El Cristo, rumb 230 (només referència)"
+  review: {level: full, date: "2026-12-08"}   # refeta amb les correccions de l'usuari
+  photo: "Street View set. 2024, 6 i 8 Calle El Cristo (rumbs 230 i 250) i 3u81A… rumb 171 (només referència)"
   parts:
-    part3:
+    part1:
       facade: NE
       floors: 2
-      eave_m: 5.8
-      wall: [170, 90, 64]
+      eave_m: 5.9
+      wall: [178, 96, 70]
       wall_material: brick
-      cladding: [{material: stone, color: [168, 150, 124], height_m: 0.9}, {color: [232, 206, 150], height_m: 3.0}]
+      cladding: [{material: stone, color: [168, 150, 124], height_m: 0.95}, {color: [236, 214, 152], height_m: 3.05}]
       roof: {type: gable, ridge: along, pitch_deg: 22, overhang_m: 0.6, fascia: [150, 40, 40]}
       windows:
         frame: [236, 234, 228]
         roller: [236, 234, 228]
       openings:
         - {kind: door, t: 0.1, w: 0.9, h: 2.1, color: [236, 236, 232]}
-        - {kind: window, t: 0.32, w: 1.0, h: 1.1, sill_m: 1.1, roller: 0.9}
-        - {kind: window, t: 0.52, w: 1.0, h: 1.1, sill_m: 1.1, roller: 0.9}
-        - {kind: window, t: 0.7, w: 1.0, h: 1.1, sill_m: 1.1, roller: 0.9}
-        - {kind: door, t: 0.9, w: 1.4, h: 2.2, color: [236, 236, 232]}
-        - {kind: window, floor: 1, t: 0.14, w: 0.9, h: 1.2, sill_m: 0.9}
-        - {kind: window, floor: 1, t: 0.32, w: 0.9, h: 1.2, sill_m: 0.9}
-        - {kind: window, floor: 1, t: 0.5, w: 0.9, h: 1.2, sill_m: 0.9}
-        - {kind: window, floor: 1, t: 0.66, w: 0.9, h: 1.2, sill_m: 0.9}
-        - {kind: door, floor: 1, t: 0.84, w: 0.9, h: 2.1, color: [236, 236, 232]}
+        - {kind: window, t: 0.32, w: 1.0, h: 1.1, sill_m: 1.1, roller: 0.95}
+        - {kind: window, t: 0.52, w: 1.0, h: 1.1, sill_m: 1.1, roller: 0.95}
+        - {kind: window, t: 0.7, w: 1.0, h: 1.1, sill_m: 1.1, roller: 0.95}
+        - {kind: door, t: 0.88, w: 1.0, h: 2.3, bottom_m: 0.1, color: [238, 238, 234], sidelight: left}
+        # Pis: finestres i balconera d'alumini marró amb la persiana mig pujada.
+        - {kind: window, floor: 1, t: 0.14, w: 1.0, h: 1.3, sill_m: 0.95, roller: 0.3, frame: [92, 66, 48]}
+        - {kind: window, floor: 1, t: 0.32, w: 1.0, h: 1.3, sill_m: 0.95, roller: 0.3, frame: [92, 66, 48]}
+        - {kind: window, floor: 1, t: 0.5, w: 1.0, h: 1.3, sill_m: 0.95, roller: 0.3, frame: [92, 66, 48]}
+        - {kind: window, floor: 1, t: 0.66, w: 1.0, h: 1.3, sill_m: 0.95, roller: 0.3, frame: [92, 66, 48]}
+        - {kind: window, floor: 1, t: 0.85, w: 1.2, h: 2.15, sill_m: 0.05, roller: 0.2, frame: [92, 66, 48]}
       balconies:
-        - {floor: 1, from: 0.0, to: 1.0, depth_m: 0.8, slab: [232, 206, 150]}
+        - {floor: 1, from: 0.0, to: 1.0, depth_m: 0.8, slab: [236, 214, 152], rail: [30, 30, 32]}
+      facades:
+        # Testera nord, sobre el pati del portal: arrebossada, cega.
+        - {facade: N, openings: [], wall: [224, 202, 150], wall_material: null}
 
 # --- Entrada oest per la ZA-P-2547 --------------------------------------------------------
 
@@ -1169,14 +1228,14 @@
   extra_roofs: false         # la nau és a extra_parts; el cobert detectat a l'ortofoto sobra
   # La nau grisa del carrer, entre la tàpia alta i la casa 0232108: no és cap part del Cadastre.
   # Mur arrebossat gris de ~3,5 m al carrer amb un portal metàl·lic gran (porta de vianants a la
-  # fulla esquerra) i teulada d'una aigua que baixa cap al pati (7728 ZA-P-2547, rumb 20).
+  # fulla esquerra) i teulada de planxa que baixa cap al pati (7728 ZA-P-2547, rumb 291).
   extra_parts:
     - outline: [[260076.9, 4653005.5], [260084.2, 4653003.2], [260086.3, 4653009.3], [260078.9, 4653011.8]]
       floors: 1
       eave_m: 2.8
       facade: S
       wall: [170, 166, 158]
-      roof: {type: shed, toward: N, pitch_deg: 6, overhang_m: 0.1}
+      roof: {type: shed, toward: N, pitch_deg: 6, overhang_m: 0.15, material: fibro, color: [168, 166, 160]}
       openings:
         - {kind: garage, t: 0.3, w: 3.4, h: 3.0, color: [150, 150, 150], frame: [150, 80, 60], leaves: 2}
   photo: "Foto de façana del Cadastre i Street View set. 2024, 18 C. Santibáñez i Rinconada (només referència)"
@@ -1448,9 +1507,9 @@
 # Cos groc d'una planta de la C. el Cristo (14): emmarcats de maó a escacs, sòcol de pedra, portal
 # de fusta al sud i porta amb graons. part1 i part3 (cossos del darrere) com sempre.
 0431703TM6503S:
-  review: {level: full, date: "2026-10-09"}   # anàlisi detallada (skill casa-a-mida)
+  review: {level: full, date: "2026-12-08"}   # groc i cornisa revisats amb l'usuari
   photo: "Foto de façana del Cadastre i Street View set. 2024, 10 Calle El Cristo, rumbs 190, 240 i 250 (només referència)"
-  wall: [228, 190, 80]
+  wall: [226, 178, 58]   # groc de SV fVj5HxEtc… rumb 256, amb l'exposició corregida
   cladding: {material: stone, color: [176, 156, 124], height_m: 0.9}
   windows:
     frame: [168, 100, 60]   # emmarcat de maó a escacs
@@ -1462,6 +1521,9 @@
       eave_m: 3.4
       facade: NE
       roof: {type: gable, ridge: along, pitch_deg: 18, overhang_m: 0.4, fascia: [120, 80, 60]}
+      # Cornisa de maons a sardinell sota el ràfec.
+      bands:
+        - {z_m: 3.0, h_m: 0.32, color: [168, 96, 66], dash_m: 0.1}
       openings:
         - {kind: garage, t: 0.13, w: 2.6, h: 2.5, color: [120, 72, 48], frame: [168, 100, 60], leaves: 2}
         - {kind: window, t: 0.36, w: 0.9, h: 1.1, sill_m: 1.0, roller: 0.9}

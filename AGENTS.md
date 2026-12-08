@@ -68,6 +68,7 @@ necessita.
 | `tools/mapgen/sidewalks.yaml`, `sidewalks.py` | **voreres i vorals per carrer**, de Street View (vegeu «Voreres») |
 | `tools/mapgen/road_surfaces.yaml` | **ferm de cada via** (asfalt o terra) vist des de dalt, quan l'OSM s'equivoca (vegeu «Ferm de les vies») |
 | `tools/mapgen/water.yaml` | **aigua vista des de dalt**: trams de l'IGN que no es veuen i sequioles de formigó (vegeu «Aigua vista des de dalt») |
+| `tools/mapgen/street_props.yaml` | **peces de carrer**: barreres, rètols, passos de vianants i marquesines (vegeu «Peces de carrer») |
 | `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense) |
 | `tools/mapgen/casa_info.py` | expedient d'una casa per preparar-ne la fitxa |
 | `tools/mapgen/preview_casa.py`, `preview_casa.html` | previsualització d'una casa sobre terreny pla, amb les arestes i les vores de la parcel·la |
@@ -267,10 +268,17 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
       terrace: {from: 0.47, to: 0.97, depth_m: 2.2, height_m: 0.36, floor: [r, g, b], steps: [0.56, 0.7], rail: [r, g, b]}
       fence: {offset_m: 3.6, from: -0.12, to: 1.18, height_m: 1.0, gate: [0.56, 0.67], rail: [r, g, b], base: [r, g, b]}
       canopies: [{from: 0.3, to: 0.43, height_m: 2.45, depth_m: 0.6, color: [r, g, b]}]  # teuladí
+      bands: [{z_m: 2.65, h_m: 0.3, color: [r, g, b], dash_m: 0.12}]   # franja de maó (dash: a sardinell)
+      quoins: {at: [0.0, 1.0], w_m: 0.24, course_m: 0.075, from_m: 0.4, to_m: 3.6, color: [r, g, b]}
+      towers: [{t: 0.4, depth_m: 3.6, size_m: 2.6, above_m: 2.8, color: [r, g, b], quoins: [r, g, b],
+                roof: {pitch_deg: 24, overhang_m: 0.35, color: [r, g, b], finial_m: 0.5},
+                faces: {O: [{kind: clock, below_top_m: 1.1, size_m: 1.0}], N: [{kind: rosette}]}}]
 ```
 
 - A la planta baixa, les alçades (`sill_m`, `bottom_m`) es compten des del terra davant de
   l'obertura. Als pisos (`floor: 1…`), es compten des del forjat.
+- Una finestra pot portar `grille: [r, g, b]` (reixa de ferro al davant) i `frame` propi (mana sobre el de
+  `windows`: p. ex. pis d'alumini marró i planta baixa blanca).
 - `roller` és la fracció abaixada de la persiana enrotllable. `fill` tapa el vidre (finestra tapiada).
   `awning` és un tendal a dalt de la finestra; `stripe` hi alterna franges.
 - `ridge: along` vol dir carener paral·lel a la façana (el ràfec dona al carrer); `across`, que
@@ -283,6 +291,16 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
   `to`, a `height_m` sobre el terra. No tenen col·lisió. Amb `posts: true` són un porxo de
   cotxe: pals a la vora de fora (`post_color`, `post_m`) i `from`/`to` poden sortir de la façana
   (p. ex. `from: -0.9` s'allarga més enllà de la cantonada de t = 0).
+- `towers` és una torre quadrada que surt de la teulada (la del rellotge del centre mèdic): cos
+  arrebossat de `above_m` sobre la teulada, cantoneres de pedra alternes, cornisa, teulada piramidal
+  amb pinacle i, a cada cara (per orientació), `clock`, `rosette` (ull de bou) o `plaque`. Abans es
+  feia amb una `chimneys` grossa.
+- `bands` són franges d'un altre maó al llarg de la façana (`dash_m`: peces alternes, com un
+  sardinell de dos colors); `quoins`, cantoneres o brancals de filades alternes a cada `at`.
+- Una porta amb `glass: N` és d'alumini: N vidres verticals foscos (`glass_color`) entre muntants
+  del color de la porta.
+- `terrace` amb `rail_style: iron` porta barana de ferro en lloc de balustres, i amb
+  `side_steps: left | right` les escales hi pugen pel costat, al llarg del mur.
 - `stairs` és una escala exterior enganxada a la façana: graons de `from` a `to` que pugen fins al
   forjat `floor` i surten `depth_m`. `rail` és el passamà dels dos costats. No té col·lisió pròpia
   més enllà dels graons (sòlids).
@@ -293,6 +311,9 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
   principal porta el carener en aquesta direcció.
 - `type: shed` és una teulada d'una aigua (garatges i coberts adossats): el ràfec a la façana de
   la fitxa, o a la que diu `toward`, i el capdamunt a la paret del fons.
+- `walls_top_m` fa un cobert de parets baixes: les parets s'acaben rectes a aquesta alçada sobre el
+  terra, i la teulada queda més amunt sobre pals de ferro (`post_color`) a les cantonades i cada
+  ~3,5 m. Entre la paret i la teulada hi queda el buit (el cobert de bloc de `0132131`).
 - `loggia` amb `floor: 0` i `parapet_m: 0` és un porxo d'entrada encastat a la planta baixa: el
   forat també travessa el sòcol. Amb `posts` (gruix en m; `post_color`) hi posa pilars a la línia
   de façana cada ~3 m: així es fa un cobert obert per un costat.
@@ -315,6 +336,9 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
   perspectiva de l'ortofoto desplaça les teulades cap a la placeta o el carrer del davant.
 - `cladding` com a llista: capes de la part baixa, cadascuna fins al seu `height_m` sobre el
   terra (p. ex. sòcol de pedra i tota la planta baixa arrebossada, amb el pis de maó a `wall`).
+- Una entrada de `facades` pot portar `wall` i `wall_material`: aquella cara es pinta diferent
+  de la resta de la part (el sòcol es queda). El `roof` d'una part, també d'`extra_parts`, pot
+  portar `material: fibro | metal` (i `color`) com a `roofs.yaml`.
 
 ### Tàpies amb fitxa (`walls.yaml`)
 
@@ -345,7 +369,7 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    col·lisió. `plinth` és un sòcol (pedra) a les dues cares i `tiles`, una albardilla de teula
    àrab. Els portals van a `gates`, amb el punt UTM del centre (`near`), les fulles i un teuladí
    opcional (`canopy`); amb `solid_m`, són de reixa (planxa plena fins a `solid_m` i barrots).
-   També hi van les portes de vianants. `pillars` posa pilars (amb capitell en punta) als
+   També hi van les portes de vianants. Amb `open: true`, el portal és una entrada sense porta (només el forat). `pillars` posa pilars (amb capitell en punta) als
    extrems de cada tram i a banda i banda de cada portal.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
@@ -548,6 +572,36 @@ continuen sent els models fets a mà.
   tots els arbres, sense distància, el feia baixar a ~60. Amb els chopos en 3D fins a 150 m, les
   plantacions de l'est baixaven a 35–50 FPS (les fulles superposades); amb els impostors, 57–60.
 
+## Peces de carrer (`street_props.yaml`)
+
+Barreres, rètols, passos de vianants i marquesines, en un sol fitxer. `village.py` el llegeix i
+fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la resta del món:
+`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk` i
+`prop_shelter` no en tenen. Les coordenades són UTM (EPSG:25830).
+
+```yaml
+- kind: guardrail          # barrera metàl·lica; pals cada ~2 m i una biga
+  along: [[E, N], [E, N]]  # eix, en el sentit de la llista
+  offset_m: -4.4           # a l'esquerra del sentit (negatiu: a la dreta)
+- kind: sign
+  at: [E, N]
+  facing: E                # el tauler mira cap aquí (N, NE, E, SE, S, SO, O, "NO")
+- kind: crosswalk          # franges blanques damunt l'asfalt, planes
+  at: [E, N]               # centre, sobre la calçada
+  heading: 110             # rumb del carrer (graus des del nord)
+  span_m: 8.5              # d'ample, a través de la calçada
+  depth_m: 4.2             # de llarg, en el sentit del carrer
+- kind: shelter            # marquesina oberta per la cara `facing`
+  at: [E, N]
+  facing: E
+  length_m: 4.2
+  depth_m: 1.6
+  height_m: 2.35
+```
+
+- El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
+- El rètol és un tauler blanc amb una franja vermella (el text no es modela).
+
 ### Street View al costat del joc (Maj+V)
 
 **Maj+V** parteix la pantalla, amb el mode dev (Maj+D) o sense: el joc a l'esquerra i, a la dreta, la captura
@@ -655,7 +709,7 @@ vista zenital) s'han de completar quan es revisin. Cal mirar-ne l'expedient a `d
 - `0332507TM6503S`: cobert blanc amb terrat a la cruïlla.
 - `0332508TM6503S`: casa crema de la placeta del Cristo i garatge groc.
 - `0432827TM6503S`: casa rosa amb la xemeneia vermella a la façana.
-- `0432601TM6503S`: centre mèdic i velatori; la torre del rellotge és una `chimneys` grossa.
+- `0432601TM6503S`: centre mèdic i velatori; refet el 2026-12-08 amb `towers` (rellotge), `bands`, `quoins` i plataforma amb escales.
 - `0332001TM6503S`: casa de maó amb balcó darrere el jardí de la cruïlla.
 - `0431701TM6503S` i `0431702TM6503S`: primeres cases de la Calle el Cristo.
 - `002000100TM55D` i `002000200TM55D`: casa vella i nau de l'entrada oest.

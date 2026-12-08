@@ -32,6 +32,8 @@ type Stretch = {
   depth?: number;
   spacing?: number;
   rowGap?: number;
+  /** Mida dels arbres del tram (1 = la del model). */
+  scale?: number;
 };
 
 type Spot = {
@@ -423,6 +425,9 @@ const DEFAULT_SPACING: Partial<Record<Kind, number>> = {
   conifera: 4,
 };
 
+/** El que és un arbre: si el tronc cau sota una teulada, no es planta. */
+const TREE_KINDS: ReadonlySet<PlantKind> = new Set(["fruiter", "frondosa", "filera", "vega", "palmera", "conifera"]);
+
 /** Cert si (x, z) cau on el mapa substitueix la vegetació de l'ortofoto. */
 export function surveyHides(x: number, z: number): boolean {
   for (const b of bands) {
@@ -511,7 +516,7 @@ export async function loadVegetationMap(origin: { x: number; y: number }): Promi
           z,
           yaw: s.kind === "enfiladissa" ? face : h * Math.PI * 2,
           tilt: s.kind === "panis" || s.kind === "erm" || s.kind === "herbassar" ? (h - 0.5) * 0.22 : 0,
-          s: 0.86 + h * 0.28,
+          s: (s.scale ?? 1) * (0.86 + h * 0.28),
         });
         if (s.kind === "enfiladissa") {
           pending.push({
@@ -570,14 +575,23 @@ function ezPlaces(kind: PlantKind, ez: { height: number; radius: number }, place
   }));
 }
 
-/** Planta el mapa. El terra ja ha d'estar carregat: l'alçada surt del raig. */
-export function buildSurveyVegetation(groundY: (x: number, z: number) => number | null): THREE.Group | null {
+/** Planta el mapa. El terra ja ha d'estar carregat: l'alçada surt del raig.
+ * `trunkUnderHouse` és cert si (x, z) cau sota una teulada: aquell arbre no es planta. */
+export function buildSurveyVegetation(
+  groundY: (x: number, z: number) => number | null,
+  trunkUnderHouse?: (x: number, z: number) => boolean,
+): THREE.Group | null {
   if (!pending.length) {
     return null;
   }
   const byKind = new Map<PlantKind, Place[]>();
   let missed = 0;
+  let indoors = 0;
   for (const p of pending) {
+    if (trunkUnderHouse && TREE_KINDS.has(p.kind) && trunkUnderHouse(p.x, p.z)) {
+      indoors++;
+      continue;
+    }
     const y = groundY(p.x, p.z);
     if (y == null) {
       missed++;
@@ -633,6 +647,9 @@ export function buildSurveyVegetation(groundY: (x: number, z: number) => number 
       group.add(mesh);
     }
     counts.push(`${kind} ${places.length}`);
+  }
+  if (indoors) {
+    console.info(`[vegetació] ${indoors} arbres trets de dins de les cases`);
   }
   if (missed) {
     console.info(`[vegetació] ${missed} peus fora del món, sense terra`);

@@ -4,6 +4,18 @@
 # `material`: brick (totxo) | stone (pedra) | block (bloc de formigó, sense junta de totxo) |
 # none (a la foto no hi ha mur: només treu la tàpia generada). `near` pot ser una llista de punts.
 
+# Solar de 0132136: perímetre baix de tova amb albardilla de teula, al carrer (E 259930–259944).
+# Correcció de l'usuari 2026-12-08: no és un mur de pedra amb reixa.
+"0132136-carrer":
+  parcel: "0132136TM6503S"
+  near: [[259936.0, 4653020.0], [259943.0, 4653020.6]]
+  height_m: 1.0
+  thick_m: 0.4
+  material: block
+  color: [166, 132, 96]
+  tiles: {color: [150, 96, 76], height_m: 0.16, over_m: 0.06}
+  photo: "Street View set. 2024, panells k1thr… rumb 94 i gfmx… rumb 86: muret de tova ~1,0 m amb teula per damunt"
+
 "0132131-carrer":
   parcel: "0132131TM6503S"
   along: street
@@ -165,15 +177,18 @@
 
 "0032941-baix":
   parcel: "0032941TM6503S"
-  near: [[259934.5, 4653026.1], [259943.6, 4653027.5]]
-  length_m: 9.5
+  near: [[259932.9, 4653026.0], [259943.6, 4653027.5]]
+  length_m: 11.8                     # de la punta de la paret alta (E 259927) fins a l'est
   height_m: 1.1
   thick_m: 0.25
   material: block
   color: [196, 186, 166]
   rail_m: 0.7
   rail: [40, 80, 60]
-  photo: "p03: a l'est de la porta, bloc ~1,1 m amb malla verda"
+  # Portal corredís de ferro entre la paret alta i el muret: planxa gris fosc a baix i barrots.
+  gates:
+    - {near: [259929.0, 4653025.73], w: 3.4, h: 1.8, color: [58, 60, 62], leaves: 1, solid_m: 1.0}
+  photo: "p03: a l'est de la porta, bloc ~1,1 m amb malla verda; portal corredís de ferro (SV set. 2024, k1thr… rumb 94; correcció de l'usuari 2026-12-08)"
 
 "0032942-carrer":
   parcel: "0032942TM6503S"
@@ -209,6 +224,8 @@
   thick_m: 0.25
   material: block
   color: [200, 192, 172]
+  gates:
+    - {near: [260058.4, 4653012.3], w: 1.8, h: 1.2, open: true}   # entrada sense porta, després del fanal
   photo: "p07 (18 C. Santibáñez, rumb 115): el mateix mur de bloc ~1,0 m"
 
 "0132130-carrer":
@@ -219,6 +236,11 @@
   material: block
   color: [200, 190, 168]
   cap: [196, 186, 166]
+  # Portal de reixa negre de dues fulles entre pilars de bloc (SV 45QgYZF…, E 260042, rumb 111;
+  # correcció de l'usuari 2026-12-08).
+  gates:
+    - {near: [260055.2, 4653004.4], w: 1.8, h: 1.8, color: [28, 28, 30], leaves: 2, solid_m: 0.35}
+  pillars: {w: 0.45, h: 1.9, color: [200, 190, 168], cap: [206, 196, 176], ends: false}
   photo: "p07: bloc ~1,0 m amb pilars i porta de reixa"
 
 "0132129-carrer":
@@ -386,7 +408,8 @@
   color: [226, 224, 216]
   plinth: {material: block, color: [150, 146, 138], height_m: 0.3}
   gates:
-    - {near: [260156.32, 4652985.7], w: 2.5, h: 2.1, color: [40, 42, 44], leaves: 2}
+    # Reixa, no planxa: venint de l'oest (E 260145, rumb 103) es veu el mur clar, no un portal negre.
+    - {near: [260156.32, 4652985.7], w: 2.5, h: 2.1, color: [40, 42, 44], leaves: 2, solid_m: 0.35}
   photo: "SV set. 2024, 9 C. Santibáñez rumb 200 i 250: portal de reixa negre ~2,5 × 2,1 m entre pilars"
 
 # Façana de la finca del 17 C. Santibáñez, a banda i banda del garatge: pilars de maó a franges
@@ -661,3 +684,18 @@
   gates:
     - {near: [260213.5, 4653074.5], w: 2.4, h: 1.85, color: [28, 28, 30], leaves: 2, solid_m: 0.15}
   photo: "Street View set. 2024, rumb 90: mur blanc, sòcol de pedra i reixa del 10"
+
+# Portal gris entre la casa groga (0431701) i la de maó (0431702), 6 C. El Cristo: paret groga
+# amb teula per damunt i un portal de planxa de dues fulles. Correcció de l'usuari 2026-12-08.
+"0431701-portal":
+  parcel: "0431701TM6503S"
+  near: [260244.9, 4652929.1]
+  length_m: 4.6
+  height_m: 2.5
+  thick_m: 0.3
+  material: block
+  color: [234, 208, 148]
+  tiles: {color: [132, 112, 100], height_m: 0.2, over_m: 0.25}
+  gates:
+    - {near: [260245.1, 4652928.6], w: 2.4, h: 2.15, color: [178, 180, 178], leaves: 2}
+  photo: "SV set. 2024, 6 Calle El Cristo rumb 230: portal de planxa gris ~2,4 × 2,15 m sota un teuladí, entre les dues cases"

@@ -37,3 +37,8 @@ Cadastre: 1900 · residencial · 344 m² · part1 2 pl., part2 1 pl., part3.
 ## Correccions de l'usuari
 
 - Cap, de moment.
+
+## Correccions de l'usuari (2026-12-08)
+
+- Groc més viu [226, 178, 58] (SV fVj5HxEtcXmVFeQYjYM72Q rumb 256, el «14») i cornisa de maons a
+  sardinell sota el ràfec (`bands`).

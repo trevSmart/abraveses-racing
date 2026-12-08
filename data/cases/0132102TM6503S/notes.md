@@ -43,3 +43,8 @@ Primera fitxa el 2026-10-08; anàlisi detallada (skill `casa-a-mida`) el 2026-10
 
 - L'alçada del mur granat surt de comparar-lo amb la porta del garatge (2,25 m) i amb una correcció
   de perspectiva; pot variar ±0,3 m.
+
+## Correccions de l'usuari (2026-12-08)
+
+- El color de la façana sortia massa vermell al joc: `wall` passa de [198, 96, 108] a [182, 124, 118]
+  (rosa apagat; a SV 2024, panell k1thrKTEdYs98H4maZWU2w rumb 94, la façana dona ~(170, 107, 97) a l'ombra).

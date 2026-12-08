@@ -41,9 +41,12 @@
         4653011
       ],
       "side": "L",
-      "kind": "filera",
-      "offset": 8,
-      "spacing": 5.2
+      "kind": "frondosa",
+      "offset": 6.5,
+      "spacing": 5,
+      "depth": 5,
+      "rowGap": 5,
+      "scale": 1.5
     },
     {
       "name": "Santibáñez nord, façanes davant el blat",
@@ -122,7 +125,10 @@
       "side": "R",
       "kind": "frondosa",
       "offset": 8.5,
-      "spacing": 8
+      "spacing": 5,
+      "depth": 5,
+      "rowGap": 5,
+      "scale": 1.6
     },
     {
       "name": "Santibáñez sud, blat de moro",
@@ -136,7 +142,7 @@
       ],
       "side": "R",
       "kind": "panis",
-      "offset": 6.2,
+      "offset": 4.5,
       "depth": 11,
       "spacing": 0.85,
       "rowGap": 0.9
@@ -3819,17 +3825,19 @@
     {
       "name": "Entrada, chopera del sud",
       "from": [
-        259820.0,
-        4653048.0
+        259742.7,
+        4653053.3
       ],
       "to": [
-        259866.2,
-        4653032.9
+        259884.5,
+        4653025.5
       ],
       "side": "R",
       "kind": "vega",
-      "offset": 16,
-      "spacing": 4.6
+      "offset": 8,
+      "depth": 10,
+      "spacing": 5,
+      "rowGap": 5
     },
     {
       "name": "C. Santiago, hort al nord",
