@@ -370,6 +370,8 @@ const waterMeshes: THREE.Object3D[] = [];
 /** Terra on es pot circular: calçada i terreny. Les col·lisions són només contra models 3D. */
 const groundMeshes: THREE.Object3D[] = [];
 const wallMeshes: THREE.Object3D[] = [];
+/** Teulades: un tronc que hi cau a sota és dins la casa i no es planta. */
+const roofMeshes: THREE.Object3D[] = [];
 /** Parets de casa (sense pals): per saber si la càmera és a dins d'una. */
 const houseShellMeshes: THREE.Mesh[] = [];
 
@@ -1893,6 +1895,10 @@ function tintWorld(root: THREE.Object3D): void {
             : worldMaterials.road;
       return;
     }
+    if (kind === "roof") {
+      roofMeshes.push(mesh);
+      mesh.userData.lazyBvh = true;
+    }
     if (kind === "terrain") {
       groundMeshes.push(mesh);
       mesh.userData.lazyBvh = true;
@@ -2465,9 +2471,30 @@ function buildTreeChunk(look: SpeciesLook, chunk: VillageTree[]): THREE.Object3D
   return group;
 }
 
+const houseRaycaster = new THREE.Raycaster();
+houseRaycaster.firstHitOnly = true;
+const houseRayOrigin = new THREE.Vector3();
+const houseRayDown = new THREE.Vector3(0, -1, 0);
+
+/** Cert si (x, z) cau sota una teulada: el tronc és dins la casa. */
+function trunkUnderHouse(x: number, z: number): boolean {
+  if (roofMeshes.length === 0) {
+    return false;
+  }
+  houseRaycaster.set(houseRayOrigin.set(x, 80, z), houseRayDown);
+  houseRaycaster.far = 120;
+  return houseRaycaster.intersectObjects(roofMeshes, false).length > 0;
+}
+
 /** Classifica les espècies, registra els troncs per a les col·lisions (tots, des del principi) i
  * deixa les malles per construir zona a zona quan la càmera s'hi acosti. */
 function registerVillageTrees(trees: VillageFile["trees"]): void {
+  const outdoors = trees.filter((t) => !trunkUnderHouse(t.x, t.z));
+  const indoors = trees.length - outdoors.length;
+  if (indoors) {
+    console.info(`[vegetació] ${indoors} arbres de l'ortofoto trets de dins de les cases`);
+  }
+  trees = outdoors;
   const kept = trees.filter((t) => !surveyHides(t.x, t.z));
   const dropped = trees.length - kept.length;
   if (dropped) {
@@ -2557,7 +2584,7 @@ async function loadVillage(): Promise<void> {
   if (data.plants?.length) {
     console.info(`[vegetació] ${data.plants.length} plantes d'hort de l'ortofoto no es planten`);
   }
-  const survey = buildSurveyVegetation(groundY);
+  const survey = buildSurveyVegetation(groundY, trunkUnderHouse);
   if (survey) {
     vegetationRoot.add(survey);
   }

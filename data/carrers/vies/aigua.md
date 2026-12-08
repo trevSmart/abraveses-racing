@@ -23,6 +23,7 @@ la vista des de dalt mana: fitxes a `tools/mapgen/water.yaml`.
 | Rierol de 580 m de la bardissa (oest) | | matolls | **tret** |
 | Rierol de 318 m del bosc de l'est | | bosc tancat | **tret** |
 | Sèquia de la ZA-P-2547 | oest d'E 261080 | carretera nova, sense sèquia | **treta** |
+| Sèquia de l'entrada oest | calçada i voral, E 259802–259891 | res (vorera i barrera) | **treta** |
 | | est d'E 261080 | sequiola fosca arran de la carretera | es queda |
 | Canal Margen Derecho del Tera | | canal ample amb aigua | es queda |
 | Río Tera, Canal del Molino | | bosc de ribera, amb aigua a trossos | es queden |

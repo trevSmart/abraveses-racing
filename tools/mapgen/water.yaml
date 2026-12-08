@@ -41,6 +41,22 @@ Sèquia de la ZA-P-2547 (oest):
   show: none
   photo: "satèl·lit de Google i PNOA: el traçat va sota la carretera nova; no hi ha cap sèquia"
 
+Sèquia de l'entrada (encreuament):
+  # Creua la calçada i la vorera sud just a l'oest de l'entrada. Al camp, al nord i al sud, es queda.
+  near: [259870.9, 4653029.5]
+  from: [259890.5, 4653058.3]
+  to: [259849.6, 4652984.9]
+  show: none
+  photo: "Street View set. 2024, entrada oest rumb 112: vorera seguida, sense rasa"
+
+Sèquia de l'entrada (voral):
+  # Uns 70 m de traçat damunt el voral de la ZA-P-2547, a l'oest de l'entrada.
+  near: [259841.4, 4653035.1]
+  from: [259802.2, 4653042.7]
+  to: [259865.7, 4653017.0]
+  show: none
+  photo: "Street View set. 2024, entrada oest rumb 292: voral amb barrera, sense aigua"
+
 # --- Sequioles de formigó -------------------------------------------------------------------------
 
 Sequiola de la C. Santibáñez:
