@@ -64,6 +64,76 @@ class Section:
         return self.bed_m / 2 + self.bank_m * 0.85
 
 
+# Una fitxa de `water_hidden.yaml` s'aplica al curs que passa a menys d'aquesta distància de `near`.
+HIDDEN_REACH_M = 10.0
+
+
+@dataclass
+class HiddenSpec:
+    """Tram d'un curs de l'IGN que no es veu des de dalt (soterrat, sota un camí o sota el bosc)."""
+
+    name: str
+    near: tuple[float, float]  # local
+    start: tuple[float, float] | None = None  # local; sense, des del començament del curs
+    end: tuple[float, float] | None = None  # local; sense, fins al final
+
+
+def load_hidden_specs(path, ox: float, oy: float) -> list[HiddenSpec]:
+    """Fitxes de `water_hidden.yaml`: els punts UTM passen a coordenades locals."""
+    from pathlib import Path
+
+    import yaml
+
+    path = Path(path)
+    if not path.is_file():
+        return []
+
+    def loc(pt):
+        return None if pt is None else (float(pt[0]) - ox, float(pt[1]) - oy)
+
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return [HiddenSpec(str(k), loc(v["near"]), loc(v.get("from")), loc(v.get("to"))) for k, v in data.items()]
+
+
+def hide_waterways(gdf: gpd.GeoDataFrame, specs: list[HiddenSpec]) -> gpd.GeoDataFrame:
+    """Treu de cada curs els trams de les fitxes (de `start` a `end`, projectats sobre el curs; sense
+    cap dels dos, el curs sencer). `gdf` en coordenades locals."""
+    from shapely.geometry import MultiLineString, Point
+    from shapely.ops import substring
+
+    if not specs:
+        return gdf
+    gdf = gdf.copy()
+    used: set[str] = set()
+    for idx, row in gdf.iterrows():
+        geom = row.geometry
+        if geom is None or geom.is_empty:
+            continue
+        parts = [g for g in getattr(geom, "geoms", [geom]) if isinstance(g, LineString)]
+        for spec in specs:
+            near = Point(spec.near)
+            kept = []
+            for line in parts:
+                if line.distance(near) > HIDDEN_REACH_M:
+                    kept.append(line)
+                    continue
+                used.add(spec.name)
+                a = line.project(Point(spec.start)) if spec.start else 0.0
+                b = line.project(Point(spec.end)) if spec.end else line.length
+                a, b = min(a, b), max(a, b)
+                if a > STEP_M:
+                    kept.append(substring(line, 0.0, a))
+                if line.length - b > STEP_M:
+                    kept.append(substring(line, b, line.length))
+            parts = kept
+        gdf.at[idx, "geometry"] = MultiLineString(parts) if parts else None
+    for spec in specs:
+        if spec.name not in used:
+            print(f"  avís: la fitxa d'aigua amagada «{spec.name}» no toca cap curs")
+    print(f"Water: {len(used)} trams amagats (water_hidden.yaml)")
+    return gdf
+
+
 def _smoothstep(u: np.ndarray) -> np.ndarray:
     return u * u * (3 - 2 * u)
 

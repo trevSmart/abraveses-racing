@@ -1,0 +1,35 @@
+# Trams de la xarxa hidrogràfica de l'IGN que no es veuen des de dalt (vegeu AGENTS.md, «Aigua
+# amagada»). La vista des de dalt (satèl·lit de Google Maps, només referència, i ortofoto PNOA) mana:
+# on no s'hi veu ni llera, ni sequiola, ni rasa, el curs no s'excava ni porta aigua al joc.
+#
+# `near` és un punt UTM (EPSG:25830) sobre el traçat de l'IGN; la fitxa s'aplica als cursos que hi
+# passen a menys de 10 m. `from` i `to` (punts UTM que es projecten sobre el curs) limiten el tram;
+# sense, des del començament o fins al final del curs.
+#
+# Les sèquies que es veuen com una línia de formigó o una rasa amb vegetació es queden.
+# Recorregut: data/carrers/vies/aigua.md.
+
+Sèquia del camí de l'ermita:
+  # A l'oest d'E 260200 és una sequiola de formigó arran de la C. Santibáñez (es queda). D'aquí cap
+  # a l'est, el traçat va sota el camí de l'ermita, entre els arbres i pels camps: no es veu enlloc.
+  near: [260455.0, 4652580.0]
+  from: [260200.0, 4652765.0]
+  photo: "satèl·lit de Google i PNOA: cap llera al camí de l'ermita ni a l'est"
+
+Rierol dels camps del sud:
+  near: [260402.0, 4652550.0]
+  photo: "satèl·lit de Google i PNOA: camps llaurats, sense llera"
+
+Rierol de la bardissa:
+  near: [259594.0, 4652478.0]
+  photo: "satèl·lit de Google i PNOA: matolls, sense llera"
+
+Rierol del bosc de l'est:
+  near: [261108.0, 4652213.0]
+  photo: "satèl·lit de Google i PNOA: bosc tancat, no es veu cap llera"
+
+Sèquia de la ZA-P-2547 (oest):
+  # A l'est d'E 261080 és una sequiola fosca arran de la carretera (es queda).
+  near: [260808.0, 4652624.0]
+  to: [261080.0, 4652650.0]
+  photo: "satèl·lit de Google i PNOA: el traçat va sota la carretera nova; no hi ha cap sèquia"

@@ -64,6 +64,8 @@ necessita.
 | `tools/mapgen/roofs.yaml` | **teulades vistes des de dalt**: forma i material de cada part, també de les cases sense fitxa (vegeu «Teulades vistes des de dalt») |
 | `tools/mapgen/walls.py` | quines vores tenen tàpia segons l'ombra de l'ortofoto, i com es resolen les fitxes |
 | `tools/mapgen/sidewalks.yaml`, `sidewalks.py` | **voreres i vorals per carrer**, de Street View (vegeu «Voreres») |
+| `tools/mapgen/road_surfaces.yaml` | **ferm de cada via** (asfalt o terra) vist des de dalt, quan l'OSM s'equivoca (vegeu «Ferm de les vies») |
+| `tools/mapgen/water_hidden.yaml` | **trams d'aigua de l'IGN que no es veuen** des de dalt i no es fan (vegeu «Aigua amagada») |
 | `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense) |
 | `tools/mapgen/casa_info.py` | expedient d'una casa per preparar-ne la fitxa |
 | `tools/mapgen/preview_casa.py`, `preview_casa.html` | previsualització d'una casa sobre terreny pla, amb les arestes i les vores de la parcel·la |
@@ -452,6 +454,46 @@ Calle Santibáñez:
   hi toquen com si fossin dins la carretera.
 - Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres
   (blanc), el voral (marró) i l'asfalt afegit (blau) sobre l'ortofoto, a `tmp/voreres_planta.png`.
+
+## Ferm de les vies (`road_surfaces.yaml`)
+
+Cada via de l'OSM és asfalt (`paved`) o terra (`dirt`). Sense fitxa, mana l'etiqueta `surface` de
+l'OSM; si no n'hi ha, les pistes (`track`, `path`) són de terra llevat de les de grau 1, i la resta es
+classifica pel color de l'ortofoto. **La vista des de dalt sempre guanya**: si la vista de satèl·lit de
+Google Maps (només referència) i l'ortofoto PNOA no lliguen amb l'OSM, la via porta fitxa.
+
+```yaml
+Camí de l'ermita:
+  near: [260442.7, 4652599.2]   # punt UTM sobre l'eix, lluny de les cruïlles
+  surface: paved                # paved (asfalt o formigó) | dirt (terra o grava)
+  photo: "d'on surt"
+```
+
+- La fitxa s'aplica a tots els trams de l'OSM que passen a menys de 8 m del punt.
+- El registre diu `N fitxes de ferm` i avisa si una fitxa no toca cap via.
+- Per trobar-ne de noves: a l'ortofoto, l'asfalt i el formigó són grisos (saturació < 0,11) i la terra
+  és beix. El recorregut de 2026-12-08 és a `data/carrers/vies/ferm.md`.
+- Els carrers amb fitxa de vorera porten el ferm a `sidewalks.yaml` (`surface`).
+
+## Aigua amagada (`water_hidden.yaml`)
+
+L'aigua surt de la xarxa hidrogràfica de l'IGN (`fetch_water.py`), que també dibuixa sèquies
+soterrades o que ja no hi són. **La vista des de dalt sempre guanya**: on la vista de satèl·lit de
+Google Maps (només referència) i l'ortofoto no mostren ni llera, ni sequiola, ni rasa, el tram porta
+fitxa i no s'excava ni porta aigua.
+
+```yaml
+Sèquia del camí de l'ermita:
+  near: [260455.0, 4652580.0]   # punt UTM sobre el traçat de l'IGN (a menys de 10 m)
+  from: [260200.0, 4652765.0]   # opcional: el tram comença aquí (sense, al començament)
+  to: [E, N]                    # opcional: el tram acaba aquí (sense, al final del curs)
+  photo: "d'on surt"
+```
+
+- Es queda tot el que es veu: una llera, una sequiola de formigó (línia fosca) o una rasa amb
+  vegetació entre camps. Es treu el que va sota un camí, per un camp llaurat o sota bosc tancat.
+- El registre diu `Water: N trams amagats` i avisa si una fitxa no toca cap curs.
+- Recorregut de 2026-12-08: `data/carrers/vies/aigua.md`.
 
 ### Recorregut de tàpies d'un carrer
 

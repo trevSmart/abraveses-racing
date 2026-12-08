@@ -591,8 +591,9 @@ def _shapely_to_y_up_mesh(poly: Polygon, height: float, base_y: float) -> trimes
     return mesh
 
 
-# Superfície de cada via: l'etiqueta `surface` de l'OSM mana; si no n'hi ha, els camins agrícoles
-# són de terra (llevat dels de grau 1) i la resta es classifica pel color de l'ortofoto.
+# Superfície de cada via: una fitxa de `road_surfaces.yaml` (vista des de dalt) mana sobre tot; si no
+# n'hi ha, l'etiqueta `surface` de l'OSM; si tampoc, els camins agrícoles són de terra (llevat dels de
+# grau 1) i la resta es classifica pel color de l'ortofoto.
 PAVED_TAGS = {"asphalt", "paved", "concrete", "concrete:plates", "paving_stones", "sett", "chipseal"}
 DIRT_TAGS = {"dirt", "unpaved", "gravel", "fine_gravel", "ground", "compacted", "earth", "grass", "sand", "mud", "pebblestone"}
 # Calibrat sobre el PNOA del poble: l'asfalt i el formigó surten grisos (saturació 0,05–0,09, to
@@ -633,6 +634,46 @@ def _road_surface(props: dict, pixels: np.ndarray) -> str:
     return "paved" if sat < PAVED_MAX_SATURATION and warmth < PAVED_MAX_WARMTH else "dirt"
 
 
+# Una fitxa s'aplica a la via de l'OSM que passa a menys d'aquesta distància del seu punt `near`.
+SURFACE_SPEC_REACH_M = 8.0
+
+
+@dataclass
+class SurfaceSpec:
+    name: str
+    point: Point  # local
+    surface: str  # paved | dirt
+
+
+def load_surface_specs(path: Path, ox: float, oy: float) -> list[SurfaceSpec]:
+    """Fitxes de ferm (`road_surfaces.yaml`): el punt UTM `near` passa a coordenades locals."""
+    if not path.is_file():
+        return []
+    import yaml
+
+    out = []
+    for name, spec in (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).items():
+        surface = str(spec.get("surface", ""))
+        if surface not in ("paved", "dirt"):
+            raise ValueError(f"road_surfaces.yaml: {name}: surface ha de ser paved o dirt, no {surface!r}")
+        e, n = spec["near"]
+        out.append(SurfaceSpec(str(name), Point(float(e) - ox, float(n) - oy), surface))
+    return out
+
+
+def _spec_surface(line: LineString, specs: list[SurfaceSpec], used: set[str]) -> str | None:
+    """El ferm de la fitxa més propera a la via, si n'hi ha cap a l'abast."""
+    best = None
+    for spec in specs:
+        d = line.distance(spec.point)
+        if d <= SURFACE_SPEC_REACH_M and (best is None or d < best[0]):
+            best = (d, spec)
+    if best is None:
+        return None
+    used.add(best[1].name)
+    return best[1].surface
+
+
 @dataclass
 class RoadPieces:
     polys: list[Polygon]
@@ -640,8 +681,12 @@ class RoadPieces:
     colors: dict[str, tuple[int, int, int]]  # color mitjà de la foto per superfície (sRGB)
 
 
-def _road_polygons(gdf: gpd.GeoDataFrame, cfg: dict, ortho=None) -> RoadPieces:
+def _road_polygons(
+    gdf: gpd.GeoDataFrame, cfg: dict, ortho=None, specs: list[SurfaceSpec] | None = None
+) -> RoadPieces:
     pieces = RoadPieces([], [], {})
+    specs = specs or []
+    used: set[str] = set()
     if "highway" not in gdf.columns:
         return pieces
     samples: dict[str, list[np.ndarray]] = {"paved": [], "dirt": []}
@@ -656,7 +701,7 @@ def _road_polygons(gdf: gpd.GeoDataFrame, cfg: dict, ortho=None) -> RoadPieces:
             if not isinstance(line, LineString) or line.length < 1.0:
                 continue
             pixels = _line_pixels(ortho, line) if ortho is not None else np.empty((0, 3))
-            surface = _road_surface(props, pixels)
+            surface = _spec_surface(line, specs, used) or _road_surface(props, pixels)
             if len(pixels):
                 samples[surface].append(pixels)
             buffered = line.buffer(width / 2.0)
@@ -672,7 +717,10 @@ def _road_polygons(gdf: gpd.GeoDataFrame, cfg: dict, ortho=None) -> RoadPieces:
         else:
             pieces.colors[surface] = defaults[surface]
     counts = {k: pieces.surfaces.count(k) for k in ("paved", "dirt")}
-    print(f"Roads: {counts} trams; color de la foto {pieces.colors}")
+    print(f"Roads: {counts} trams; color de la foto {pieces.colors}; {len(used)} fitxes de ferm")
+    for spec in specs:
+        if spec.name not in used:
+            print(f"  avís: la fitxa de ferm «{spec.name}» no toca cap via de l'OSM")
     return pieces
 
 
@@ -798,13 +846,16 @@ def _write_spawn(cfg: dict, meta: dict, ground: Ground) -> None:
 
 
 def _load_water(cfg: dict, dem: DemSampler, ox: float, oy: float, half: float):
-    from water import Waterways
+    from water import Waterways, hide_waterways, load_hidden_specs
 
     path = Path(cfg["paths"].get("water_geojson", ""))
     if not path.is_file():
         print("Water: sense xarxa hidrogràfica; executa fetch_water.py")
         return None
-    return Waterways(_local_geom(gpd.read_file(path), ox, oy), dem, (ox, oy), half, cfg)
+    # Trams que no es veuen a la vista des de dalt (water_hidden.yaml): no s'excaven ni porten aigua.
+    hidden = load_hidden_specs(Path(__file__).with_name("water_hidden.yaml"), ox, oy)
+    gdf = hide_waterways(_local_geom(gpd.read_file(path), ox, oy), hidden)
+    return Waterways(gdf, dem, (ox, oy), half, cfg)
 
 
 def _load_ortho(cfg: dict):
@@ -862,7 +913,8 @@ def build_world(use_blender: bool = False) -> Path:
     gdf = gpd.clip(gdf, box(-half, -half, half, half))
 
     ortho = _load_ortho(cfg)
-    roads = _road_polygons(gdf, cfg, ortho)
+    specs = load_surface_specs(Path(__file__).with_name("road_surfaces.yaml"), ox, oy)
+    roads = _road_polygons(gdf, cfg, ortho, specs)
     # Voreres dels carrers amb fitxa (sidewalks.yaml). L'asfalt que l'OSM no hi posa (la calçada
     # real és més ampla) s'afegeix a la calçada abans de fer el terreny.
     from sidewalks import build_street_layout, sidewalk_meshes
