@@ -322,7 +322,7 @@ export class AirParticles {
     this.dustMat = new THREE.ShaderMaterial({
       uniforms: {
         uDustColor: { value: new THREE.Color(0xc4b8a4) },
-        uFogColor: { value: new THREE.Color(0xc8dae8) },
+        uFogColor: { value: new THREE.Color(0xd2e3f0) },
         uFogNear: { value: 140 },
         uFogFar: { value: 560 },
       },
@@ -360,7 +360,7 @@ export class AirParticles {
     this.smokeMat = new THREE.ShaderMaterial({
       uniforms: {
         uSmokeColor: { value: new THREE.Color(0x1c1a17) },
-        uFogColor: { value: new THREE.Color(0xc8dae8) },
+        uFogColor: { value: new THREE.Color(0xd2e3f0) },
         uFogNear: { value: 140 },
         uFogFar: { value: 560 },
       },

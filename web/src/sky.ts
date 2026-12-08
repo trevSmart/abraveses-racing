@@ -41,24 +41,23 @@ function glslVec3(v: THREE.Vector3): string {
 /** Color del cel sense núvols en una direcció: compartit pel cel i per la boira. */
 function skyBaseGlsl(sunDir: THREE.Vector3): string {
   return /* glsl */ `
-const vec3 SKY_HORIZON = ${glslColor(0xc8dae8)};
-const vec3 SKY_LOW = ${glslColor(0x7eb0e6)};
-const vec3 SKY_ZENITH = ${glslColor(0x2e6ec4)};
-const vec3 SKY_SUN_GLOW = ${glslColor(0xfff0d2)};
-const vec3 SKY_SUN_HAZE = ${glslColor(0xf3dcb8)};
+const vec3 SKY_HORIZON = ${glslColor(0xd2e3f0)};
+const vec3 SKY_LOW = ${glslColor(0x6aade8)};
+const vec3 SKY_ZENITH = ${glslColor(0x3b82c8)};
+const vec3 SKY_SUN_GLOW = ${glslColor(0xfff3dc)};
+const vec3 SKY_SUN_HAZE = ${glslColor(0xf0e2c8)};
 const vec3 SKY_SUN_DIR = ${glslVec3(sunDir)};
 
 vec3 skyBase(vec3 d) {
   float h = max(d.y, 0.0);
-  vec3 col = mix(SKY_HORIZON, SKY_LOW, smoothstep(0.0, 0.2, h));
-  col = mix(col, SKY_ZENITH, smoothstep(0.08, 0.9, h));
+  // El blau baixa fins a prop de l'horitzó: des del cotxe es veu cel, no una banda grisa.
+  vec3 col = mix(SKY_HORIZON, SKY_LOW, smoothstep(0.0, 0.16, h));
+  col = mix(col, SKY_ZENITH, smoothstep(0.05, 0.55, h));
   float mu = max(dot(d, SKY_SUN_DIR), 0.0);
-  // Costat contrari al sol una mica més saturat i fosc, com el cel real.
-  col *= 1.0 - 0.07 * max(-dot(d, SKY_SUN_DIR), 0.0) * smoothstep(0.0, 0.4, h);
-  // Calitja càlida a l'horitzó del costat del sol i halo de dispersió al voltant del disc.
-  float band = 1.0 - smoothstep(0.0, 0.3, abs(d.y));
-  col = mix(col, SKY_SUN_HAZE, pow(mu, 4.0) * band * 0.45);
-  col = mix(col, SKY_SUN_GLOW, clamp(pow(mu, 16.0) * 0.18 + pow(mu, 120.0) * 0.35, 0.0, 1.0));
+  col *= 1.0 - 0.03 * max(-dot(d, SKY_SUN_DIR), 0.0) * smoothstep(0.0, 0.4, h);
+  float band = 1.0 - smoothstep(0.0, 0.42, abs(d.y));
+  col = mix(col, SKY_SUN_HAZE, pow(mu, 3.0) * band * 0.5);
+  col = mix(col, SKY_SUN_GLOW, clamp(pow(mu, 16.0) * 0.14 + pow(mu, 120.0) * 0.28, 0.0, 1.0));
   return col;
 }
 `;
@@ -175,8 +174,8 @@ varying vec3 vDir;
 
 ${skyBaseGlsl(sunDir)}
 
-const vec3 CLOUD_LIT = ${glslColor(0xfdfcf8)};
-const vec3 CLOUD_SHADE = ${glslColor(0xb4c0cf)};
+const vec3 CLOUD_LIT = ${glslColor(0xf7f4ee)};
+const vec3 CLOUD_SHADE = ${glslColor(0xa8bdd0)};
 
 float cloudDensity(vec2 uv) {
   float base = texture2D(uNoise, uv).r;

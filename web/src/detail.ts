@@ -289,6 +289,8 @@ void detAsphalt() {
   if (gDetFade <= 0.0) return;
   vec2 detUv = vDetWorld.xz / uDetScale;
   gDetCol = texture2D(uDetMap, detUv).rgb;
+  // El gra sortia carbó. Al carrer el ferm és gris de pols, i les esquerdes es queden a sota.
+  gDetCol = mix(vec3(0.64, 0.62, 0.58), gDetCol, 0.72);
   gDetSurf = texture2D(uDetSurf, detUv);
   vec2 w = vDetWorld.xz;
   float wear = detVnoise(w * 0.075);
