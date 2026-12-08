@@ -4,6 +4,7 @@
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { buildEzTrees, hasEzTrees, type EzKind, type EzPlace } from "./ezTrees";
 import { barkMap, foliageMap } from "./textures";
 
 type Kind =
@@ -550,6 +551,30 @@ export async function loadVegetationMap(origin: { x: number; y: number }): Promi
   }
 }
 
+/**
+ * Arbres que surten d'ez-tree (si public/eztree/trees.json hi és): variant i mida en metres a escala
+ * 1, la dels models de sempre (alçada fins dalt de la copa i radi de copa).
+ */
+const EZ: Partial<Record<PlantKind, { kind: EzKind; height: number; radius: number }>> = {
+  frondosa: { kind: "frondos", height: 7.0, radius: 3.3 },
+  fruiter: { kind: "fruiter", height: 2.9, radius: 2.1 },
+  filera: { kind: "fruiter", height: 2.9, radius: 2.1 },
+};
+
+/** El color de fulla del tipus, amb la mateixa variació per arbre que els models de sempre. */
+function ezPlaces(kind: PlantKind, ez: { height: number; radius: number }, places: (Place & { y: number })[]): EzPlace[] {
+  const leaf = (PARTS[kind][1].mat as THREE.MeshStandardMaterial).color;
+  return places.map((p, i) => ({
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    yaw: p.yaw,
+    height: ez.height * p.s,
+    radius: ez.radius * p.s,
+    tint: leaf.clone().multiplyScalar(0.9 + hash(p.x + i, p.z) * 0.2),
+  }));
+}
+
 /** Planta el mapa. El terra ja ha d'estar carregat: l'alçada surt del raig.
  * `trunkUnderHouse` és cert si (x, z) cau sota una teulada: aquell arbre no es planta. */
 export function buildSurveyVegetation(
@@ -592,6 +617,12 @@ export function buildSurveyVegetation(
   const tint = new THREE.Color();
   const counts: string[] = [];
   for (const [kind, places] of byKind) {
+    const ez = EZ[kind];
+    if (ez && hasEzTrees(ez.kind)) {
+      group.add(buildEzTrees(ez.kind, ezPlaces(kind, ez, places as (Place & { y: number })[]), PARTS[kind][0].mat));
+      counts.push(`${kind} ${places.length} (ez-tree)`);
+      continue;
+    }
     const parts = PARTS[kind];
     for (const part of parts) {
       const mesh = new THREE.InstancedMesh(part.geo, part.mat, places.length);

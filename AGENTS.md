@@ -47,6 +47,7 @@ python tools/mapgen/preview_sidewalks.py        # planta de les voreres sobre l'
 python tools/streetview/route.py route|add|index  # captures de Street View de la pantalla partida (Maj+V)
 cd web && npm run dev                           # joc a http://localhost:5173
 cd web && npm run build                         # tsc + vite build
+cd web && npm run gen-eztree                    # regenera els arbres d'ez-tree (public/eztree/trees.json)
 ```
 
 `data/raw` i `data/processed` no són al repo. `web/public/world.glb.gz` sí (Git LFS), perquè el joc el
@@ -79,6 +80,7 @@ necessita.
 | `web/src/speedometer.ts` | velocímetre d'agulla del HUD: km/h, anell de voltes i marxa |
 | `web/src/engineAudio.ts` | so del motor, sintetitzat amb Web Audio segons les voltes i el gas (sense fitxers de so) |
 | `web/src/touchControls.ts` | controls tàctils per al mòbil (l'HTML i el CSS són a `web/index.html`) |
+| `web/src/ezTrees.ts`, `web/scripts/gen-eztree.mjs` | **arbres d'ez-tree**: frondosos i fruiters amb branques i rams de fulles (vegeu «Arbres d'ez-tree») |
 | `web/src/streetViewPane.ts` | **Maj+V**: pantalla partida, el joc a l'esquerra i la captura de Street View més propera a la dreta (vegeu «Street View al costat del joc») |
 | `tools/streetview/route.py` | ruta, desat i índex de les captures de Street View de la pantalla partida (`data/streetview/`, fora del git) |
 | `docs/MAP_PIPELINE.md` | detall del pipeline de dades |
@@ -532,6 +534,43 @@ Sèquia del camí de l'ermita:
 - El registre diu `Water: N trams amagats i M sequioles de formigó` i avisa si una fitxa no toca cap
   curs.
 - Recorregut de 2026-12-08: `data/carrers/vies/aigua.md`.
+
+## Arbres d'ez-tree
+
+Els frondosos, els fruiters i els chopos (pollancres) es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
+(MIT): tronc i branques de debò, i fulles en rams. La resta d'arbres (encines, palmeres, xiprers)
+continuen sent els models fets a mà.
+
+- **Fora de línia**: `web/scripts/gen-eztree.mjs` genera unes quantes variants per espècie i en desa
+  només la geometria, normalitzada (alçada 1, radi de copa 1), a `web/public/eztree/trees.json`. El
+  paquet no s'importa al joc: porta ~4 MB de textures en base64. Les espècies i el retall de cada preset
+  (anells, costats, quants rams i de quina mida) són a `SPECIES` del script.
+- **Presets propis**: `web/scripts/eztree-presets/<espècie>.json` (el chopo). Es fan a
+  [eztree.dev](https://www.eztree.dev) i es carreguen allà amb «Load Preset» per veure'ls. La web fa
+  servir l'esquema nou: `bark.type` de la llista `Bark001`…, `bark.maps` i el `trellis` sencer; el
+  paquet del script vol `bark.type` = `birch | oak | pine | willow`. La còpia per a la web és al costat
+  (`<espècie>.eztree-dev.json`).
+- **Rams de fulles**: cada quad de fulla d'ez-tree és un ram sencer, amb la textura de canvas de
+  `ezTrees.ts` (grisa; el color el posa cada instància). Amb una fulla per quad, la copa quedava clara.
+- **On es fan servir**:
+  - mapa de vegetació (`vegetation.ts`): `frondosa`, `fruiter` i `filera`, a qualsevol distància (en
+    són poques);
+  - arbres de l'ortofoto (`main.ts`): `frondos` i `fruiter`, només a menys de 150 m de la càmera (70 m
+    al mòbil), en cel·les de 40 m. Més enllà, la copa de cartró; mentre la cel·la d'ez-tree hi és,
+    la instància de cartró del mateix arbre s'amaga (escala 0);
+  - `chopo`: en 3D només a menys de 45 m (`EZ_NEAR_BY_KIND`), i fins a 450 m, **impostors**
+    (`impostors.ts`). La copa és un 35% més ampla que la de cartró (`EZ_WIDEN`).
+- **Impostors**: en carregar, `bakeImpostors` fa la «foto» de cada variant des de 16 bandes (color sense
+  llum i normal, en un atles de 1024×768 per al chopo). Al joc, cada arbre llunyà és un sol quad que gira
+  cap a la càmera sobre l'eix vertical, agafa la vista que toca segons des d'on se'l mira (i el gir de
+  l'arbre) i s'il·lumina amb la llum del joc. També fa ombra (`customDepthMaterial`). La variant és la
+  mateixa que la del 3D (`ezVariantIndex`), i la mida de cada vista ha de tenir la proporció de l'arbre
+  al joc (`IMPOSTOR_FRAME`).
+- `?eztree=off` torna als models de sempre (per comparar) i `?eztree=<metres>` canvia la distància.
+- **Rendiment**: el joc té un sostre de 60 FPS (`?fps=0` el treu per mesurar, `?fps=<n>` el canvia).
+  El 2026-12-08, en un Mac i sense sostre, el joc anava a 120 FPS amb ez-tree fins a 250 m; ez-tree a
+  tots els arbres, sense distància, el feia baixar a ~60. Amb els chopos en 3D fins a 150 m, les
+  plantacions de l'est baixaven a 35–50 FPS (les fulles superposades); amb els impostors, 57–60.
 
 ## Peces de carrer (`street_props.yaml`)
 

@@ -23,6 +23,13 @@ Edificis (`BuildingPart`, amb nombre de plantes) i parcel·les cadastrals — ©
 
 Escut de Micereces de Tera (l’alzina és la de la Virgen de las Encinas, a Abraveses). Dibuix de [Totemkin](https://commons.wikimedia.org/wiki/File:Escudo_de_Micereces_de_Tera.svg), llicència [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Al fitxer `web/public/escut.svg` només s’hi ha afegit un comentari d’atribució.
 
+## Arbres d'ez-tree
+
+La geometria dels frondosos i fruiters (`web/public/eztree/trees.json`) es genera amb
+[ez-tree](https://github.com/dgreenheck/ez-tree) de Daniel Greenheck, llicència MIT
+(`web/scripts/gen-eztree.mjs`). Les textures del paquet no es fan servir: la dels rams de fulles es
+dibuixa al joc (`web/src/ezTrees.ts`).
+
 ## Motor de joc
 
 [Unity](https://unity.com/) — consulta les condicions de llicència del teu pla Unity.
