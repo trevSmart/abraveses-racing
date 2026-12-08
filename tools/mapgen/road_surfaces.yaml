@@ -1,0 +1,46 @@
+# Ferm de les vies vist des de dalt (vegeu AGENTS.md, «Ferm de les vies»).
+#
+# La vista de satèl·lit de Google Maps (només referència: aquí només hi ha el tipus) i l'ortofoto PNOA
+# manen sobre l'OSM: sobre l'etiqueta `surface`, sobre el tipus de via (les pistes, de terra
+# llevat de les de grau 1) i sobre la classificació pel color de l'ortofoto.
+#
+# `near` és un punt UTM (EPSG:25830) sobre l'eix de la via de l'OSM; la fitxa s'aplica a tots els
+# trams que passen a menys de 8 m. Tria'l lluny de les cruïlles.
+# `surface`: paved (asfalt o formigó) | dirt (terra o grava).
+#
+# Recorregut: data/carrers/vies/ferm.md.
+
+Camí de l'ermita:
+  # L'OSM el diu `track` de terra; és asfalt gris fins a l'ermita de les Encinas.
+  near: [260442.7, 4652599.2]
+  surface: paved
+  photo: "satèl·lit de Google i PNOA: asfalt gris, vores rectes, de la C. el Cristo a l'ermita"
+
+Camí del sud de la C. el Cristo:
+  # Del començament del camí de l'ermita cap al sud (E 260276, N 4652364), per les naus.
+  near: [260284.7, 4652634.9]
+  surface: paved
+  photo: "satèl·lit de Google i PNOA: formigó clar amb vores rectes"
+
+Camí del canal cap al nord:
+  # Ramal de la C. el Cristo que puja arran del canal fins a la carretera (N 4653315).
+  near: [260515.6, 4653236.0]
+  surface: paved
+  photo: "satèl·lit de Google i PNOA: formigó gris arran del canal"
+
+Accés de la nau de la ZA-P-2547:
+  near: [259558.4, 4653043.5]
+  surface: paved
+  photo: "satèl·lit de Google: accés pavimentat de la carretera a les naus"
+
+Carreró de la C. Larga (Sitrama):
+  # L'OSM el diu `path`; Google el posa com a part de la C. Larga.
+  near: [259518.8, 4654447.5]
+  surface: paved
+  photo: "satèl·lit de Google i PNOA: formigó entre les tàpies"
+
+Camí llarg de l'est (grau 1):
+  # L'OSM el fa `tracktype=grade1` (i sortia asfaltat); a les dues fotos és terra compactada beix.
+  near: [260986.9, 4652878.5]
+  surface: dirt
+  photo: "satèl·lit de Google i PNOA: terra beix, vores toves, igual que els camps"
