@@ -21,6 +21,7 @@ import {
   sheetRoofDetail,
   stoneDetail,
   brickDetail,
+  adobeDetail,
   BRICK_GRID,
   ROOF_TILE_GRID,
   weatherMap,
@@ -377,6 +378,7 @@ const detailTextures = {
   plaster: plasterDetail(),
   stone: stoneDetail(),
   brick: brickDetail(),
+  adobe: adobeDetail(),
   roofTiles: roofTileDetail(),
   // 17 cm d'ona al fibrociment i 40 cm de costella a la xapa grecada.
   roofFibro: sheetRoofDetail(10, 0, 62),
@@ -395,6 +397,7 @@ for (const tex of [
   detailTextures.asphaltSurface,
   detailTextures.brick,
   detailTextures.stone,
+  detailTextures.adobe,
   detailTextures.plaster,
   detailTextures.weather,
 ]) {
@@ -1798,15 +1801,78 @@ float cwFbm(vec2 p) {
   return material;
 }
 
+/** Pintura de la línia discontínua del mig del carrer. El mateix atribut `street`: x a través de
+ * la ratlla (m), y al llarg del carrer i z la meitat de l'amplada. Es gasta menys que el pas de
+ * vianants: no hi ha rodades al damunt, i el traç es queda sencer, amb les vores mossegades i
+ * alguna clapa. On no en queda, es veu l'asfalt. */
+function centerlineMaterial(): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.94,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -1.5,
+    polygonOffsetUnits: -2,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 street;\nvarying vec3 vStreet;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStreet = street;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vStreet;
+float clHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float clNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(clHash(i), clHash(i + vec2(1.0, 0.0)), u.x),
+             mix(clHash(i + vec2(0.0, 1.0)), clHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float clFbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int k = 0; k < 3; k++) { v += a * clNoise(p); p *= 2.05; a *= 0.5; }
+  return v;
+}`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  float halfW = max(vStreet.z, 0.02);
+  float across = vStreet.x / halfW;
+  float along = vStreet.y;
+  // Sense descartar fragments: en una ratlla de 12 cm, un píxel llunyà cobreix tot el traç
+  // i si es llença la línia desapareix. El desgast enfosqueix i taca, i el traç es queda sencer.
+  // El pas de zebra sí que en llença: allà les franges fan mig metre i les rodades se les emporten.
+  float edge = smoothstep(0.45, 1.2, abs(across));
+  float fade = clNoise(vec2(along * 0.16, 2.4));
+  float chip = clFbm(vec2(along * 1.15, across * 2.4));
+  float flake = smoothstep(0.60, 0.9, chip);
+  float paint = clamp(0.88 - edge * 0.28 - fade * 0.34 - flake * 0.42, 0.30, 1.0);
+  vec3 asphalt = vec3(0.25, 0.25, 0.255);
+  vec3 dirty = diffuseColor.rgb * (0.50 + 0.22 * (1.0 - fade));
+  diffuseColor.rgb = mix(asphalt, dirty, paint);
+}`,
+      );
+  };
+  material.customProgramCacheKey = () => "centerline-wear-3";
+  return material;
+}
+
 const worldSunDir = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG);
 const worldMaterials = {
   building: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 }),
   tapia: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }),
   stone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }),
+  // Tova: fang mat, sense cap reflex.
+  adobe: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }),
   // Barrots i marcs. Amb reflex (rugositat 0,6) el sol recorre la barana i es llegeix com un arc,
   // encara que cada cara tingui una sola normal.
   prop: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }),
   crosswalk: crosswalkMaterial(),
+  centerline: centerlineMaterial(),
   // Formigó llis: l'arrebossat de les cases, a 2,5 m, es veia a un pal de 30 cm.
   pole: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 }),
   window: createWindowGlassMaterial(worldSunDir),
@@ -1828,6 +1894,8 @@ addWorldDetail(worldMaterials.building, { map: detailTextures.plaster, mode: "wa
 // Tàpies de totxo amb la junta de morter clar; la maçoneria de l'església, amb junta fosca.
 addWorldDetail(worldMaterials.tapia, { map: detailTextures.brick, mode: "wall", scaleM: 3.3, strength: 1, fade: [30, 120], mortar: new THREE.Color(0xe2dccd), weather: "brick", grid: BRICK_GRID, bump: 0.014 });
 addWorldDetail(worldMaterials.stone, { map: detailTextures.stone, mode: "wall", scaleM: 3, strength: 1, fade: [30, 120], weather: "stone", bump: 0.018 });
+// Tova amb l'arrebossat de fang: clots i grumolls amb relleu, i les peces on el fang ha caigut.
+addWorldDetail(worldMaterials.adobe, { map: detailTextures.adobe, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], weather: "adobe", bump: 0.022 });
 addWorldDetail(worldMaterials.green, { map: detailTextures.ground, mode: "top", scaleM: 3, strength: 0.8, secondScale: 0.11 });
 addWorldDetail(worldMaterials.road, {
   map: detailTextures.asphalt,
@@ -1845,11 +1913,14 @@ addWorldDetail(worldMaterials.verge, { map: detailTextures.dirt, mode: "top", sc
 installHouseHide(worldMaterials.building);
 installHouseHide(worldMaterials.tapia);
 installHouseHide(worldMaterials.stone);
+installHouseHide(worldMaterials.adobe);
 installHouseHide(worldMaterials.prop);
 const WALL_GRADE: [number, number, number] = [1.06, 0.99, 0.88];
 gradeVillageAlbedo(worldMaterials.building, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.tapia, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.stone, 0.86, WALL_GRADE);
+// La tova és terra: menys saturada i sense l'escalfor de les parets (sortia taronja).
+gradeVillageAlbedo(worldMaterials.adobe, 0.68, [1.0, 0.98, 0.95]);
 gradeVillageAlbedo(worldMaterials.pole, 0.9, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.prop, 0.9, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.sidewalk, 0.92, [1.04, 1.0, 0.94]);
@@ -1952,7 +2023,9 @@ function tintWorld(root: THREE.Object3D): void {
         installHouseHide(plain);
         mesh.material = plain;
       } else {
-        mesh.material = /tapia|brick/.test(mesh.name.toLowerCase())
+        mesh.material = /adobe/.test(mesh.name.toLowerCase())
+          ? worldMaterials.adobe
+          : /tapia|brick/.test(mesh.name.toLowerCase())
           ? worldMaterials.tapia
           : /stone/.test(mesh.name.toLowerCase())
             ? worldMaterials.stone
@@ -1971,7 +2044,11 @@ function tintWorld(root: THREE.Object3D): void {
         // El GLTFLoader el deixa com a `_street`; amb un nom normal per al shader.
         mesh.geometry.setAttribute("street", streetAttr);
         mesh.geometry.deleteAttribute("_street");
-        mesh.material = worldMaterials.crosswalk;
+        const centreLine = mesh.name.toLowerCase().includes("centerline");
+        mesh.material = centreLine ? worldMaterials.centerline : worldMaterials.crosswalk;
+        if (centreLine) {
+          mesh.receiveShadow = true;
+        }
       } else {
         mesh.material = mesh.name.toLowerCase().includes("windows") ? worldMaterials.window : worldMaterials.prop;
       }
@@ -3488,6 +3565,8 @@ const minimapNorthCtx = minimapNorthCanvas?.getContext("2d") ?? null;
 const MINIMAP_NORTH_PAD = 22;
 /** Gruix de la vora blanca del minimapa (px CSS). */
 const MINIMAP_RING_PX = 2;
+/** Vora del cercle i de la punxa: beige clar, no blanc pur. */
+const MINIMAP_RIM = "rgba(240, 228, 204, 0.95)";
 const MINIMAP_TOUCH_NORTH_PAD = 10;
 let minimapNorthPad = MINIMAP_NORTH_PAD;
 const streetLabels: StreetLabel[] = [];
@@ -3745,7 +3824,7 @@ function drawMinimapOverlay(): void {
   ctx.beginPath();
   ctx.arc(r, r, r - 2 * dpr, 0, Math.PI * 2);
   ctx.lineWidth = MINIMAP_RING_PX * dpr;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.strokeStyle = MINIMAP_RIM;
   ctx.stroke();
   drawCompass(ctx, r, dpr);
 }
@@ -3774,7 +3853,7 @@ function drawCompass(ctx: CanvasRenderingContext2D, r: number, dpr: number): voi
   drawNorthSpike(north, ring / dpr);
 }
 
-/** Punxa negra cap al nord, tota fora del cercle: la base segueix la vora del minimapa. */
+/** Punxa clara cap al nord, tota fora del cercle: la base segueix la vora del minimapa. */
 function drawNorthSpike(north: number, ringCss: number): void {
   if (!minimapNorthCanvas || !minimapNorthCtx) {
     return;
@@ -3785,12 +3864,12 @@ function drawNorthSpike(north: number, ringCss: number): void {
   ctx.clearRect(0, 0, size, size);
   // Al mòbil el minimapa és més petit: la punxa s'hi encongeix, però no tant.
   const s = Math.max(0.6, minimapPx / MINIMAP_PX) * dpr;
-  // La base, 1 px per fora de la cara interior de la vora blanca del minimapa (centrada a `ringCss`):
+  // La base, 1 px per fora de la cara interior de la vora del minimapa (centrada a `ringCss`):
   // la punxa la tapa i hi posa una línia fina.
   const base = (ringCss - MINIMAP_RING_PX / 2 + 1) * dpr;
   // La punta queda a 1 px de la vora de la pantalla quan el nord apunta amunt.
   const tip = (ringCss + minimapNorthPad - 1) * dpr;
-  const halfW = 23 * s;
+  const halfW = 18 * s;
   const halfA = Math.asin(Math.min(1, halfW / base));
   const left = { x: Math.cos(halfA) * base, y: Math.sin(halfA) * base };
 
@@ -3803,12 +3882,12 @@ function drawNorthSpike(north: number, ringCss: number): void {
   ctx.lineTo(left.x, left.y);
   ctx.arc(0, 0, base, halfA, -halfA, true);
   ctx.closePath();
-  ctx.fillStyle = "#111111";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+  ctx.fillStyle = MINIMAP_RIM;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
   ctx.shadowBlur = 4 * dpr;
   ctx.fill();
   ctx.shadowColor = "transparent";
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.strokeStyle = MINIMAP_RIM;
   ctx.lineJoin = "round";
   // Els dos costats, amb la vora de 2 px.
   ctx.beginPath();
@@ -3826,7 +3905,7 @@ function drawNorthSpike(north: number, ringCss: number): void {
 
   // La N, dreta (sense girar), a la part ampla de la punxa.
   const d = base + (tip - base) * 0.4;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#1a1814";
   ctx.font = `800 ${12 * s}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -5243,7 +5322,37 @@ const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputE
 const optTreeDetail = document.getElementById("opt-tree-detail") as HTMLSelectElement | null;
 const optFpsCap = document.getElementById("opt-fps-cap") as HTMLSelectElement | null;
 let optionsOpen = false;
-// Pestanyes del modal d'opcions (General, Gràfics). La triada es manté entre obertures.
+/** Fotograma congelat sota el modal: sense `preserveDrawingBuffer` el llenç es buida si no es torna a pintar. */
+let optionsFreeze: HTMLCanvasElement | null = null;
+let optionsFrozen = false;
+
+function showOptionsFreeze(): void {
+  const src = renderer.domElement;
+  if (!optionsFreeze) {
+    optionsFreeze = document.createElement("canvas");
+    optionsFreeze.style.position = "fixed";
+    optionsFreeze.style.zIndex = "1";
+    optionsFreeze.style.pointerEvents = "none";
+    document.body.appendChild(optionsFreeze);
+  }
+  const rect = src.getBoundingClientRect();
+  optionsFreeze.width = src.width;
+  optionsFreeze.height = src.height;
+  optionsFreeze.style.left = `${rect.left}px`;
+  optionsFreeze.style.top = `${rect.top}px`;
+  optionsFreeze.style.width = `${rect.width}px`;
+  optionsFreeze.style.height = `${rect.height}px`;
+  optionsFreeze.getContext("2d")!.drawImage(src, 0, 0);
+  optionsFreeze.hidden = false;
+}
+
+function hideOptionsFreeze(): void {
+  optionsFrozen = false;
+  if (optionsFreeze) {
+    optionsFreeze.hidden = true;
+  }
+}
+// Pestanyes del modal d'opcions (General, HUD, Gràfics, Controls). La triada es manté entre obertures.
 const optionTabs = Array.from(optionsModal?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
 
 function selectOptionsTab(tab: HTMLButtonElement, focus = false): void {
@@ -5665,13 +5774,16 @@ function loop(now: number): void {
   const dt = Math.min(0.05, frameMs / 1000);
   last = now;
   renderer.info.reset();
-  // Amb el mapa gran obert el joc està en pausa i tapat: no cal dibuixar res al darrere.
-  // Amb les opcions obertes està en pausa però es veu al fons.
-  engineAudio.setPaused(bigMapOpen || optionsOpen);
-  if (!bigMapOpen) {
-    if (!optionsOpen) {
-      update(dt);
-    }
+  // Amb el mapa gran o les opcions obertes el joc està en pausa i no es torna a dibuixar.
+  // Les opcions es veuen al damunt: el primer fotograma es copia, perquè si no el llenç es buida.
+  const viewPaused = bigMapOpen || optionsOpen;
+  engineAudio.setPaused(viewPaused);
+  if (optionsOpen && !optionsFrozen) {
+    presentFrame(now);
+    showOptionsFreeze();
+    optionsFrozen = true;
+  } else if (!viewPaused) {
+    update(dt);
     cullByDistance(now);
     updateVegetationFade(now);
     waterTime.value = now / 1000;
@@ -5688,15 +5800,7 @@ function loop(now: number): void {
     });
     // Un núvol davant del sol atenua la llum directa (i suavitza les ombres).
     sun.intensity = SUN_INTENSITY * (1 - 0.4 * sky.cloudOverSun);
-    hideHouseUniform.value = insideHouseId;
-    renderer.render(scene, camera);
-    if (settings.motionBlur) {
-      motionBlur.render(renderer, camera, state.speed);
-    }
-    // El minimapa i el mapa gran ensenyen la casa sencera.
-    hideHouseUniform.value = 0;
-    sky.renderFlare(renderer);
-    renderMinimap(now);
+    presentFrame(now);
     updateHudCoords();
     if (splitView) {
       streetViewPane.update(now, kart.position.x, kart.position.z, geographicHeadingDeg());
@@ -5704,9 +5808,25 @@ function loop(now: number): void {
     if (devMode && devHoverHouseId) {
       positionDevHouseTooltip();
     }
+    updatePerf(frameMs);
   }
-  updatePerf(frameMs);
+  if (!optionsOpen && optionsFrozen) {
+    hideOptionsFreeze();
+  }
   requestAnimationFrame(loop);
+}
+
+/** Escena, borrós, flare i minimapa. No avança la simulació. */
+function presentFrame(now: number): void {
+  hideHouseUniform.value = insideHouseId;
+  renderer.render(scene, camera);
+  if (settings.motionBlur) {
+    motionBlur.render(renderer, camera, state.speed);
+  }
+  // El minimapa i el mapa gran ensenyen la casa sencera.
+  hideHouseUniform.value = 0;
+  sky.renderFlare(renderer);
+  renderMinimap(now);
 }
 
 async function boot(): Promise<void> {

@@ -70,4 +70,4 @@ python tools/mapgen/build_world.py --all
 
 ## Convenció d’escala
 
-**1 unitat Unity = 1 metre.** L’origen local del món és el centre del bbox en UTM.
+**1 unitat = 1 metre.** L’origen local del món és el centre del bbox en UTM.

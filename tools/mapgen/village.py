@@ -1837,6 +1837,68 @@ def _retract_from_road(poly: Polygon, roads) -> Polygon:
     return out
 
 
+_clip_count = 0
+
+
+def _clip_to_street(geom, clear, keep: float = 0.5):
+    """`geom` sense el tros que cau dins el corredor del carrer (`clear`). Si en queden trossos, el
+    més gran; si queda menys de `keep` de l'àrea (la casa sencera era al carrer), es deixa com era."""
+    global _clip_count
+    if geom is None or geom.is_empty or not geom.intersects(clear):
+        return geom
+    rest = geom.difference(clear)
+    pieces = [g for g in getattr(rest, "geoms", [rest]) if isinstance(g, Polygon) and g.area > 0.5]
+    if not pieces or geom.area - rest.area < 0.05:
+        return geom
+    # La vora del corredor va a trossets de 0,5 m (les mostres de l'eix): se simplifica perquè quedi
+    # en trams llargs, com una vora del Cadastre (walls.py no fa mur a les vores de menys de 2,5 m).
+    out = max(pieces, key=lambda g: g.area).simplify(0.12)
+    if out.is_empty or out.area < keep * geom.area:
+        return geom
+    if keep > 0:
+        _clip_count += 1
+    return out
+
+
+def _push_out_of_street(geom, sides):
+    """La parcel·la amb els vèrtexs que cauen dins el corredor del carrer portats a la façana nova.
+
+    `sides`: (franja, línia de façana) de cada costat i tram del carrer (`StreetLayout.clear_sides`).
+    La parcel·la és del costat de la línia més propera al seu interior. Cada vèrtex que cau dins el
+    carrer (la franja de qualsevol costat: el Cadastre de vegades passa l'eix) va al punt més proper
+    de la línia d'aquest costat, en perpendicular a l'eix. Es mantenen les vores del Cadastre (una
+    per vora): les fitxes de `walls.yaml` hi continuen trobant el mateix tram amb `near`."""
+    if geom is None or geom.is_empty:
+        return geom
+    near = [(rib, line) for rib, line in sides if rib.intersects(geom)]
+    if not near:
+        return geom
+
+    def ring(coords, inside):
+        own = min((line for _, line in near), key=lambda ln: ln.distance(inside))
+        out = []
+        for x, y in coords:
+            p = Point(x, y)
+            if any(rib.contains(p) for rib, _ in near):
+                q = own.interpolate(own.project(p))
+                x, y = q.x, q.y
+            out.append((x, y))
+        return out
+
+    polys = []
+    for poly in getattr(geom, "geoms", [geom]):
+        if not isinstance(poly, Polygon):
+            continue
+        inside = poly.representative_point()
+        moved = Polygon(ring(poly.exterior.coords, inside), [ring(r.coords, inside) for r in poly.interiors])
+        if not moved.is_valid:
+            moved = moved.buffer(0)
+        polys += [g for g in getattr(moved, "geoms", [moved]) if isinstance(g, Polygon) and g.area > 0.5]
+    if not polys:
+        return geom
+    return polys[0] if len(polys) == 1 else MultiPolygon(polys)
+
+
 def house_meshes(
     poly: Polygon, floors: int, ground, wall_color, facing_street, roads_u=None, seed: int = 0,
     taken: OpeningRegistry | None = None, spec: dict | None = None,
@@ -2313,7 +2375,7 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
     """Tàpies al llarg de les línies. Sense fitxa, cada mur té alçada, gruix i color a l'atzar,
     amb cantonades esbotzades. Amb fitxa (`specs[k]`), l'alçada, el color i el material són els
     de la foto. Torna (murs, detalls); els detalls no tenen col·lisió ni textura de totxo.
-    El material queda a `metadata['wall_mat']`: brick, stone o block."""
+    El material queda a `metadata['wall_mat']`: brick, stone, block o adobe."""
     import trimesh
     from shapely.geometry.polygon import orient
 
@@ -2475,30 +2537,42 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                 out += out_g
                 caps += caps_g
         if spec and spec.get("pillars"):
-            out_p, caps_p = _pillar_meshes(line, ground, spec["pillars"], gates, color, mat)
-            out += out_p
-            caps += caps_p
+            pls = spec["pillars"]
+            for pl in (pls if isinstance(pls, list) else [pls]):
+                out_p, caps_p = _pillar_meshes(line, ground, pl, gates, color, mat)
+                out += out_p
+                caps += caps_p
     return out, caps
 
 
 def _pillar_meshes(line, ground, pl: dict, gates: list, wall_color, mat: str) -> tuple[list, list]:
     """Pilars d'una tàpia amb fitxa: als extrems del tram (`ends`) i als costats de cada portal
     (`gates`), de `w` d'amplada i `h` d'alçada sobre el terra, amb un capitell de pedra en punta.
+    Amb `at` (punts locals, de `near` en UTM) només hi ha els pilars d'aquests punts. `material`
+    en canvia el de la tàpia i `cap: none` el deixa sense capitell (un pilar vell, de capdamunt pla).
     Torna (sòlids, detalls)."""
     import trimesh
 
     w, h = float(pl.get("w", 0.45)), float(pl.get("h", 2.0))
     color = _lin(pl.get("color", wall_color))
-    cap = _lin(pl.get("cap", (196, 190, 178)))
+    mat = str(pl.get("material", mat))
+    capped = pl.get("cap") != "none"
+    cap = _lin(pl.get("cap", (196, 190, 178))) if capped else None
     total = line.length
     at = []
     # Els blocs de les puntes s'allarguen 0,15 m (juntes): el pilar de la punta les tapa.
     lo, hi = w / 2 - 0.15, total - w / 2 + 0.15
-    if pl.get("ends", True):
-        at += [lo, hi]
-    if pl.get("gates", True):
-        for g0, g1, _, _ in gates:
-            at += [g0 - w / 2, g1 + w / 2]
+    if pl.get("at") is not None:
+        # Pilars en punts concrets: només els que cauen sobre aquest tram.
+        at += [line.project(Point(q)) for q in pl["at"] if line.distance(Point(q)) < 1.0]
+        if not at:
+            return [], []
+    else:
+        if pl.get("ends", True):
+            at += [lo, hi]
+        if pl.get("gates", True):
+            for g0, g1, _, _ in gates:
+                at += [g0 - w / 2, g1 + w / 2]
     at = sorted(min(max(s, lo), hi) for s in at)
     keep = []
     for s in at:
@@ -2517,6 +2591,8 @@ def _pillar_meshes(line, ground, pl: dict, gates: list, wall_color, mat: str) ->
         shaft = _tapia_box(a, ang, 0.0, w, gz - 0.2, gz + h, -w / 2, w / 2, color)
         shaft.metadata["wall_mat"] = mat
         solid.append(shaft)
+        if not capped:
+            continue
         details.append(_tapia_box(a, ang, -0.04, w + 0.04, gz + h, gz + h + 0.07, -w / 2 - 0.04, w / 2 + 0.04, cap))
         # Punta del capitell: piràmide de quatre cares.
         tip = trimesh.creation.cone(radius=(w + 0.08) / 2 * np.sqrt(2), height=float(pl.get("cap_h", 0.18)), sections=4)
@@ -2569,9 +2645,12 @@ def _tile_ridge(a, ang: float, u0: float, u1: float, z: float, width: float, hei
 
 def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float, gt: dict, wall_color, mat: str, spec: dict):
     """Portal d'una tàpia amb fitxa: fulles de fusta al forat, llinda i teuladí de teula.
-    Torna (sòlids, detalls). `open: true`: entrada sense porta (només el forat al mur)."""
+    Torna (sòlids, detalls). `open: true`: entrada sense porta (només el forat al mur); amb
+    `mesh`, panells de malla de simple torsió recolzats al forat (vegeu `_mesh_panels`)."""
     solid, details = [], []
     if gt.get("open"):
+        if gt.get("mesh"):
+            details += _mesh_panels(a, ang, g0, g1, gtop - float(gt.get("h", 2.1)), gt["mesh"])
         return solid, details
     z0 = gtop - float(gt.get("h", 2.1))
     leaf = _lin(gt.get("color", (150, 100, 52)))
@@ -2614,6 +2693,53 @@ def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float,
         details.append(_tile_ridge(a, ang, g0 - side - 0.15, g1 + side + 0.15, gtop + lift, thick + 2 * float(cp.get("over_m", 0.25)),
                                    float(cp.get("height_m", 0.28)), _lin(cp.get("color", (176, 110, 82)))))
     return solid, details
+
+
+def _mesh_panels(a, ang: float, g0: float, g1: float, z0: float, ms: dict) -> list:
+    """Panells de malla metàl·lica posats de qualsevol manera en una entrada sense porta: `panels`
+    panells de `h_m` d'alçada que ocupen el forat, cadascun inclinat `lean_deg` al llarg del mur
+    (alterns), un a cada banda de l'eix del mur (±8 cm, més `back_m`). Tub de marc i filferros en quadrícula. Són
+    detalls: no tenen col·lisió."""
+    import trimesh
+
+    n = int(ms.get("panels", 2))
+    h = float(ms.get("h_m", 1.7))
+    lean = np.tan(np.radians(float(ms.get("lean_deg", 14))))
+    back = float(ms.get("back_m", 0.0))
+    color = _lin(ms.get("color", (118, 118, 112)))
+    step = float(ms.get("grid_m", 0.16))
+    rot = trimesh.transformations.rotation_matrix(ang, [0, 1, 0])
+    out = []
+    span = (g1 - g0) / n
+    for k in range(n):
+        u0, u1 = g0 + span * k + 0.15, g0 + span * (k + 1) - 0.15
+        t = lean if k % 2 == 0 else -lean * 0.6
+        # Inclinació al llarg del mur: u += t·(z − z0). La base queda on toca i el capdamunt es decanta.
+        shear = np.array([[1, t, 0, -t * z0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], dtype=float)
+        d = back + (0.08 if k % 2 else -0.08)
+
+        def bar(bu0, bu1, bz0, bz1, th):
+            m = trimesh.creation.box(extents=[bu1 - bu0, bz1 - bz0, th])
+            m.apply_translation([(bu0 + bu1) / 2, (bz0 + bz1) / 2, d])
+            m.apply_transform(shear)
+            m.apply_transform(rot)
+            m.apply_translation([a[0], 0, -a[1]])
+            m.visual.vertex_colors = np.tile([*color, 255], (len(m.vertices), 1)).astype(np.uint8)
+            return m
+
+        # Marc de tub: dos muntants i dos travessers.
+        for uu in (u0, u1 - 0.035):
+            out.append(bar(uu, uu + 0.035, z0, z0 + h, 0.035))
+        for zz in (z0 + 0.05, z0 + h - 0.035):
+            out.append(bar(u0, u1, zz, zz + 0.03, 0.03))
+        # Filferros: quadrícula fina.
+        for j in range(1, int((u1 - u0) / step)):
+            uu = u0 + j * step
+            out.append(bar(uu, uu + 0.012, z0 + 0.05, z0 + h - 0.035, 0.012))
+        for j in range(1, int(h / step)):
+            zz = z0 + j * step
+            out.append(bar(u0, u1, zz, zz + 0.012, 0.012))
+    return out
 
 
 # --- Coberts que no surten al Cadastre -----------------------------------------------------
@@ -2866,8 +2992,9 @@ def concat_tagged(meshes: list):
 def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], ox: float, oy: float) -> Village:
     import trimesh
 
-    global _retract_count
+    global _retract_count, _clip_count
     _retract_count = 0
+    _clip_count = 0
     cad = Path(cfg["paths"]["cadastre_dir"])
     zone = to_local(detail_zone_utm(cfg), ox, oy)
     roads_u = unary_union(roads_local) if roads_local else Polygon()
@@ -2884,11 +3011,20 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
     parts["numberOfFloorsAboveGround"] = floors
     parts = parts[floors > 0]
     parts["building"] = parts["localId"].astype(str).str.split("_part").str[0]
-    part_polys = [g for g in parts.geometry]
-
     parcels = read_cadastre(cad, "CadastralParcel")
     parcels["geometry"] = parcels.geometry.apply(lambda g: to_local(g, ox, oy))
-    parcels = parcels[parcels.intersects(zone)]
+    parcels = parcels[parcels.intersects(zone)].copy()
+    # Corredor dels carrers amb `road_m` (sidewalks.py): on el Cadastre fa entrar les parcel·les a la
+    # calçada real i les voreres, les cases i les parcel·les (i per tant les tàpies) s'hi enretiren.
+    clear = getattr(ground, "street_clear", None)
+    if clear is not None and not clear.is_empty:
+        parts["geometry"] = parts.geometry.apply(lambda g: _clip_to_street(g, clear))
+        n_cut = sum(1 for g in parcels.geometry if g.intersects(clear) and g.intersection(clear).area > 0.05)
+        parcels["geometry"] = parcels.geometry.apply(
+            lambda g: _push_out_of_street(g, getattr(ground, "street_clear_sides", []))
+        )
+        print(f"Village: el corredor dels carrers (`road_m`) retalla {_clip_count} cases i {n_cut} parcel·les")
+    part_polys = [g for g in parts.geometry]
 
     cls = classify(ortho, zone, part_polys, roads_local)
     # Coberts nous només a prop d'edificis coneguts: lluny, la terra vermella dels camps enganya.
@@ -3166,6 +3302,7 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
     spec_brick = [m for m in spec_meshes if m.metadata.get("wall_mat") == "brick"]
     spec_stone = [m for m in spec_meshes if m.metadata.get("wall_mat") == "stone"]
     spec_block = [m for m in spec_meshes if m.metadata.get("wall_mat") == "block"]
+    spec_adobe = [m for m in spec_meshes if m.metadata.get("wall_mat") == "adobe"]
     tapias = [*tapias, *spec_brick]
 
     # Arbres de la imatge (fora d'edificis i carrers) i plantes d'hort on hi ha verd.
@@ -3203,6 +3340,9 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
         meshes.append(("building_walls_stone", concat_tagged(spec_stone)))
     if spec_block:
         meshes.append(("building_walls_block", concat_tagged(spec_block)))
+    # Tova (adob): material propi al joc (`adobe` al nom), amb el fang i les peces de sota.
+    if spec_adobe:
+        meshes.append(("building_walls_adobe", concat_tagged(spec_adobe)))
     if details:
         meshes.append(("prop_facades", concat_tagged(details)))
     if window_panes:

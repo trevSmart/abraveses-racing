@@ -30,9 +30,12 @@ git). La fitxa és a `tools/mapgen/sidewalks.yaml`.
 ## Com queda al joc
 
 - El tram modelat va del pont (E 259878) a la cruïlla amb la C. el Cristo (E 260243).
-- Entre les parcel·les del Cadastre la C. Santibáñez fa de 5 a 8 m, menys que a la realitat
-  (calçada de ~5 m més les dues voreres). On no hi cap tot, les voreres s'aprimen i la calçada es
-  queda en 4,4 m (`min_road_m`).
+- Entre les parcel·les del Cadastre la C. Santibáñez fa de 4,8 a 8 m, menys que a la realitat.
+  Fins al 2026-12-09, on no hi cabia tot, les voreres s'aprimaven i la calçada es quedava en 4,4 m
+  (`min_road_m`): amb prou feines hi passaven dos cotxes.
+- Des del 2026-12-09, la fitxa porta `road_m: 5.6`. A l'ortofoto, a E 259922 i a E 260014, hi ha ~5,5 m
+  d'asfalt entre les línies de vora i ~8–8,5 m de paret a paret. Les façanes es fan enrere fins a
+  1,5 m (E 259917), i la calçada fa de 5,7 a 6,8 m amb les voreres senceres.
 - L'eix de l'OSM no va centrat: entre E 260080 i 260120 passa a 1 m de les parcel·les del sud. La
   calçada es desplaça cap al nord i la vorera sud cobreix part de la calçada de l'OSM.
 - Les parcel·les que entren a fons a la calçada de l'OSM (el camp del sud, E 260080–260120) no

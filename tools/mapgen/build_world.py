@@ -930,7 +930,7 @@ def build_world(use_blender: bool = False) -> Path:
     roads = _road_polygons(gdf, cfg, ortho, specs)
     # Voreres dels carrers amb fitxa (sidewalks.yaml). L'asfalt que l'OSM no hi posa (la calçada
     # real és més ampla) s'afegeix a la calçada abans de fer el terreny.
-    from sidewalks import build_street_layout, sidewalk_meshes
+    from sidewalks import build_street_layout, centerline_meshes, sidewalk_meshes
 
     street = build_street_layout(cfg, gdf, roads.polys, ox, oy, roads.surfaces)
     # El ferm de la fitxa del carrer mana sobre el color de la foto (formigó clar ≠ terra).
@@ -957,6 +957,9 @@ def build_world(use_blender: bool = False) -> Path:
     # façanes s'hi queden (si no, les trauria com si fossin dins la carretera).
     ground.osm_road_polys = osm_road_polys
     ground.fill_polys = list(street.asphalt) + plaza
+    # Corredor dels carrers amb `road_m`: el poble hi retalla les cases i les parcel·les.
+    ground.street_clear = unary_union(street.clear) if street.clear else None
+    ground.street_clear_sides = list(street.clear_sides)
 
     mesh_res = int(cfg.get("terrain_mesh_resolution", cfg["terrain_resolution"]))
     # Les UV del terreny les calcula el joc (projecció planar de l'ortofoto).
@@ -985,6 +988,8 @@ def build_world(use_blender: bool = False) -> Path:
         greens.fix_normals()
         scene.add_geometry(greens, geom_name="greens")
     for name, mesh in road_parts:
+        scene.add_geometry(mesh, geom_name=name)
+    for name, mesh in centerline_meshes(street, ground):
         scene.add_geometry(mesh, geom_name=name)
     if water:
         water_surface, water_volume, water_tunnel, water_fill, water_cobbles = water.mesh(

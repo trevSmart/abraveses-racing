@@ -372,10 +372,23 @@ def resolve_wall_specs(specs: dict, parcels, roads, ox: float, oy: float) -> lis
                     half = float(spec["length_m"]) / 2
                     at = edge.project(pt)
                     edge = substring(edge, max(0.0, at - half), min(edge.length, at + half))
+                # Dos punts sobre la mateixa vora (p. ex. si el corredor del carrer n'ha escurçat una
+                # de curta per sota de 2,5 m) farien el mur dues vegades.
+                if any(edge.equals(c) for c in chosen):
+                    continue
                 chosen.append(edge)
         if spec.get("gates"):
             # Portals: el punt UTM (`near`) passa a local; tapia_meshes el projecta sobre el mur.
             spec = {**spec, "gates": [{**g, "at": (float(g["near"][0]) - ox, float(g["near"][1]) - oy)} for g in spec["gates"]]}
+        pls = spec.get("pillars")
+        if pls:
+            # Pilars en punts UTM (`near`): passen a locals, com els portals.
+            def _local_pillar(pl: dict) -> dict:
+                if not pl.get("near"):
+                    return pl
+                pts = pl["near"] if isinstance(pl["near"][0], (list, tuple)) else [pl["near"]]
+                return {**pl, "at": [(float(e) - ox, float(n) - oy) for e, n in pts]}
+            spec = {**spec, "pillars": [_local_pillar(p) for p in pls] if isinstance(pls, list) else _local_pillar(pls)}
         half = float(spec.get("thick_m", 0.28)) / 2
         for edge in _merge_straight(chosen):
             if edge.length < 0.8:

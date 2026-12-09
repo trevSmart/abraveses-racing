@@ -2,21 +2,31 @@
 # `length_m` centrat a `near`, en UTM 30N). L'alçada és la mesurada a la foto.
 # `along: street` agafa les vores d'aquella parcel·la que donen a un carrer.
 # `material`: brick (totxo) | stone (pedra) | block (bloc de formigó, sense junta de totxo) |
-# none (a la foto no hi ha mur: només treu la tàpia generada). `near` pot ser una llista de punts.
+# adobe (tova amb arrebossat de fang) | none (a la foto no hi ha mur: només treu la tàpia generada).
+# `near` pot ser una llista de punts.
 
 # Solar de 0132136: perímetre baix de tova amb albardilla de teula, al carrer (E 259930–259944).
 # Correcció de l'usuari 2026-12-08: no és un mur de pedra amb reixa.
 # Correcció de l'usuari 2026-12-09: a l'oest fa cantonada i torna en angle recte fins a la
 # cantonada de la casa granat (0132102), per la vora oest de la parcel·la (~2,6 m).
+# Correcció de l'usuari 2026-12-09: és tova, i a l'extrem est hi ha l'entrada del solar.
 "0132136-carrer":
   parcel: "0132136TM6503S"
   near: [[259936.0, 4653020.0], [259943.0, 4653020.6], [259930.0, 4653018.3]]
   height_m: 1.0
   thick_m: 0.4
-  material: block
-  color: [166, 132, 96]
-  tiles: {color: [150, 96, 76], height_m: 0.16, over_m: 0.06}
-  photo: "Street View set. 2024, panells k1thr… rumb 94 i gfmx… rumb 86: muret de tova ~1,0 m amb teula per damunt"
+  material: adobe
+  color: [208, 186, 152]
+  tiles: {color: [146, 104, 78], height_m: 0.16, over_m: 0.06}
+  # Entrada sense porta (E 259939,3–259943,0) amb dos panells de malla recolzats.
+  gates:
+    - {near: [259941.15, 4653020.38], w: 3.7, h: 2.1, open: true,
+       mesh: {panels: 2, h_m: 1.7, lean_deg: 14, color: [120, 120, 114]}}
+  # Pilar vell de tova a l'altra banda de l'entrada, amb el brancal de maó cap al forat.
+  pillars:
+    - {near: [259943.55, 4653020.63], w: 0.55, h: 1.5, color: [194, 170, 136], cap: none}
+    - {near: [259943.18, 4653020.58], w: 0.16, h: 1.5, color: [160, 105, 76], material: brick, cap: none}
+  photo: "Street View set. 2024, panells k1thr… rumb 94 i gfmx… rumb 93: muret de tova ~1,0 m arrebossat de fang, amb teula per damunt; entrada de ~3,7 m (perspectiva: la base del mur a 9,8 m i la del pilar a ~14 m) i pilar de ~1,5 m. Colors corregits amb la placa blanca (×1,24); a la realitat és un beix de terra clar (correcció de l'usuari 2026-12-09)"
 
 "0132131-carrer":
   parcel: "0132131TM6503S"
@@ -285,7 +295,9 @@
 
 "0331125-carrer":
   parcel: "0331125TM6503S"
-  near: [[260114.3, 4652995.2]]
+  # Sobre la vora de la parcel·la enretirada fins a la vorera (`road_m` de la C. Santibáñez): la vora
+  # del Cadastre (N 4652995) era dins la calçada.
+  near: [[260113.6, 4652991.1]]
   height_m: 1.1
   thick_m: 0.25
   material: block

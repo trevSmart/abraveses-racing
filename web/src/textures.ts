@@ -430,6 +430,87 @@ export function stoneDetail(): THREE.DataTexture {
   return detailWithHeight(size, normalizeDetail(v, 0.14), new Float32Array(size * size), height);
 }
 
+/** Mur de tova (adob) amb l'arrebossat de fang. R = to del fang: grumolls, porus i clots petits
+ * (el gra de la terra i la palla que s'ha podrit) i alguna brinça de palla clara; G = to de les
+ * peces de tova de sota (filades de ~40 × 12 cm amb la junta enfonsada), que el shader fa sortir
+ * on el fang ha caigut (vegeu `weather: "adobe"` a detail.ts); B = relleu del fang. ~2,4 m per
+ * repetició. */
+export function adobeDetail(): THREE.DataTexture {
+  const size = 512;
+  const lumps = fbm(size, 20, 3, 71, 0.55);
+  const broad = fbm(size, 5, 3, 72, 0.5);
+  const grain = fbm(size, 160, 1, 73);
+  const rng = mulberry32(74);
+  const tone = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  for (let i = 0; i < tone.length; i++) {
+    tone[i] = lumps[i] * 0.55 + broad[i] * 0.15 + grain[i] * 0.3;
+    height[i] = 0.55 + (lumps[i] - 0.5) * 0.7 + (grain[i] - 0.5) * 0.15;
+  }
+  // Clots: el fang ple de forats d'1 a 4 cm, més foscos al fons i amb la vora una mica aixecada.
+  const pits = 2600;
+  for (let n = 0; n < pits; n++) {
+    const cx = rng() * size;
+    const cy = rng() * size;
+    const big = rng() < 0.12;
+    const r = big ? 3 + rng() * 4.5 : 0.9 + rng() * 2.2;
+    const depth = (big ? 0.55 : 0.4) * (0.6 + rng() * 0.6);
+    const ir = Math.ceil(r * 1.4);
+    for (let dy = -ir; dy <= ir; dy++) {
+      for (let dx = -ir; dx <= ir; dx++) {
+        const d = Math.hypot(dx, dy) / r;
+        if (d > 1.4) continue;
+        const i = ((Math.floor(cy + dy) + size) % size) * size + ((Math.floor(cx + dx) + size) % size);
+        if (d <= 1) {
+          const k = 1 - d * d;
+          tone[i] -= depth * 0.22 * k;
+          height[i] -= depth * k;
+        } else {
+          height[i] += depth * 0.15 * (1.4 - d) / 0.4;
+        }
+      }
+    }
+  }
+  // Brinces de palla: traços curts i clars en qualsevol direcció.
+  for (let n = 0; n < 520; n++) {
+    let x = rng() * size;
+    let y = rng() * size;
+    const ang = rng() * Math.PI;
+    const len = 4 + rng() * 9;
+    const lift = 0.1 + rng() * 0.12;
+    for (let t = 0; t < len; t++) {
+      const i = ((Math.floor(y) + size) % size) * size + ((Math.floor(x) + size) % size);
+      tone[i] += lift;
+      height[i] += 0.08;
+      x += Math.cos(ang);
+      y += Math.sin(ang);
+    }
+  }
+  // Peces de tova: filades a trencajunt, cada peça del seu to, amb la vora gastada i arrodonida.
+  const bricks = new Float32Array(size * size);
+  const rows = 20;
+  const cols = 6;
+  const rowH = size / rows;
+  const colW = size / cols;
+  const wobble = fbm(size, 14, 3, 75);
+  for (let y = 0; y < size; y++) {
+    const r = Math.floor(y / rowH);
+    const ly = y - r * rowH;
+    const shift = (r % 2) * 0.5 * colW + (((r * 0.618034) % 1) - 0.5) * colW * 0.3;
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const sx = (x + shift + size) % size;
+      const c = Math.floor(sx / colW);
+      const lx = sx - c * colW;
+      const pieceTone = 0.42 + (((Math.sin((r * 31 + c) * 12.9898) * 43758.5453) % 1) + 1) % 1 * 0.22;
+      const edge = Math.min(ly, rowH - ly, lx, colW - lx) + (wobble[i] - 0.5) * 7;
+      const face = Math.min(1, Math.max(0, (edge - 1.2) / 2.5));
+      bricks[i] = (0.55 + 0.45 * face) * (pieceTone + (lumps[i] - 0.5) * 0.25 + (grain[i] - 0.5) * 0.15);
+    }
+  }
+  return detailWithHeight(size, normalizeDetail(tone, 0.1), normalizeDetail(bricks, 0.14), normalizeDetail(height, 0.2));
+}
+
 /** Filades i peces per repetició del totxo, també per al shader (vegeu `grid` a detail.ts). */
 export const BRICK_GRID = { cols: 9, rows: 22, jitter: 0.12 };
 /** Teules per repetició: u = al llarg del carener, v = pendent avall. */

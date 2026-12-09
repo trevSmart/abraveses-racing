@@ -30,10 +30,6 @@ La geometria dels frondosos i fruiters (`web/public/eztree/trees.json`) es gener
 (`web/scripts/gen-eztree.mjs`). Les textures del paquet no es fan servir: la dels rams de fulles es
 dibuixa al joc (`web/src/ezTrees.ts`).
 
-## Motor de joc
-
-[Unity](https://unity.com/) — consulta les condicions de llicència del teu pla Unity.
-
 ## Codi d’aquest repositori
 
 Codi del joc i scripts del pipeline: MIT (vegeu `LICENSE` si s’afegeix).

@@ -4,7 +4,7 @@ Conducció arcade pel nucli d’**Abraveses de Tera** (Micereces de Tera, Zamora
 
 **Convenció:** 1 unitat = 1 metre.
 
-## Jugar (web — recomanat)
+## Jugar
 
 ```bash
 # 1) Generar mapa (primera vegada o si canvia el bbox)
@@ -19,10 +19,6 @@ cd web && npm install && npm run dev
 S’obrirà el navegador a `http://localhost:5173`. Controls: **W/A/S/D**, **Espai**, **R**. Al mòbil surten controls tàctils a la pantalla.
 
 Guia: [docs/JOC_WEB.md](docs/JOC_WEB.md).
-
-## Unity (opcional)
-
-El directori `unity/AbravesesRacing` queda com prova antiga; el flux mantingut és el **joc web**.
 
 ## Regenerar el mapa
 
@@ -45,6 +41,5 @@ Detalls: [docs/MAP_PIPELINE.md](docs/MAP_PIPELINE.md).
 web/              Joc Three.js (Vite)
 web/public/       world.glb.gz, spawn.json (generats)
 tools/mapgen/     Pipeline OSM + DEM
-unity/            (legacy, opcional)
 docs/
 ```

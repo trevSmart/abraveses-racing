@@ -67,7 +67,7 @@
       }
       #options[hidden] { display: none; }
       #options .panel {
-        position: relative; width: min(420px, 100%); background: #1d2126; color: #f2f2f2;
+        position: relative; width: min(460px, 100%); background: #1d2126; color: #f2f2f2;
         border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 16px 50px rgba(0,0,0,.55);
         max-height: calc(100dvh - 32px); overflow-y: auto;
       }
@@ -80,8 +80,16 @@
         background: rgba(255,255,255,.06);
       }
       #options .options-tabs button {
-        flex: 1; padding: 8px 12px; border: 0; border-radius: 7px; background: transparent;
+        flex: 1; min-width: 0; padding: 8px 6px; border: 0; border-radius: 7px; background: transparent;
         color: rgba(255,255,255,.65); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      /* Quatre pestanyes: en una pantalla estreta, lletra i marge més petits perquè hi cap el text. */
+      @media (max-width: 420px) {
+        #options { padding: 12px; }
+        #options .panel { padding: 18px 14px 14px; }
+        #options .options-tabs { gap: 2px; }
+        #options .options-tabs button { font-size: 12px; padding: 7px 2px; }
       }
       #options .options-tabs button:hover { color: #f2f2f2; background: rgba(255,255,255,.06); }
       #options .options-tabs button[aria-selected="true"] { background: #f5c518; color: #1d2126; }
@@ -409,10 +417,11 @@
         <h2 id="options-title" data-i18n="opt.title">Opcions</h2>
         <div class="options-tabs" role="tablist" aria-label="Seccions de les opcions" data-i18n-aria="opt.tabs">
           <button type="button" role="tab" id="opt-tab-general" aria-controls="opt-panel-general" aria-selected="true" data-i18n="opt.tabGeneral">General</button>
+          <button type="button" role="tab" id="opt-tab-hud" aria-controls="opt-panel-hud" aria-selected="false" tabindex="-1" data-i18n="opt.tabHud">HUD</button>
           <button type="button" role="tab" id="opt-tab-graphics" aria-controls="opt-panel-graphics" aria-selected="false" tabindex="-1" data-i18n="opt.tabGraphics">Gràfics</button>
           <button type="button" role="tab" id="opt-tab-controls" aria-controls="opt-panel-controls" aria-selected="false" tabindex="-1" data-i18n="opt.tabControls">Controls</button>
         </div>
-        <!-- Les dues pestanyes ocupen la mateixa cel·la: el modal fa sempre l'alçada de la més llarga. -->
+        <!-- Les pestanyes ocupen la mateixa cel·la: el modal fa sempre l'alçada de la més llarga. -->
         <div class="options-tabpanels">
           <div class="options-tabpanel" role="tabpanel" id="opt-panel-general" aria-labelledby="opt-tab-general">
             <h3 class="options-section" data-i18n="opt.driving">Conducció</h3>
@@ -437,7 +446,8 @@
               <input type="checkbox" id="opt-hide-street-names" />
               <span data-i18n="opt.hideStreetNames">Amaga els noms dels carrers</span>
             </label>
-            <h3 class="options-section" data-i18n="opt.hud">HUD</h3>
+          </div>
+          <div class="options-tabpanel" role="tabpanel" id="opt-panel-hud" aria-labelledby="opt-tab-hud" hidden>
             <label class="option">
               <input type="checkbox" id="opt-hide-minimap" />
               <span data-i18n="opt.hideMinimap">Amaga el minimapa</span>

@@ -1,6 +1,6 @@
 # Joc web — Abraveses Racing
 
-Versió **navegador** del poble: sense Unity Hub, sense instal·lador de 17 GB.
+El joc al navegador, amb Three.js.
 
 ## Requisits
 
@@ -56,7 +56,3 @@ cd web && npm run build
 ```
 
 La carpeta `web/dist/` es pot desplegar a qualsevol hosting estàtic (Netlify, GitHub Pages, Cloudflare Pages, etc.).
-
-## Unity
-
-Si tenies el projecte Unity obert, pots ignorar-lo; el manteniment del joc és aquest flux web.
