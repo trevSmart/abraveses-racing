@@ -945,12 +945,18 @@ def build_world(use_blender: bool = False) -> Path:
     osm_road_polys = list(roads.polys)
     roads.polys += street.asphalt
     roads.surfaces += street.surfaces
+    # Places i racons sense parcel·la a tocar de la calçada: també són carrer (plazas.py).
+    from plazas import plaza_fill
+
+    plaza, plaza_surfaces = plaza_fill(cfg, ortho, roads.polys, roads.surfaces, street, ox, oy, osm_road_polys)
+    roads.polys += plaza
+    roads.surfaces += plaza_surfaces
     water, lined_ditches = _load_water(cfg, dem, ox, oy, half)
     ground = Ground(dem, ox, oy, meta["elevation_min_m"], roads.polys, cfg, water, street)
     # El poble mira la calçada de l'OSM: on l'asfalt afegit arriba a la parcel·la, les tàpies i les
     # façanes s'hi queden (si no, les trauria com si fossin dins la carretera).
     ground.osm_road_polys = osm_road_polys
-    ground.fill_polys = list(street.asphalt)
+    ground.fill_polys = list(street.asphalt) + plaza
 
     mesh_res = int(cfg.get("terrain_mesh_resolution", cfg["terrain_resolution"]))
     # Les UV del terreny les calcula el joc (projecció planar de l'ortofoto).

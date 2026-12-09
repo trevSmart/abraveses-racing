@@ -59,8 +59,16 @@
       #options .panel {
         position: relative; width: min(420px, 100%); background: #1d2126; color: #f2f2f2;
         border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 16px 50px rgba(0,0,0,.55);
+        max-height: calc(100dvh - 32px); overflow-y: auto;
       }
       #options h2 { font-size: 20px; margin-bottom: 16px; }
+      #options .options-section {
+        margin: 18px 0 8px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.65);
+      }
+      #options .option select {
+        margin-left: auto; padding: 5px 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
+        background: #2a2f36; color: #f2f2f2; font: inherit; font-size: 14px; cursor: pointer;
+      }
       #options .option {
         display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px;
         background: rgba(255,255,255,.06); cursor: pointer; font-size: 15px;
@@ -240,6 +248,14 @@
         font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none;
         z-index: 2;
       }
+      /* Enllaç al mateix panorama i rumb a Google Maps, en una pestanya nova. */
+      #sv-pane .sv-open {
+        position: absolute; top: 12px; right: 12px; z-index: 2; padding: 6px 10px;
+        color: #f3f1ea; background: rgba(20, 20, 24, .7); border-radius: 6px;
+        font: 12px/1.35 system-ui, sans-serif; text-decoration: none;
+      }
+      #sv-pane .sv-open:hover { background: rgba(20, 20, 24, .9); color: #ffd400; }
+      #sv-pane .sv-open[hidden] { display: none; }
       html.split #minimap { right: calc(50vw + 16px); }
       html.split #street-banner { left: 25%; }
       html.split #autopilot-badge { left: 25%; }
@@ -331,7 +347,7 @@
     <canvas id="speedometer" role="img" aria-label="0 km/h, D1"></canvas>
     <div id="autopilot-badge" hidden>AUTOPILOT<span class="desktop-only"> · I per sortir</span></div>
     <div id="dev-badge" hidden>DEV · Maj+D per sortir</div>
-    <div id="sv-pane" hidden><img alt=""><img alt=""><div class="sv-label">Carregant les captures de Street View…</div></div>
+    <div id="sv-pane" hidden><img alt=""><img alt=""><a class="sv-open" target="_blank" rel="noopener noreferrer" hidden>Obre a Google Maps ↗</a><div class="sv-label">Carregant les captures de Street View…</div></div>
     <div id="house-tooltip" hidden title="Clic per copiar la referència">
       <div class="photo">
         <img alt="" />
@@ -376,6 +392,27 @@
         <label class="option">
           <input type="checkbox" id="opt-engine-sound" checked />
           So del motor
+        </label>
+        <h3 class="options-section">Gràfics</h3>
+        <label class="option" title="De lluny es veu a través de les copes, amb una mica de gra">
+          <input type="checkbox" id="opt-foliage-hash" checked />
+          Fulles translúcides de lluny
+        </label>
+        <label class="option">
+          Arbres detallats
+          <select id="opt-tree-detail">
+            <option value="70">fins a 70 m</option>
+            <option value="150">fins a 150 m</option>
+            <option value="250">fins a 250 m</option>
+          </select>
+        </label>
+        <label class="option">
+          Límit de fotogrames
+          <select id="opt-fps-cap">
+            <option value="30">30 FPS</option>
+            <option value="60">60 FPS</option>
+            <option value="0">Sense límit</option>
+          </select>
         </label>
         <div class="shortcuts touch-only" aria-label="Controls tàctils">
           <h3>Controls</h3>

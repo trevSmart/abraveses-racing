@@ -5,7 +5,7 @@
 // joc, el sol que va i ve amb els núvols inclòs.
 
 import * as THREE from "three";
-import { ezLeafTexture, ezVariantIndex, ezVariants, type EzKind } from "./ezTrees";
+import { ezLeafTexture, ezVariantIndex, ezVariants, registerLeafMaterial, type EzKind } from "./ezTrees";
 
 /** Vistes al voltant de l'arbre: cada 22,5°. */
 const FRAMES = 16;
@@ -218,7 +218,7 @@ class ImpostorMaterial extends THREE.MeshStandardMaterial {
   atlas: ImpostorAtlas | null = null;
 
   constructor() {
-    super({ roughness: 0.85 });
+    super({ roughness: 0.85, alphaTest: ALPHA_CUT });
     this.onBeforeCompile = (shader) => {
       if (!this.atlas) {
         return;
@@ -228,8 +228,9 @@ class ImpostorMaterial extends THREE.MeshStandardMaterial {
         .replace(
           "#include <color_fragment>",
           /* glsl */ `
+          // L'alfa de la foto passa al material: alphaTest o alphaHash (opció Gràfics) fan el retall.
           vec4 impA = texture2D(uImpAlbedo, vImpUv);
-          if (impA.a < ${ALPHA_CUT}) discard;
+          diffuseColor.a *= impA.a;
           float impLeaf = texture2D(uImpNormal, vImpUv).a;
           #ifdef USE_COLOR
             diffuseColor.rgb *= impA.rgb * mix(vec3(1.0), vColor, step(0.5, impLeaf));
@@ -298,6 +299,7 @@ function materialsFor(kind: EzKind, atlas: ImpostorAtlas) {
   if (!m) {
     const color = new ImpostorMaterial();
     color.atlas = atlas;
+    registerLeafMaterial(color, ALPHA_CUT);
     const depth = new ImpostorDepthMaterial();
     depth.atlas = atlas;
     m = materials[kind] = { color, depth };

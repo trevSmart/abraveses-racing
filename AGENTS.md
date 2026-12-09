@@ -67,6 +67,7 @@ necessita.
 | `tools/mapgen/walls.py` | quines vores tenen tàpia segons l'ombra de l'ortofoto, i com es resolen les fitxes |
 | `tools/mapgen/sidewalks.yaml`, `sidewalks.py` | **voreres i vorals per carrer**, de Street View (vegeu «Voreres») |
 | `tools/mapgen/road_surfaces.yaml` | **ferm de cada via** (asfalt o terra) vist des de dalt, quan l'OSM s'equivoca (vegeu «Ferm de les vies») |
+| `tools/mapgen/plazas.py` | **places i racons de carrer**: l'espai sense parcel·la a tocar de la calçada passa a calçada (vegeu «Ferm de les vies») |
 | `tools/mapgen/water.yaml` | **aigua vista des de dalt**: trams de l'IGN que no es veuen i sequioles de formigó (vegeu «Aigua vista des de dalt») |
 | `tools/mapgen/street_props.yaml` | **peces de carrer**: barreres, rètols, passos de vianants i marquesines (vegeu «Peces de carrer») |
 | `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense) |
@@ -503,6 +504,11 @@ Camí de l'ermita:
 - Per trobar-ne de noves: a l'ortofoto, l'asfalt i el formigó són grisos (saturació < 0,11) i la terra
   és beix. El recorregut de 2026-12-08 és a `data/carrers/vies/ferm.md`.
 - Els carrers amb fitxa de vorera porten el ferm a `sidewalks.yaml` (`surface`).
+- **Places i racons** (`plazas.py`): dins la zona edificada, el que no és de cap parcel·la del Cadastre
+  ni calçada (una placeta a la cruïlla, un eixamplament) és carrer, i es fa calçada del ferm del carrer
+  que hi toca. Sense això, hi quedava el terreny elevat amb l'ortofoto projectada. Es deixen els buits
+  verds a l'ortofoto (marges d'herba, arbres) i es resten les cases i els coberts detectats a la foto.
+  El registre diu `Places: N buits sense parcel·la passen a calçada`.
 
 ## Aigua vista des de dalt (`water.yaml`)
 
@@ -553,7 +559,7 @@ continuen sent els models fets a mà.
 - **Rams de fulles**: cada quad de fulla d'ez-tree és un ram sencer, amb la textura de canvas de
   `ezTrees.ts` (grisa; el color el posa cada instància). Amb una fulla per quad, la copa quedava clara.
 - **On es fan servir**:
-  - mapa de vegetació (`vegetation.ts`): `frondosa`, `fruiter` i `filera`, a qualsevol distància (en
+  - mapa de vegetació (`vegetation.ts`): `frondosa`, `fruiter`, `filera` i `vega` (chopo), a qualsevol distància (en
     són poques);
   - arbres de l'ortofoto (`main.ts`): `frondos` i `fruiter`, només a menys de 150 m de la càmera (70 m
     al mòbil), en cel·les de 40 m. Més enllà, la copa de cartró; mentre la cel·la d'ez-tree hi és,
@@ -601,13 +607,20 @@ fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la res
 
 - El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
 - El rètol és un tauler blanc amb una franja vermella (el text no es modela).
+- La pintura del pas de vianants es gasta al shader (`crosswalkMaterial` de `web/src/main.ts`): sobretot
+  a les rodades de cada carril i a clapes allargades en el sentit de la marxa. On no en queda, es veu
+  l'asfalt. Per saber on cau cada punt, els vèrtexs porten l'atribut `_STREET` (posició dins el pas i
+  meitat de l'amplada), que el compressor conserva.
 
 ### Street View al costat del joc (Maj+V)
 
 **Maj+V** parteix la pantalla, amb el mode dev (Maj+D) o sense: el joc a l'esquerra i, a la dreta, la captura
 de Street View més propera al cotxe i més ben orientada cap on va (distància + 0,3 m per grau de
 diferència de rumb, fins a 35 m). L'etiqueta de sota diu la distància al panorama, el rumb, la data i
-el panoId. Quan canvia la captura, la nova entra amb un fos de 180 ms. Les captures són a `data/streetview/` (fora del git): el servidor de desenvolupament les
+el panoId. Quan canvia la captura, la nova entra amb un fos de 180 ms. A dalt a la dreta, «Obre a
+Google Maps ↗» obre aquell mateix panorama i rumb en una pestanya nova (`map_action=pano&pano=<panoId>`),
+per mirar-lo al voltant o anar endavant. Amb la pantalla partida, el minimapa, el bàner del carrer i
+els crèdits es mouen a la meitat del joc (`html.split` a `web/index.html`). Les captures són a `data/streetview/` (fora del git): el servidor de desenvolupament les
 serveix a `/__streetview/` i el build no les inclou mai.
 
 Les captures es fan amb el Chrome de l'usuari (l'extensió Claude in Chrome). Un navegador automatitzat

@@ -225,13 +225,14 @@ function buildFrondosa(): { wood: THREE.BufferGeometry; leaf: THREE.BufferGeomet
 }
 
 function buildPoplar(): { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry } {
-  const wood = merge([trunk(0.22, 7.5, 7)]);
+  // El tronc entra a la copa, i les masses se solapen: una columna seguida, no boles penjades.
+  const wood = merge([trunk(0.22, 13, 7)]);
   const leaf = merge([
-    lobe(1.15, 0, 12.5, 0, 0.7, 1.35, 0.7),
-    lobe(0.95, 0.1, 15.2, 0.05, 0.6, 1.05, 0.6),
-    lobe(0.85, -0.08, 10.2, 0, 0.62, 1.1, 0.58),
-    lobe(0.6, 0.05, 17.2, -0.04, 0.5, 0.8, 0.5),
-    lobe(0.55, -0.12, 13.4, 0.1, 0.55, 0.9, 0.5),
+    lobe(1.2, 0, 9.6, 0, 0.95, 1.6, 0.95),
+    lobe(1.25, 0.08, 11.8, 0.05, 0.95, 1.6, 0.9),
+    lobe(1.1, -0.06, 14.0, 0, 0.88, 1.55, 0.85),
+    lobe(0.9, 0.05, 16.0, -0.04, 0.78, 1.45, 0.75),
+    lobe(0.6, -0.04, 17.6, 0.06, 0.7, 1.3, 0.65),
   ]);
   return { wood, leaf };
 }
@@ -328,29 +329,56 @@ function buildIvyPanel(): THREE.BufferGeometry {
   return g;
 }
 
+/** Fulla de blat de moro: estreta, puja des de la canya, s'arqueja i la punta cau. */
+function cornLeaf(len: number, width: number): THREE.BufferGeometry {
+  const seg = 4;
+  const g = new THREE.PlaneGeometry(width, len, 1, seg);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getY(i) + len / 2) / len;
+    const side = p.getX(i) / (width / 2);
+    // Més ampla a la meitat i acabada en punta.
+    const w = (width / 2) * Math.min(1, 0.45 + t * 2.2) * (1 - t * t * 0.92);
+    p.setXYZ(i, side * w, len * (0.62 * t - 0.6 * t * t), len * 0.82 * t);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 function buildCorn(): { stalk: THREE.BufferGeometry; leaf: THREE.BufferGeometry; tassel: THREE.BufferGeometry } {
-  // Des del carrer, per damunt de la tàpia, ha de ser una massa verda, no una canya.
-  const stalk = trunk(0.03, 1.5, 5);
+  // Cada instància és una mata de tres canyes de la mateixa filera: el camp es llegeix ple sense
+  // milers d'instàncies, i les fulles estretes no fan de cartell.
+  const stalks: THREE.BufferGeometry[] = [];
   const leaves: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 6; i++) {
-    const b = blade(0.55, 1.6, 0.55);
-    b.rotateX(1.15);
-    b.rotateY((i * Math.PI) / 3);
-    b.translate(0, 0.55 + (i % 3) * 0.28, 0);
-    leaves.push(b);
-  }
-  for (let i = 0; i < 4; i++) {
-    const b = blade(1.35, 1.7, 0.08);
-    b.rotateY((i * Math.PI) / 4);
-    b.translate(0, 0.85, 0);
-    leaves.push(b);
-  }
-  const tassel = new THREE.ConeGeometry(0.12, 0.42, 5);
-  tassel.translate(0, 2.35, 0);
-  const silk = blade(0.1, 0.45, 0.2);
-  silk.rotateZ(0.4);
-  silk.translate(0.05, 2.15, 0);
-  return { stalk, leaf: merge(leaves), tassel: merge([tassel, silk]) };
+  const tassels: THREE.BufferGeometry[] = [];
+  const plants: [number, number, number][] = [
+    [-0.28, 0.04, 2.15],
+    [0.02, -0.05, 2.35],
+    [0.3, 0.03, 2.05],
+  ];
+  plants.forEach(([px, pz, h], k) => {
+    const s = trunk(0.022, h, 4);
+    s.translate(px, 0, pz);
+    stalks.push(s);
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      // Fulles alternes, més llargues a mitja canya.
+      const len = 0.55 + 0.45 * Math.sin(Math.PI * (0.2 + t * 0.75));
+      const b = cornLeaf(len, 0.085);
+      b.rotateY(i * Math.PI + (i % 2 ? 0.35 : -0.3) + k * 1.1);
+      b.translate(px, 0.35 + t * (h - 0.75), pz);
+      leaves.push(b);
+    }
+    const tassel = new THREE.ConeGeometry(0.07, 0.38, 4);
+    tassel.translate(px, h + 0.12, pz);
+    tassels.push(tassel);
+    const cob = new THREE.CylinderGeometry(0.035, 0.045, 0.2, 5);
+    cob.rotateZ(0.35);
+    cob.translate(px + 0.05, h * 0.5, pz);
+    tassels.push(cob);
+  });
+  return { stalk: merge(stalks), leaf: merge(leaves), tassel: merge(tassels) };
 }
 
 type Part = { geo: THREE.BufferGeometry; mat: THREE.Material };
@@ -404,9 +432,9 @@ const PARTS: Record<PlantKind, Part[]> = {
     },
   ],
   panis: [
-    { geo: corn.stalk, mat: flatMaterial(0xd2b56a) },
-    { geo: corn.leaf, mat: leafMaterial(0xc5d24a) },
-    { geo: corn.tassel, mat: flatMaterial(0xefe07a) },
+    { geo: corn.stalk, mat: flatMaterial(0x9aa25a) },
+    { geo: corn.leaf, mat: leafMaterial(0x7f9a42) },
+    { geo: corn.tassel, mat: flatMaterial(0xc9b47a) },
   ],
 };
 
@@ -559,6 +587,8 @@ const EZ: Partial<Record<PlantKind, { kind: EzKind; height: number; radius: numb
   frondosa: { kind: "frondos", height: 7.0, radius: 3.3 },
   fruiter: { kind: "fruiter", height: 2.9, radius: 2.1 },
   filera: { kind: "fruiter", height: 2.9, radius: 2.1 },
+  // Chopo de la vega: el d'ez-tree, de la mida dels de les plantacions (main.ts, `chopo`).
+  vega: { kind: "chopo", height: 19, radius: 2.6 },
 };
 
 /** El color de fulla del tipus, amb la mateixa variació per arbre que els models de sempre. */
