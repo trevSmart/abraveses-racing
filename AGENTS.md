@@ -380,6 +380,11 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    galvanitzats cada `post_m` (2,5 m) i malla en quadrícula de `grid_m` (0,2 m), sense col·lisió.
    Un mur que no és la vora de cap parcel·la (la vorada d'una placeta) porta `line` (punts UTM) en
    lloc de `parcel`: la cara de fora és la línia i el gruix va a l'esquerra del sentit.
+   Cada mur es resol pel seu compte, i després `join_wall_ends` (`walls.py`) en fa encaixar les
+   puntes a tot el mapa: dos murs seguits amb un graó (fitxes veïnes enretirades de la calçada
+   una distància diferent) s'uneixen, les cantonades es tanquen i la tàpia genèrica que arriba de
+   través a un mur s'hi allarga. Un forat de més de 0,6 m es considera una entrada i es deixa obert.
+   Les vores curtes (< 2,5 m) que continuen recta una façana del Cadastre s'enganxen a la vora del costat.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
    `building_walls_stone`, el bloc `building_walls_block` i la tova `building_walls_adobe`.

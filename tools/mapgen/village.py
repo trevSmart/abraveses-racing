@@ -3311,18 +3311,21 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
             if isinstance(g, LineString) and g.length > 0.8:
                 cut_specs.append((g, spec))
     if cut_specs:
-        # 3,2 m: un mur enretirat de la calçada (el camp del sud de Santibáñez, 2–3 m) ha de
-        # tapar també la tàpia generada que es queda a la vora de davant.
-        ban = unary_union([ln.buffer(3.2) for ln, _ in cut_specs])
-        kept = []
-        for ln in tapia_lines:
-            rest = ln.difference(ban)
-            kept += [g for g in getattr(rest, "geoms", [rest]) if isinstance(g, LineString) and g.length > 1.0]
+        # Un mur enretirat de la calçada (el camp del sud de Santibáñez, 2–3 m) ha de tapar també
+        # la tàpia generada que es queda a la vora de davant; la que hi arriba de través s'hi uneix.
+        from walls import cut_generic_near_specs
+
+        tapia_lines = cut_generic_near_specs(tapia_lines, [ln for ln, _ in cut_specs])
         print(f"Village: {len(cut_specs)} trams de tàpia amb fitxa ({sum(ln.length for ln, _ in cut_specs):.0f} m)")
-        tapia_lines = kept
-    tapias, tapia_caps = tapia_meshes(tapia_lines, ground)
     # `material: none`: a la foto no hi ha mur; la fitxa només treu la tàpia genèrica.
     built = [(ln, s) for ln, s in cut_specs if str(s.get("material")) != "none"]
+    # Els murs es resolen cadascun pel seu compte: les puntes s'ajusten perquè encaixin.
+    from walls import join_wall_ends
+
+    joined = join_wall_ends([*tapia_lines, *(ln for ln, _ in built)])
+    tapia_lines = joined[: len(tapia_lines)]
+    built = [(ln, s) for ln, (_, s) in zip(joined[len(tapia_lines):], built)]
+    tapias, tapia_caps = tapia_meshes(tapia_lines, ground)
     spec_lines = [ln for ln, _ in built]
     spec_meshes, spec_caps = tapia_meshes(spec_lines, ground, [s for _, s in built]) if spec_lines else ([], [])
     details += tapia_caps + spec_caps

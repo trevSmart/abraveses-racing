@@ -217,17 +217,56 @@ def load_wall_specs(path) -> dict:
         return {str(k): v for k, v in (yaml.safe_load(f) or {}).items()}
 
 
+# Vora de parcel·la mínima per fer-hi un mur, i gir per sota del qual dues vores segueixen recte.
+EDGE_MIN_M = 2.5
+EDGE_STRAIGHT_DEG = 15.0
+
+
 def _edges(geom) -> list[LineString]:
+    """Vores de la parcel·la on pot anar un mur.
+
+    Cada costat del Cadastre és una vora, però un tros curt (< EDGE_MIN_M) que continua recte
+    el costat del costat s'hi enganxa: sol ser un vèrtex de més a la mateixa façana. Si es
+    llencés, el mur hi faria un forat (0331125, a la C. Santibáñez: 2 m sense mur).
+    """
     polys = list(getattr(geom, "geoms", [geom]))
     out = []
     for poly in polys:
         if not hasattr(poly, "exterior"):
             continue
-        coords = list(poly.exterior.coords)
-        for a, b in zip(coords[:-1], coords[1:]):
-            ln = LineString([a, b])
-            if ln.length >= 2.5:
-                out.append(ln)
+        ring = np.array(poly.exterior.coords)[:-1]
+        if len(ring) < 3:
+            continue
+        d = np.roll(ring, -1, axis=0) - ring  # costat k: de ring[k] a ring[k+1]
+        ang = np.arctan2(d[:, 1], d[:, 0])
+        turn = np.abs((ang - np.roll(ang, 1) + np.pi) % (2 * np.pi) - np.pi)  # gir al vèrtex k
+        corners = np.flatnonzero(turn > np.radians(EDGE_STRAIGHT_DEG))
+        if corners.size == 0:
+            corners = np.array([0])
+        n = len(ring)
+        # Trams rectes entre cantonades, i dins de cada tram els costats llargs; els curts
+        # s'enganxen al costat llarg anterior (o al següent, si són al començament).
+        for c0, c1 in zip(corners, np.roll(corners, -1)):
+            ks = [(c0 + i) % n for i in range(((c1 - c0 - 1) % n) + 1)]
+            lens = [float(np.hypot(*d[k])) for k in ks]
+            groups: list[list[int]] = []
+            pending: list[int] = []
+            for k, ln in zip(ks, lens):
+                if ln >= EDGE_MIN_M:
+                    groups.append(pending + [k])
+                    pending = []
+                elif groups:
+                    groups[-1].append(k)
+                else:
+                    pending.append(k)
+            if pending:
+                if groups:
+                    groups[-1] += pending
+                elif sum(lens) >= EDGE_MIN_M:
+                    groups.append(pending)
+            for g in groups:
+                pts = [ring[g[0]], *(ring[(k + 1) % n] for k in g)]
+                out.append(LineString(pts))
     return out
 
 
@@ -414,7 +453,7 @@ def resolve_wall_specs(specs: dict, parcels, roads, ox: float, oy: float) -> lis
                 continue
             spec_e = spec
             if not cleared.equals(edge):
-                shift = max(Point(p).distance(Point(q)) for p, q in zip(edge.coords, cleared.coords))
+                shift = edge.distance(cleared.interpolate(0.5, normalized=True))
                 print(f"Tàpies: {key} enretirat de la calçada ({shift:.1f} m)")
                 if spec.get("gates"):
                     gates = []
@@ -434,3 +473,211 @@ def resolve_wall_specs(specs: dict, parcels, roads, ox: float, oy: float) -> lis
         if chosen:
             print(f"Tàpies: fitxa {key}, {sum(e.length for e in chosen):.0f} m")
     return jobs
+
+
+# --- Juntes entre murs -----------------------------------------------------------------------
+# Cada mur es resol pel seu compte (una fitxa per parcel·la, les tàpies de l'ortofoto per vora),
+# i a les juntes no encaixaven: dos murs seguits enretirats de la calçada una distància diferent
+# feien un graó, i la tàpia genèrica que arriba a un mur de fitxa s'hi quedava a uns metres.
+
+# Dos murs seguits (cap a cap, girs de menys de JOIN_TURN_DEG): desplaçament de costat màxim que
+# s'arregla, i forat (o solapament) que es tanca. Un forat més llarg és una entrada: s'alinea
+# però es deixa obert, fins a JOIN_OPEN_M.
+JOIN_TURN_DEG = 25.0
+JOIN_LAT_M = 1.0
+JOIN_GAP_M = 0.6
+JOIN_OPEN_M = 3.0
+# Cantonada: les dues puntes a menys d'això del punt on es tallen els murs.
+JOIN_CORNER_M = 1.0
+# Una punta que mira cap al mig d'un altre mur s'hi allarga si en queda a menys d'això.
+JOIN_TEE_M = 1.2
+# Tros del final del mur que es deforma per moure'n la punta (el mur no gira sencer).
+JOIN_TAPER_M = 3.0
+# La tàpia genèrica paral·lela a un mur de fitxa es treu fins a aquesta distància (un mur
+# enretirat de la calçada, 2–3 m, ha de tapar la de la vora de davant); la que hi arriba de
+# través només fins a SPEC_CUT_NEAR_M, i després s'hi allarga.
+SPEC_CUT_FAR_M = 3.2
+SPEC_CUT_NEAR_M = 0.6
+SPEC_CUT_PARALLEL_DEG = 30.0
+
+
+def _end_dir(coords: np.ndarray, which: int) -> np.ndarray:
+    """Direcció cap a fora de la punta `which` (0 = començament, 1 = final), mirada en ~1 m."""
+    pts = coords if which == 1 else coords[::-1]
+    p = pts[-1]
+    acc = 0.0
+    q = pts[-2]
+    for k in range(len(pts) - 2, -1, -1):
+        q = pts[k]
+        acc = float(np.hypot(*(p - q)))
+        if acc >= 1.0:
+            break
+    d = p - q
+    return d / (np.hypot(*d) + 1e-12)
+
+
+def _move_end(coords: np.ndarray, which: int, target: np.ndarray) -> np.ndarray:
+    """Mou la punta a `target`; els vèrtexs dels últims JOIN_TAPER_M s'hi acosten a poc a poc."""
+    src = coords if which == 1 else coords[::-1]
+    pts = src.copy()
+    delta = target - src[-1]
+    pts[-1] = target
+    s = 0.0
+    for k in range(len(src) - 2, 0, -1):  # el primer vèrtex (l'altra punta) no es mou mai
+        s += float(np.hypot(*(src[k + 1] - src[k])))
+        if s >= JOIN_TAPER_M:
+            break
+        pts[k] = src[k] + delta * (1.0 - s / JOIN_TAPER_M)
+    return pts if which == 1 else pts[::-1]
+
+
+def _line_hit(p: np.ndarray, d: np.ndarray, a: np.ndarray, b: np.ndarray) -> tuple[float, float] | None:
+    """Raig p + t·d contra el segment a–b: (t, u) amb u ∈ [0, 1] al segment, o None si és paral·lel."""
+    e = b - a
+    den = d[0] * e[1] - d[1] * e[0]
+    if abs(den) < 1e-9:
+        return None
+    w = a - p
+    t = (w[0] * e[1] - w[1] * e[0]) / den
+    u = (w[0] * d[1] - w[1] * d[0]) / den
+    return t, u
+
+
+def join_wall_ends(lines: list[LineString]) -> list[LineString]:
+    """Fa encaixar les puntes dels murs de tot el mapa. Torna les línies en el mateix ordre.
+
+    - Cap a cap (seguits): si el forat o el solapament és curt, les dues puntes van al punt del
+      mig; si és una entrada més llarga, només s'alineen de costat.
+    - Cantonada: les dues puntes van al punt on es tallen els murs.
+    - Una punta que queda just davant del mig d'un altre mur s'hi allarga (en T).
+    Les puntes que ja coincideixen (les vores de parcel·la seguides) no es toquen.
+    """
+    from scipy.spatial import cKDTree
+
+    coords = [np.array(ln.coords, dtype=float) for ln in lines]
+    ends = [(i, w) for i, c in enumerate(coords) if len(c) >= 2 for w in (0, 1)]
+    if len(ends) < 2:
+        return list(lines)
+    pos = np.array([coords[i][-1 if w else 0] for i, w in ends])
+    dirs = np.array([_end_dir(coords[i], w) for i, w in ends])
+    # Puntes que ja toquen una altra punta: ja estan unides.
+    tree = cKDTree(pos)
+    joined = np.zeros(len(ends), bool)
+    for a, b in tree.query_pairs(0.02):
+        if ends[a][0] != ends[b][0]:
+            joined[a] = joined[b] = True
+
+    cos_turn = np.cos(np.radians(JOIN_TURN_DEG))
+    cands = []
+    for a, b in tree.query_pairs(JOIN_LAT_M + JOIN_OPEN_M):
+        (ia, _), (ib, _) = ends[a], ends[b]
+        if ia == ib or joined[a] or joined[b]:
+            continue
+        pa, pb, da, db = pos[a], pos[b], dirs[a], dirs[b]
+        g = pb - pa
+        dist = float(np.hypot(*g))
+        if float(da @ db) < -cos_turn:
+            # Cap a cap: `lon` és el forat (negatiu, solapament) i `lat`, el graó.
+            u = (da - db) / (np.hypot(*(da - db)) + 1e-12)
+            n = np.array([-u[1], u[0]])
+            lon, lat = float(g @ u), float(g @ n)
+            if abs(lat) > JOIN_LAT_M or not (-JOIN_GAP_M <= lon <= JOIN_OPEN_M):
+                continue
+            if lon <= JOIN_GAP_M:
+                m = (pa + pb) / 2
+                cands.append((0, dist, a, b, m, m))
+            elif abs(lat) > 0.02:
+                cands.append((0, dist, a, b, pa + n * lat / 2, pb - n * lat / 2))
+        elif abs(float(da @ db)) < cos_turn and dist <= 2 * JOIN_CORNER_M:
+            hit = _line_hit(pa, da, pb, pb + db)
+            if hit is None:
+                continue
+            x = pa + da * hit[0]
+            # Les dues puntes miren cap a la cantonada (o la passen de poc) i en són a prop.
+            ok = all(float(np.hypot(*(x - p))) <= JOIN_CORNER_M and float((x - p) @ d) >= -JOIN_CORNER_M
+                     for p, d in ((pa, da), (pb, db)))
+            if ok:
+                cands.append((1, dist, a, b, x, x))
+    # Primer els murs seguits (el graó es veu més), després les cantonades; les més properes abans.
+    moved = np.zeros(len(ends), bool)
+    for _, _, a, b, ta, tb in sorted(cands, key=lambda c: c[:2]):
+        if moved[a] or moved[b]:
+            continue
+        for e, t in ((a, ta), (b, tb)):
+            i, w = ends[e]
+            coords[i] = _move_end(coords[i], w, t)
+            pos[e] = t
+            moved[e] = True
+
+    # En T: la punta lliure s'allarga fins a l'eix del mur que té al davant.
+    segs = [(i, c[k], c[k + 1]) for i, c in enumerate(coords) for k in range(len(c) - 1)]
+    seg_tree = shapely.STRtree([LineString([a, b]) for _, a, b in segs])
+    tees = 0
+    for e, (i, w) in enumerate(ends):
+        if joined[e] or moved[e]:
+            continue
+        p, d = coords[i][-1 if w else 0], dirs[e]
+        reach = LineString([p, p + d * JOIN_TEE_M])
+        best = None
+        for s in seg_tree.query(reach, predicate="intersects"):
+            j, a, b = segs[s]
+            if j == i:
+                continue
+            e_dir = (b - a) / (np.hypot(*(b - a)) + 1e-12)
+            if abs(float(e_dir @ d)) > cos_turn:  # paral·lel: és una entrada, no una T
+                continue
+            hit = _line_hit(p, d, a, b)
+            if hit and 0.02 < hit[0] <= JOIN_TEE_M and -1e-6 <= hit[1] <= 1 + 1e-6 and (best is None or hit[0] < best):
+                best = hit[0]
+        if best is not None:
+            coords[i] = _move_end(coords[i], w, p + d * best)
+            tees += 1
+    n_moved = int(moved.sum()) // 2
+    if n_moved or tees:
+        print(f"Tàpies: {n_moved} juntes encaixades i {tees} puntes allargades fins a un altre mur")
+    return [LineString(c) if len(c) >= 2 else ln for c, ln in zip(coords, lines)]
+
+
+def cut_generic_near_specs(generic: list[LineString], spec_lines: list[LineString]) -> list[LineString]:
+    """Treu la tàpia genèrica que trepitja un mur de fitxa.
+
+    La paral·lela es treu fins a SPEC_CUT_FAR_M (és la mateixa vora, i la fitxa pot anar
+    enretirada de la calçada). La que hi arriba de través es talla a SPEC_CUT_NEAR_M, perquè
+    `join_wall_ends` l'hi allargui; el tros que queda entre el mur de fitxa i la calçada es treu.
+    """
+    if not spec_lines:
+        return generic
+    far = unary_union([ln.buffer(SPEC_CUT_FAR_M) for ln in spec_lines])
+    near = unary_union([ln.buffer(SPEC_CUT_NEAR_M) for ln in spec_lines])
+    spec_tree = shapely.STRtree(spec_lines)
+    cos_par = np.cos(np.radians(SPEC_CUT_PARALLEL_DEG))
+
+    def parallel(piece: LineString) -> bool:
+        """El tros va al llarg del mur de fitxa més proper."""
+        mid = piece.interpolate(0.5, normalized=True)
+        spec = spec_lines[int(spec_tree.nearest(mid))]
+        at = spec.project(mid)
+        q0, q1 = spec.interpolate(max(0.0, at - 0.5)), spec.interpolate(min(spec.length, at + 0.5))
+        sd = np.array(q1.coords[0]) - np.array(q0.coords[0])
+        c = np.array(piece.coords)
+        pd = c[-1] - c[0]
+        return abs(float(sd @ pd)) / (np.hypot(*sd) * np.hypot(*pd) + 1e-12) > cos_par
+
+    out = []
+    for ln in generic:
+        if not ln.intersects(far):
+            out.append(ln)
+            continue
+        rest = ln.difference(near)
+        for g in getattr(rest, "geoms", [rest]):
+            if not isinstance(g, LineString) or g.length <= 1.0:
+                continue
+            outside = g.difference(far)
+            if outside.length < 0.5:
+                continue  # tot dins la franja del mur de fitxa: la vora de davant o un tros solt
+            if parallel(g):
+                pieces = [h for h in getattr(outside, "geoms", [outside]) if isinstance(h, LineString)]
+            else:
+                pieces = [g]
+            out += [h for h in pieces if h.length > 1.0]
+    return out
