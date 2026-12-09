@@ -19,6 +19,7 @@ const FRACTION_BITS = {
   _tone: 8,
   _bank: 8,
   _HOUSE: 0, // identificador enter
+  _STREET: 6, // posició dins el pas de vianants (m)
 };
 
 const GL_UBYTE = 5121;

@@ -42,7 +42,16 @@ import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
 import { StreetViewPane } from "./streetViewPane";
 import { buildSurveyVegetation, loadVegetationMap, surveyHides } from "./vegetation";
-import { buildEzTrees, hasEzTrees, loadEzTrees, type EzKind, type EzPlace } from "./ezTrees";
+import {
+  applyLeafAlpha,
+  buildEzTrees,
+  hasEzTrees,
+  LEAF_TAG,
+  loadEzTrees,
+  setLeafHash,
+  type EzKind,
+  type EzPlace,
+} from "./ezTrees";
 import { bakeImpostors, buildImpostors, impostorAtlas } from "./impostors";
 
 type SpawnData = {
@@ -119,6 +128,12 @@ type Settings = {
   airParticles: boolean;
   manualGears: boolean;
   engineSound: boolean;
+  /** Gràfics: fulles amb alfa «hash», que deixen veure a través de la copa també de lluny. */
+  foliageHash: boolean;
+  /** Gràfics: fins on els arbres són d'ez-tree en 3D (m). */
+  treeDetailM: number;
+  /** Gràfics: sostre de fotogrames per segon (0 = sense límit). */
+  fpsCap: number;
 };
 const SETTINGS_KEY = "abraveses-racing.settings";
 
@@ -129,6 +144,10 @@ function loadSettings(): Settings {
     airParticles: true,
     manualGears: false,
     engineSound: true,
+    foliageHash: true,
+    // Al mòbil, menys arbres detallats.
+    treeDetailM: window.matchMedia("(pointer: coarse)").matches ? 70 : 150,
+    fpsCap: 60,
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -1697,6 +1716,65 @@ function gradeVillageAlbedo(material: THREE.Material, sat: number, warm: [number
   material.customProgramCacheKey = () => `${previousKey}|village:${sat}:${wr},${wg},${wb}`;
 }
 
+/** Pintura dels passos de vianants, gastada. L'atribut `street` (street_props.py) dona la posició
+ * dins el pas: x a través del carrer i y al llarg (m, des del centre), i z la meitat de l'amplada.
+ * La pintura se'n va sobretot a les rodades (dos carrils, dues rodes per carril) i a clapes
+ * allargades en el sentit de la marxa; on no en queda, el fragment es descarta i es veu l'asfalt. */
+function crosswalkMaterial(): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 street;\nvarying vec3 vStreet;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStreet = street;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vStreet;
+float cwHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cwNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cwHash(i), cwHash(i + vec2(1.0, 0.0)), u.x),
+             mix(cwHash(i + vec2(0.0, 1.0)), cwHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float cwFbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int k = 0; k < 4; k++) { v += a * cwNoise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  float across = vStreet.x, along = vStreet.y, halfSpan = vStreet.z;
+  // Rodades: centre de cada carril a ±halfSpan/2, i les rodes a ±0,8 m del centre del carril.
+  float track = 0.0;
+  for (int k = 0; k < 4; k++) {
+    float lane = (k < 2 ? -0.5 : 0.5) * halfSpan;
+    float wheel = lane + (k == 0 || k == 2 ? -0.8 : 0.8);
+    float d = (across - wheel) / 0.5;
+    track = max(track, exp(-d * d));
+  }
+  // Clapes allargades en el sentit de la marxa; cada pas (amplada diferent) té les seves.
+  vec2 q = vec2(across * 2.4, along * 0.7) + halfSpan * 7.31;
+  float blot = cwFbm(q);
+  float grain = cwNoise(vec2(across, along) * 11.0 + halfSpan);
+  float wear = 0.31 + 0.45 * track + (blot - 0.5) * 1.1 + (grain - 0.5) * 0.4;
+  float paint = 1.0 - smoothstep(0.5, 0.74, wear);
+  if (paint < 0.04) discard;
+  // La pintura que queda és prima i bruta: hi transparenta l'asfalt.
+  vec3 asphalt = vec3(0.25, 0.25, 0.255);
+  vec3 dirty = diffuseColor.rgb * (0.74 + 0.12 * blot);
+  diffuseColor.rgb = mix(asphalt, dirty, paint);
+}`,
+      );
+  };
+  material.customProgramCacheKey = () => "crosswalk-wear";
+  return material;
+}
+
 const worldSunDir = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG);
 const worldMaterials = {
   building: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 }),
@@ -1705,6 +1783,7 @@ const worldMaterials = {
   // Barrots i marcs. Amb reflex (rugositat 0,6) el sol recorre la barana i es llegeix com un arc,
   // encara que cada cara tingui una sola normal.
   prop: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }),
+  crosswalk: crosswalkMaterial(),
   // Formigó llis: l'arrebossat de les cases, a 2,5 m, es veia a un pal de 30 cm.
   pole: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 }),
   window: createWindowGlassMaterial(worldSunDir),
@@ -1864,7 +1943,15 @@ function tintWorld(root: THREE.Object3D): void {
         mesh.geometry.dispose();
         mesh.geometry = flat;
       }
-      mesh.material = mesh.name.toLowerCase().includes("windows") ? worldMaterials.window : worldMaterials.prop;
+      const streetAttr = mesh.geometry.getAttribute("_street");
+      if (streetAttr) {
+        // El GLTFLoader el deixa com a `_street`; amb un nom normal per al shader.
+        mesh.geometry.setAttribute("street", streetAttr);
+        mesh.geometry.deleteAttribute("_street");
+        mesh.material = worldMaterials.crosswalk;
+      } else {
+        mesh.material = mesh.name.toLowerCase().includes("windows") ? worldMaterials.window : worldMaterials.prop;
+      }
       mesh.layers.set(DETAIL_LAYER);
       return;
     }
@@ -2496,14 +2583,14 @@ function trunkUnderHouse(x: number, z: number): boolean {
 }
 
 // --- Arbres d'ez-tree a prop (ezTrees.ts) ---
-// A menys d'EZ_NEAR_M, els frondosos i fruiters de l'ortofoto surten d'ez-tree, en cel·les de
+// A menys d'`ezNearSetting`, els frondosos i fruiters de l'ortofoto surten d'ez-tree, en cel·les de
 // EZ_CELL_M; a la zona de cartró, la instància del mateix arbre s'amaga (escala 0) mentre la cel·la
 // d'ez-tree hi és. `?eztree=off` ho treu (per comparar) i `?eztree=<metres>` canvia la distància.
 // 150 m: en un Mac, fins a 250 m encara anava a 120 FPS sense sostre (2026-12-08). Al mòbil, 70 m.
 
 const EZ_PARAM = new URLSearchParams(location.search).get("eztree");
-const EZ_DEFAULT_M = window.matchMedia("(pointer: coarse)").matches ? 70 : 150;
-const EZ_NEAR_M = EZ_PARAM === "off" ? 0 : Number(EZ_PARAM) || EZ_DEFAULT_M;
+/** Distància d'ez-tree en 3D: la de l'opció «Arbres detallats», o la de l'URL si n'hi ha. */
+let ezNearSetting = Number(EZ_PARAM) || settings.treeDetailM;
 const EZ_CELL_M = 40;
 const EZ_VILLAGE: Partial<Record<TreeSpecies, EzKind>> = { frondos: "frondos", fruiter: "fruiter", chopo: "chopo" };
 /** Radi de la copa d'ez-tree respecte del de cartró: el chopo d'ez-tree és una copa oberta, més ampla. */
@@ -2523,8 +2610,33 @@ const EZ_NEAR_BY_KIND: Partial<Record<TreeSpecies, number>> = { chopo: 45 };
 /** Mida de cada vista de l'atles d'impostors: la proporció del chopo al joc (~6 m d'ample per ~22 d'alt). */
 const IMPOSTOR_FRAME: Partial<Record<EzKind, [number, number]>> = { chopo: [64, 256] };
 
+/** Mode d'alfa de les fulles (opció «Fulles translúcides de lluny»): materials de base i còpies del fos. */
+function applyFoliageAlpha(): void {
+  setLeafHash(settings.foliageHash);
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) {
+      return;
+    }
+    for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      const cut = mat.userData[LEAF_TAG] as number | undefined;
+      if (cut !== undefined) {
+        applyLeafAlpha(mat, settings.foliageHash, cut);
+      }
+    }
+  });
+}
+
+/** Opció «Arbres detallats»: el radi de cada cel·la d'ez-tree; cullByDistance fa la resta. */
+function applyTreeDetail(): void {
+  for (const [key, chunk] of ezCells) {
+    const kind = key.slice(0, key.indexOf("|")) as TreeSpecies;
+    chunk.reach = ezNearM(kind) + EZ_CELL_M * 0.5;
+  }
+}
+
 function ezNearM(kind: TreeSpecies): number {
-  return Math.min(EZ_NEAR_M, EZ_NEAR_BY_KIND[kind] ?? Infinity);
+  return Math.min(ezNearSetting, EZ_NEAR_BY_KIND[kind] ?? Infinity);
 }
 
 /** Posició, mida i tint de cada arbre, iguals per al 3D d'ez-tree i per a l'impostor. */
@@ -2733,7 +2845,7 @@ function registerHortPlants(plants: PlantRow[]): void {
 async function loadVillage(): Promise<void> {
   const [{ ok, buffer }] = await Promise.all([
     fetchAsset(`/village.json?${assetCacheKey}`, "village"),
-    EZ_NEAR_M > 0 ? loadEzTrees(assetCacheKey) : Promise.resolve(),
+    EZ_PARAM !== "off" ? loadEzTrees(assetCacheKey) : Promise.resolve(),
   ]);
   if (!ok) {
     return;
@@ -2741,6 +2853,8 @@ async function loadVillage(): Promise<void> {
   const data = decodeJson<VillageFile>(buffer);
   houseRefs = data.houses ?? {};
   applyHouseWear();
+  // Abans de fer cap material de fulla: tots neixen amb el mode d'alfa de l'opció.
+  setLeafHash(settings.foliageHash);
   bakeVillageImpostors();
   if (data.trees?.length) {
     registerVillageTrees(data.trees);
@@ -4977,6 +5091,9 @@ const optMotionBlur = document.getElementById("opt-motion-blur") as HTMLInputEle
 const optAirParticles = document.getElementById("opt-air-particles") as HTMLInputElement | null;
 const optManualGears = document.getElementById("opt-manual-gears") as HTMLInputElement | null;
 const optEngineSound = document.getElementById("opt-engine-sound") as HTMLInputElement | null;
+const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputElement | null;
+const optTreeDetail = document.getElementById("opt-tree-detail") as HTMLSelectElement | null;
+const optFpsCap = document.getElementById("opt-fps-cap") as HTMLSelectElement | null;
 let optionsOpen = false;
 
 function toggleOptions(open: boolean): void {
@@ -5002,6 +5119,15 @@ function toggleOptions(open: boolean): void {
     }
     if (optEngineSound) {
       optEngineSound.checked = settings.engineSound;
+    }
+    if (optFoliageHash) {
+      optFoliageHash.checked = settings.foliageHash;
+    }
+    if (optTreeDetail) {
+      optTreeDetail.value = String(settings.treeDetailM);
+    }
+    if (optFpsCap) {
+      optFpsCap.value = String(settings.fpsCap);
     }
     optHideStreetNames?.focus();
   } else {
@@ -5039,6 +5165,26 @@ optEngineSound?.addEventListener("change", () => {
   settings.engineSound = optEngineSound.checked;
   saveSettings();
   engineAudio.setEnabled(settings.engineSound);
+});
+// --- Gràfics: s'apliquen en calent, sense recarregar ---
+optFoliageHash?.addEventListener("change", () => {
+  settings.foliageHash = optFoliageHash.checked;
+  saveSettings();
+  applyFoliageAlpha();
+});
+optTreeDetail?.addEventListener("change", () => {
+  settings.treeDetailM = Number(optTreeDetail.value);
+  saveSettings();
+  ezNearSetting = settings.treeDetailM;
+  applyTreeDetail();
+});
+optFpsCap?.addEventListener("change", () => {
+  settings.fpsCap = Number(optFpsCap.value);
+  saveSettings();
+  frameCapMs = capMs(settings.fpsCap);
+  refreshMs = frameCapMs || 1000 / 120;
+  // El ritme nou fa unes mostres estranyes: la resolució no s'adapta fins que s'assenta.
+  adaptWarmupUntil = performance.now() + ADAPT_WARMUP_MS;
 });
 optionsModal?.addEventListener("click", (e) => {
   if (e.target === optionsModal) {
@@ -5160,11 +5306,12 @@ const perfTimes: number[] = [];
 /** Sostre de fotogrames: 60 FPS. Amb una pantalla de 120 Hz es dibuixa un refresc de cada dos, i el
  *  marge que queda és per a la vegetació. `?fps=0` el treu (per mesurar), `?fps=<n>` el canvia. */
 const FPS_PARAM = new URLSearchParams(location.search).get("fps");
-const FRAME_CAP_FPS = FPS_PARAM === null ? 60 : Number(FPS_PARAM) || 0;
-const FRAME_CAP_MS = FRAME_CAP_FPS > 0 ? 1000 / FRAME_CAP_FPS : 0;
+const capMs = (fps: number) => (fps > 0 ? 1000 / fps : 0);
+/** El de l'opció «Límit de fotogrames», o el de l'URL si n'hi ha. */
+let frameCapMs = capMs(FPS_PARAM === null ? settings.fpsCap : Number(FPS_PARAM) || 0);
 /** Període del refresc (ms): el del sostre, o 120 Hz sense sostre; si els fotogrames cauen al ritme
  *  de 60 Hz, es corregeix (vegeu updatePerf). */
-let refreshMs = FRAME_CAP_MS || 1000 / 120;
+let refreshMs = frameCapMs || 1000 / 120;
 /** La compilació de shaders i la vegetació inicial fan fotogrames lents que no representen el joc. */
 const ADAPT_WARMUP_MS = 5000;
 let adaptWarmupUntil = 0;
@@ -5260,7 +5407,7 @@ function updatePerf(frameMs: number): void {
   const sampleCap = Math.max(40, refreshMs * 3);
   if (frameMs < sampleCap) {
     perfTimes.push(frameMs);
-    if (frameMs > 7.2 && frameMs < 9.4 && !FRAME_CAP_MS) {
+    if (frameMs > 7.2 && frameMs < 9.4 && !frameCapMs) {
       refreshMs = 1000 / 120;
     } else if (frameMs > 15.2 && frameMs < 18.2 && refreshMs > 12) {
       refreshMs = 1000 / 60;
@@ -5292,19 +5439,19 @@ function updatePerf(frameMs: number): void {
 }
 
 let last = performance.now();
-/** Rellotge del sostre: avança de FRAME_CAP_MS en FRAME_CAP_MS, perquè amb 144 Hz la mitjana també
+/** Rellotge del sostre: avança de `frameCapMs` en `frameCapMs`, perquè amb 144 Hz la mitjana també
  *  quedi a ~60 i no salti a 48 (un de cada tres refrescos). */
 let capClock = last;
 function loop(now: number): void {
-  if (FRAME_CAP_MS) {
+  if (frameCapMs) {
     const sinceCap = now - capClock;
     // 1 ms de marge: el refresc de 120 Hz no arriba mai exactament a 16,67 ms.
-    if (sinceCap < FRAME_CAP_MS - 1) {
+    if (sinceCap < frameCapMs - 1) {
       requestAnimationFrame(loop);
       return;
     }
     // El que ha fet tard es recupera al fotograma següent, però mai més de mig període.
-    capClock = now - THREE.MathUtils.clamp(sinceCap - FRAME_CAP_MS, 0, FRAME_CAP_MS / 2);
+    capClock = now - THREE.MathUtils.clamp(sinceCap - frameCapMs, 0, frameCapMs / 2);
   }
   const frameMs = now - last;
   const dt = Math.min(0.05, frameMs / 1000);

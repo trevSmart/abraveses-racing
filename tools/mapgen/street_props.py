@@ -21,6 +21,10 @@ SIGN_BOARD = (244, 244, 240)
 SIGN_BAND = (186, 36, 32)
 SIGN_POST = (150, 150, 146)
 ZEBRA = (236, 236, 232)
+# Atribut de vèrtex dels passos de vianants (glTF `_STREET`, al joc `_street`): posició dins el pas
+# (m a través del carrer i al llarg, des del centre) i la meitat de l'amplada. Amb això, el joc gasta
+# la pintura on trepitgen les rodes de cada carril (vegeu `crosswalkMaterial` a main.ts).
+STREET_ATTR = "_STREET"
 SHELTER_ROOF = (176, 180, 176)
 SHELTER_POST = (150, 148, 142)
 SHELTER_BACK = (214, 210, 200)
@@ -131,7 +135,12 @@ def _crosswalk(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh
         c = np.array([e, n]) + across * (origin + k * step)
         # La calçada és el terreny sense l'elevació de fora de camí, més 3 cm. Les franges van a sobre.
         z0 = _z(ground, c[0], c[1], ox, oy, raised=False)
-        meshes.append(_box(c[0], c[1], _yaw_of(along), depth, bar_w, 0.03, z0 + 0.06, ZEBRA, ox, oy))
+        bar = _box(c[0], c[1], _yaw_of(along), depth, bar_w, 0.03, z0 + 0.06, ZEBRA, ox, oy)
+        rel = np.column_stack([bar.vertices[:, 0] + ox - e, -bar.vertices[:, 2] + oy - n])
+        bar.vertex_attributes[STREET_ATTR] = np.column_stack(
+            [rel @ across, rel @ along, np.full(len(rel), span / 2)]
+        ).astype(np.float32)
+        meshes.append(bar)
     return meshes
 
 
@@ -196,6 +205,9 @@ def build_street_props(ground, ox: float, oy: float, path: Path | None = None) -
     out = []
     for name, meshes in groups.items():
         mesh = trimesh.util.concatenate(meshes)
+        # `concatenate` no sempre conserva els atributs propis: es tornen a posar en el mateix ordre.
+        if all(STREET_ATTR in m.vertex_attributes for m in meshes):
+            mesh.vertex_attributes[STREET_ATTR] = np.concatenate([m.vertex_attributes[STREET_ATTR] for m in meshes])
         mesh.fix_normals()
         out.append((name, mesh))
     if counts:

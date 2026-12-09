@@ -24,6 +24,18 @@ const HEADING_WEIGHT = 0.3;
 /** Interval mínim entre dues cerques. */
 const UPDATE_MS = 150;
 
+/** URL de Google Maps que obre el panorama de la captura amb el mateix rumb. */
+function mapsUrl(c: Capture): string {
+  const q = new URLSearchParams({
+    api: "1",
+    map_action: "pano",
+    pano: c.panoId,
+    heading: c.heading.toFixed(1),
+    pitch: "0",
+  });
+  return `https://www.google.com/maps/@?${q.toString()}`;
+}
+
 function angleDiff(a: number, b: number): number {
   const d = Math.abs((((a - b) % 360) + 360) % 360);
   return d > 180 ? 360 - d : d;
@@ -35,6 +47,8 @@ export class StreetViewPane {
   private front: HTMLImageElement | null;
   private back: HTMLImageElement | null;
   private readonly label: HTMLElement | null;
+  /** Enllaç a la captura visible a Google Maps (pestanya nova). */
+  private readonly link: HTMLAnchorElement | null;
   private captures: Capture[] | null = null;
   private loading: Promise<void> | null = null;
   private current: Capture | null = null;
@@ -48,6 +62,9 @@ export class StreetViewPane {
     this.front = imgs?.[0] ?? null;
     this.back = imgs?.[1] ?? null;
     this.label = this.root?.querySelector<HTMLElement>(".sv-label") ?? null;
+    this.link = this.root?.querySelector<HTMLAnchorElement>(".sv-open") ?? null;
+    // Sense el focus, l'espai o l'Enter del joc no tornen a obrir l'enllaç.
+    this.link?.addEventListener("click", () => this.link?.blur());
   }
 
   setVisible(on: boolean): void {
@@ -88,6 +105,18 @@ export class StreetViewPane {
     }
   }
 
+  private setLink(c: Capture | null): void {
+    if (!this.link) {
+      return;
+    }
+    this.link.toggleAttribute("hidden", !c);
+    if (c) {
+      this.link.href = mapsUrl(c);
+    } else {
+      this.link.removeAttribute("href");
+    }
+  }
+
   /** Tria la captura per a la posició local (x, z) del cotxe i el seu rumb geogràfic. */
   update(now: number, x: number, z: number, headingDeg: number): void {
     if (!this.captures || now - this.lastUpdate < UPDATE_MS) {
@@ -119,6 +148,7 @@ export class StreetViewPane {
       this.current = null;
       this.pending = null;
       this.front?.classList.remove("on");
+      this.setLink(null);
       this.setLabel(`Cap captura a menys de ${MAX_DIST_M} m · cotxe ${headingDeg.toFixed(0)}°`);
       return;
     }
@@ -149,6 +179,7 @@ export class StreetViewPane {
       this.current = next;
       this.pending = null;
       this.setLabel(info);
+      this.setLink(next);
     };
     pre.onerror = () => {
       if (this.pending === next) {

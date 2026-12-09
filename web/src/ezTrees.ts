@@ -65,14 +65,55 @@ function clusterTexture(): THREE.CanvasTexture {
 
 let leafMat: THREE.MeshStandardMaterial | null = null;
 
+/** Marca dels materials de fulla (també de les còpies del fos de cada zona): `setLeafHash` les troba. */
+export const LEAF_TAG = "ezLeaf";
+const LEAF_ALPHA_TEST = 0.45;
+let leafHash = false;
+
+/**
+ * Fulles amb alfa «hash» (opció Gràfics): cada píxel es pinta amb la probabilitat de la seva alfa.
+ * De lluny, els mipmaps fan la mitjana de fulles i forats, i amb un llindar fix la copa es tornava
+ * opaca; amb el hash hi passa tanta llum com forats té. Fa una mica de gra. L'`alphaTest` mínim que
+ * queda fa que l'ombra continuï retallant els rams (el mapa d'ombres només retalla amb alphaTest > 0).
+ */
+export function applyLeafAlpha(mat: THREE.Material, hashed: boolean, cut = LEAF_ALPHA_TEST): void {
+  if (mat.alphaHash === hashed) {
+    return;
+  }
+  mat.alphaHash = hashed;
+  mat.alphaTest = hashed ? 0.02 : cut;
+  mat.needsUpdate = true;
+}
+
+/** Materials de fulla de base (el d'ez-tree i el dels impostors): els que es clonen per a cada zona. */
+const leafMaterials = new Set<THREE.Material>();
+
+/** Apunta un material de fulla de base i li posa el mode d'alfa actual. `userData[LEAF_TAG]` = llindar. */
+export function registerLeafMaterial(mat: THREE.Material, cut: number): void {
+  mat.userData[LEAF_TAG] = cut;
+  leafMaterials.add(mat);
+  applyLeafAlpha(mat, leafHash, cut);
+}
+
+/** Canvia el mode dels materials de base; les còpies que ja són a l'escena les canvia main.ts. */
+export function setLeafHash(hashed: boolean): void {
+  leafHash = hashed;
+  for (const mat of leafMaterials) {
+    applyLeafAlpha(mat, hashed, mat.userData[LEAF_TAG] as number);
+  }
+}
+
 function leafMaterial(): THREE.MeshStandardMaterial {
-  leafMat ??= new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: clusterTexture(),
-    alphaTest: 0.45,
-    side: THREE.DoubleSide,
-    roughness: 0.85,
-  });
+  if (!leafMat) {
+    leafMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: clusterTexture(),
+      alphaTest: LEAF_ALPHA_TEST,
+      side: THREE.DoubleSide,
+      roughness: 0.85,
+    });
+    registerLeafMaterial(leafMat, LEAF_ALPHA_TEST);
+  }
   return leafMat;
 }
 

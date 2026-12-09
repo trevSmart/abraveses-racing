@@ -6,9 +6,11 @@
 
 # Solar de 0132136: perímetre baix de tova amb albardilla de teula, al carrer (E 259930–259944).
 # Correcció de l'usuari 2026-12-08: no és un mur de pedra amb reixa.
+# Correcció de l'usuari 2026-12-09: a l'oest fa cantonada i torna en angle recte fins a la
+# cantonada de la casa granat (0132102), per la vora oest de la parcel·la (~2,6 m).
 "0132136-carrer":
   parcel: "0132136TM6503S"
-  near: [[259936.0, 4653020.0], [259943.0, 4653020.6]]
+  near: [[259936.0, 4653020.0], [259943.0, 4653020.6], [259930.0, 4653018.3]]
   height_m: 1.0
   thick_m: 0.4
   material: block
