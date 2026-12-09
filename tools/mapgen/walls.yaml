@@ -845,7 +845,7 @@
 
 # Solar tancat de 0332701 + 0332702 (sense edificis), al carreró de la C. de la Iglesia: no hi ha
 # Street View. Ho descriu l'usuari (2026-12-09): perímetre rectangular de maó de ciment (gris) d'1,5 m i, per
-# damunt, malla metàl·lica aguantada per pals verticals fins a ~2,9 m. A dins, matolls i herbassar
+# damunt, malla metàl·lica aguantada per pals verticals fins a ~3,7 m. A dins, matolls i herbassar
 # (vegetation_map.json). Traçat pel contorn de les dues parcel·les (sentit antihorari: el gruix
 # queda a dins).
 "0332701-solar":
@@ -860,7 +860,7 @@
   thick_m: 0.2
   material: brick
   color: [172, 168, 160]
-  rail_m: 1.4
+  rail_m: 2.2
   rail_style: mesh
   rail: [168, 172, 172]
   post_m: 2.5

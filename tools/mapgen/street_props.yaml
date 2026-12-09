@@ -55,3 +55,22 @@
 - kind: picnic
   at: [260010.5, 4653076.2]
   heading: 80
+
+# Passeig de llamborda vermella de la C. el Cristo (entrada des de Micereces): un banc de fusta cada
+# ~31 m a la franja de formigó del darrere, mirant la carretera. Situats triangulant les captures de
+# Street View del passeig (set. 2024, panos 4Jew…–RMzo…, rumb 117–119).
+- kind: bench
+  at: [260431.2, 4652774.4]
+  facing: 28
+- kind: bench
+  at: [260457.7, 4652760.4]
+  facing: 28
+- kind: bench
+  at: [260483.4, 4652746.9]
+  facing: 28
+- kind: bench
+  at: [260510.8, 4652732.4]
+  facing: 28
+- kind: bench
+  at: [260541.8, 4652716.1]
+  facing: 28

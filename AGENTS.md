@@ -510,9 +510,9 @@ Calle Santibáñez:
   l'OSM, sobre l'eix, fora d'aquest tram (la carretera fora del poble). `ref` la limita a les
   peces d'aquesta referència (el tram de la ZA-P-2547 dins la C. el Cristo, sense els ramals).
   `place: axis` la posa sempre sobre l'eix. S'interromp a les cruïlles amb altres carrers i als
-  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta al shader
-  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera, amb
-  vores mossegades i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
+  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta poc al shader
+  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera i
+  clara, amb la vora una mica tova i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
 - El poble (`village.py`) només veu la calçada de l'OSM, no l'afegida: si no, trauria les tàpies que
   hi toquen com si fossin dins la carretera.
 - Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres
@@ -576,7 +576,7 @@ Sèquia del camí de l'ermita:
 
 ## Arbres d'ez-tree
 
-Els frondosos, els fruiters i els chopos (pollancres) es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
+Els frondosos, els fruiters, els chopos (pollancres), els arbustos dels solars i l'herbassar es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
 (MIT): tronc i branques de debò, i fulles en rams. La resta d'arbres (encines, palmeres, xiprers)
 continuen sent els models fets a mà.
 
@@ -597,6 +597,19 @@ continuen sent els models fets a mà.
   - arbres de l'ortofoto (`main.ts`): `frondos` i `fruiter`, només a menys de 150 m de la càmera (70 m
     al mòbil), en cel·les de 40 m. Més enllà, la copa de cartró; mentre la cel·la d'ez-tree hi és,
     la instància de cartró del mateix arbre s'amaga (escala 0);
+  - `arbust` (Bush 1 i Bush 2, mata d'~1,3 m): tipus propi del mapa de vegetació, per als solars i
+    horts tancats (el `matoll` de sempre es queda als altres llocs). `node scripts/gen-eztree.mjs arbust`
+    regenera només aquesta espècie i deixa les altres com són a `trees.json`;
+  - `herba` (preset propi `eztree-presets/herba.json`, de Bush 2): mates de tiges seques que s'obren en
+    ventall, sense fulles (els rams d'el·lipses hi semblaven fulles seques). És l'`herbassar` del mapa de
+    vegetació, a tot arreu. Com els arbres de l'ortofoto, només en 3D a prop: cel·les de 40 m fins a 60 m
+    de la càmera (`EZ_NEAR_HERBASSAR_M`, o menys si l'opció «Arbres detallats» és més curta), i més
+    enllà els brins plans de sempre, amagats planta a planta on la cel·la d'ez-tree hi és
+    (`NEAR_ONLY` de `vegetation.ts`, `registerNearVegetation` de `main.ts`);
+  - un tram del mapa de vegetació pot portar `vary` (0–1: clapes de ~3,5 m més altes i més baixes, i
+    alçades diferents per planta), `scatter` (desplaçament de cada planta, en fraccions de l'espaiat;
+    0,35 per defecte), `gaps` (fracció de plantes que no es planten) i `height` (alçada sense
+    eixamplar-les): així no surt en fileres;
   - `chopo`: en 3D només a menys de 45 m (`EZ_NEAR_BY_KIND`), i fins a 450 m, **impostors**
     (`impostors.ts`). La copa és un 35% més ampla que la de cartró (`EZ_WIDEN`).
 - **Impostors**: en carregar, `bakeImpostors` fa la «foto» de cada variant des de 16 bandes (color sense
@@ -613,10 +626,10 @@ continuen sent els models fets a mà.
 
 ## Peces de carrer (`street_props.yaml`)
 
-Barreres, rètols, passos de vianants, marquesines i taules de pícnic, en un sol fitxer. `village.py` el llegeix i
+Barreres, rètols, passos de vianants, marquesines, taules de pícnic i bancs, en un sol fitxer. `village.py` el llegeix i
 fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la resta del món:
 `building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk`,
-`prop_shelter` i `prop_picnic` no en tenen. Les coordenades són UTM (EPSG:25830).
+`prop_shelter`, `prop_picnic` i `prop_bench` no en tenen. Les coordenades són UTM (EPSG:25830).
 
 ```yaml
 - kind: guardrail          # barrera metàl·lica; pals cada ~2 m i una biga
@@ -639,6 +652,9 @@ fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la res
 - kind: picnic             # taula de fusta amb dos bancs
   at: [E, N]
   heading: 80              # rumb del llarg de la taula
+- kind: bench              # banc de fusta amb respatller i potes de ferro
+  at: [E, N]
+  facing: 28               # rumb cap on mira qui s'hi asseu
 ```
 
 - El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
