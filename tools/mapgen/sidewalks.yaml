@@ -19,6 +19,10 @@
 # la façana. Davant d'un camp s'atura a `fill_max_m` (2 m) de la calçada de l'OSM i hi segueix un
 # voral de terra de `verge_max_m` (2,5 m). Un `verge` no passa de `max_m` (4,5 m).
 #
+# `road_m`: amplada real de la calçada, de vorada a vorada. On les parcel·les del Cadastre no la deixen
+# amb les dues voreres senceres, les façanes (cases, parcel·les i tàpies) es fan enrere. Sense, la
+# vorera s'aprima i la calçada es queda en `min_road_m`.
+#
 # `surface: paved | dirt`: el ferm del carrer, que mana sobre el que la foto dona a la calçada de
 # l'OSM (el formigó clar dels carrers surt com a terra). Tots els carrers dels pobles són pavimentats.
 #
@@ -32,6 +36,15 @@ _voral: &voral {kind: verge, color: [150, 132, 108]}
 Calle Santibáñez:
   surface: paved
   osm: {ref: ZA-P-2547, highway: tertiary}
+  # Calçada real de vorada a vorada: dos carrils amb línia de vora a cada banda (ortofoto, E 259922 i
+  # E 260014: ~5,5 m d'asfalt i ~8–8,5 m de paret a paret). Les parcel·les del Cadastre hi entren
+  # (4,8–6 m entre E 259910 i 259930): les cases i les tàpies es fan enrere.
+  road_m: 5.6
+  # Línia discontínua al centre, que separa els dos sentits (Street View, set. 2024). Traç d'uns
+  # 2 m i buit d'uns 4 m, com a les vies lentes; uns 12 cm d'ample. S'interromp a les cruïlles i
+  # als passos de vianants. Al tram de voreres va entre les vorades; `extent: road` la continua
+  # per tota la ZA-P-2547 (l'entrada oest, el tram que ja és C. el Cristo i la sortida), sobre l'eix.
+  centerline: {width_m: 0.12, dash_m: 2.0, gap_m: 4.0, extent: road}
   # Del pont de l'entrada (abans, carretera sense vorera) a la cruïlla amb la C. el Cristo.
   from: [259878.0, 4653028.0]
   to: [260243.0, 4652957.0]
@@ -63,6 +76,9 @@ Calle el Cristo:
   osm: {name: Calle el Cristo}
   # La carretera continua cap a Micereces: el carrer s'acaba amb les últimes cases (E 260548).
   within: [260200, 4652680, 260548, 4653000]
+  # La ratlla de la ZA-P-2547 continua pel tram que travessa el poble (Street View, set. 2024).
+  # `ref` la deixa fora dels ramals: són carrerons sense ratlla.
+  centerline: {width_m: 0.12, dash_m: 2.0, gap_m: 4.0, ref: ZA-P-2547}
   photo: "Street View, set. 2024 (data/carrers/abraveses/voreres.md)"
   default: *vorera
   stretches:
@@ -105,6 +121,9 @@ N-525 (Sitrama):
   surface: paved
   osm: {ref: N-525}
   within: [259290, 4654600, 259870, 4654730]
+  # Ratlla discontínua al mig, a tot el tram del mapa (Street View, set. 2024, C. Bena Mombuey).
+  # Sobre l'eix: un costat és camp i no hi ha dues vorades per centrar-la.
+  centerline: {width_m: 0.12, dash_m: 2.0, gap_m: 4.0, extent: road, place: axis}
   photo: "Street View, set. 2024: carretera amb vorals de terra i dos trams de vorera (data/carrers/sitrama/voreres.md)"
   default: *voral
   stretches:
@@ -124,3 +143,11 @@ Travesía Baja: {osm: {name: Travesía Baja}, surface: paved, default: *sense_vo
 Calle Valdelatorre: {osm: {name: Calle Valdelatorre}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: pavimentat, sense vorera"}
 Calle Caño: {osm: {name: Calle Caño}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: pavimentat, sense vorera"}
 Calle Las Bodegas: {osm: {name: Calle Las Bodegas}, surface: paved, default: *sense_vorera, photo: "sense Street View; satèl·lit: pavimentat, sense vorera"}
+
+# Carretera de dos carrils a 90 km/h, el mateix tipus que la ZA-P-2547, que porta ratlla a tot el
+# recorregut (Street View, set. 2024). Sense voreres: la ratlla va sobre l'eix.
+ZA-P-2553:
+  osm: {ref: ZA-P-2553}
+  sidewalks: false
+  centerline: {width_m: 0.12, dash_m: 2.0, gap_m: 4.0, extent: road, place: axis}
+  photo: "OSM: dos carrils, asfalt, 90 km/h; la ZA-P-2547, igual, porta la ratlla (Street View)"

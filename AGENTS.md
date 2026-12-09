@@ -17,7 +17,8 @@ Zamora). El món surt de dades obertes: OpenStreetMap, MDT de l'IGN, ortofoto PN
   es passen per `_lin()` / `_srgb_to_linear()`.
 - **Materials del joc**: es trien pel nom de la malla, a `tintWorld()` de `web/src/main.ts`:
   - `building*` és sòlid i té col·lisió;
-  - si el nom conté `tapia` o `brick`, fa servir la textura de maó; si conté `stone`, la de
+  - si el nom conté `adobe`, fa servir la textura de tova (fang amb clots i palla, i les peces
+    de tova on el fang ha caigut); si conté `tapia` o `brick`, la de maó; si conté `stone`, la de
     pedra; si no, la d'arrebossat;
   - `roof*` porta el color mitjà de teula de l'ortofoto al color de vèrtex (sense projectar la
     foto, amb el contrast ampliat per `_grade_tile`) i un detall de teula alineat segons la normal
@@ -365,16 +366,20 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
 3. **L'alçada es mesura a la foto**, comparant amb una referència: una porta fa ~2,1 m i una
    planta ~2,9 m. Anota el valor i d'on surt a `notes.md` de la casa de l'expedient, i a
    `photo` de la fitxa.
-4. **Material i color de la foto.** `brick` (totxo), `stone` (pedra) o `block` (formigó, sense
-   junta de totxo), o `none` si a la foto no n'hi ha (només treu la tàpia generada). `cap` és l'albardilla; `rail_m` és una reixa per damunt del mur, sense
+4. **Material i color de la foto.** `brick` (totxo), `stone` (pedra), `block` (formigó, sense
+   junta de totxo) o `adobe` (tova amb l'arrebossat de fang: el color és el del fang), o `none` si
+   a la foto no n'hi ha (només treu la tàpia generada). `cap` és l'albardilla; `rail_m` és una reixa per damunt del mur, sense
    col·lisió. `plinth` és un sòcol (pedra) a les dues cares i `tiles`, una albardilla de teula
    àrab. Els portals van a `gates`, amb el punt UTM del centre (`near`), les fulles i un teuladí
    opcional (`canopy`); amb `solid_m`, són de reixa (planxa plena fins a `solid_m` i barrots).
-   També hi van les portes de vianants. Amb `open: true`, el portal és una entrada sense porta (només el forat). `pillars` posa pilars (amb capitell en punta) als
-   extrems de cada tram i a banda i banda de cada portal.
+   També hi van les portes de vianants. Amb `open: true`, el portal és una entrada sense porta (només el forat), i amb `mesh` hi
+   queden panells de malla recolzats, sense col·lisió. `pillars` posa pilars (amb capitell en punta) als
+   extrems de cada tram i a banda i banda de cada portal. Pot ser una llista; un pilar amb `near`
+   (punts UTM) només va en aquests punts, `material` en canvia el del mur i `cap: none` el deixa
+   sense capitell.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
-   `building_walls_stone` i el bloc `building_walls_block`.
+   `building_walls_stone`, el bloc `building_walls_block` i la tova `building_walls_adobe`.
 
 ```yaml
 <id>:
@@ -385,7 +390,7 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
   length_m: 6.0          # opcional; si no hi és, tota la vora
   height_m: 1.2
   thick_m: 0.28
-  material: block        # brick (totxo) | stone (pedra) | block (formigó, sense junta)
+  material: block        # brick (totxo) | stone (pedra) | block (formigó, sense junta) | adobe (tova)
   color: [186, 178, 166] # sRGB
   cap: [146, 124, 98]    # opcional: albardilla
   rail_m: 0.6            # opcional: reixa per damunt del mur (sense col·lisió)
@@ -397,6 +402,10 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
        canopy: {color: [r, g, b], lift_m: 0.3, side_m: 0.25, over_m: 0.25, height_m: 0.3}}
     - {near: [E, N], w: 0.9, h: 1.9, color: [r, g, b], leaves: 1, solid_m: 0.85}   # de reixa
   pillars: {w: 0.45, h: 2.0, color: [r, g, b], cap: [r, g, b]}   # opcional (ends, gates: true)
+  # o una llista, amb pilars en punts concrets:
+  # pillars: [{near: [E, N], w: 0.55, h: 1.5, color: [r, g, b], cap: none, material: brick}]
+  # entrada oberta amb panells de malla recolzats:
+  # gates: [{near: [E, N], w: 3.7, open: true, mesh: {panels: 2, h_m: 1.7, lean_deg: 14, color: [r, g, b]}}]
   photo: "d'on surt l'alçada"
 ```
 
@@ -450,6 +459,13 @@ veuen les ombres i les teulades estirades. Amb fitxa, cada costat del carrer es 
   tot, les voreres s'aprimen fins a deixar `min_road_m` de calçada. Els buits de menys de 14 m entre
   parcel·les (un portal, un camp sense parcel·la) es tracten com a façana; un buit més llarg és una
   cruïlla i la vorera s'hi acaba.
+- **Calçada real (`road_m`)**: el Cadastre sovint fa entrar les parcel·les al carrer (a la C. Santibáñez hi
+  havia trams de 4,8 m entre parcel·les, amb ~8 m de paret a paret a l'ortofoto). Amb `road_m`, la
+  calçada no s'estreny: les façanes de banda i banda es fan enrere a parts iguals fins que hi caben la
+  calçada i les dues voreres senceres. Aquest corredor (`StreetLayout.clear`) arriba a `village.py`
+  com a `ground.street_clear`, i hi retalla les `BuildingPart` i les parcel·les, i per tant les tàpies
+  generades i les de `along: street`. Mesura `road_m` entre les línies de vora de l'ortofoto. El
+  registre diu `Village: el corredor dels carrers (`road_m`) retalla N cases i M parcel·les`.
 - **Al món**: les lloses (de 2 m, cadascuna amb un to lleugerament diferent) i la vorada van a
   `road_sidewalk_*`, i el voral a `road_verge_*`. Són terra per al cotxe (hi pot pujar). El terreny
   de sota s'enfonsa, i `Ground.height` hi dona l'alçada de la vorera: cases, tàpies i pals hi
@@ -461,6 +477,7 @@ Calle Santibáñez:
   osm: {ref: ZA-P-2547, highway: tertiary}   # vies de l'eix (`name` o `ref`) i tipus (ample a l'OSM)
   from: [E, N]               # tram modelat, de punt a punt (UTM, sobre l'eix)
   to: [E, N]
+  road_m: 5.6                # opcional: calçada real, de vorada a vorada (les façanes es fan enrere)
   min_road_m: 4.4            # opcional: calçada mínima entre vorades
   default: {kind: sidewalk, width_m: 1.2, kerb_m: 0.13, color: [r, g, b], kerb_color: [r, g, b]}
   stretches:                 # trams que canvien el `default`, per costat (N, S, E, O)
@@ -480,6 +497,14 @@ Calle Santibáñez:
   (el formigó clar dels carrers de Sitrama sortia com a terra, amb l'ortofoto projectada).
 - Les claus que comencen per `_` són valors compartits (àncores YAML: `*vorera`, `*sense_vorera`,
   `*voral`).
+- `centerline` a la fitxa: línia discontínua al mig de la calçada, que separa els sentits.
+  Al tram de voreres va entre les dues vorades. Amb `extent: road` continua per tota la via de
+  l'OSM, sobre l'eix, fora d'aquest tram (la carretera fora del poble). `ref` la limita a les
+  peces d'aquesta referència (el tram de la ZA-P-2547 dins la C. el Cristo, sense els ramals).
+  `place: axis` la posa sempre sobre l'eix. S'interromp a les cruïlles amb altres carrers i als
+  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta al shader
+  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera, amb
+  vores mossegades i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
 - El poble (`village.py`) només veu la calçada de l'OSM, no l'afegida: si no, trauria les tàpies que
   hi toquen com si fossin dins la carretera.
 - Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres

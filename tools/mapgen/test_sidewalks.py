@@ -14,14 +14,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sidewalks import (  # noqa: E402
     Piece,
+    STREET_ATTR,
     StreetLayout,
     Stretch,
     street_axes,
     stretches_from_spec,
+    _centerline_runs,
+    _dash_mesh,
+    _open_point_gaps,
+    _takes_centerline,
+    road_centerlines,
     _prism,
     facade_offsets,
     fill_short_gaps,
     kerb_offsets,
+    paint_dashes,
     side_of,
     street_layout,
 )
@@ -183,6 +190,74 @@ class StreetsTest(unittest.TestCase):
         self.assertAlmostEqual(sum(p.poly.area for p in rest.pieces), 10.0)
         self.assertAlmostEqual(sum(a.area for a in rest.asphalt), 30.0 - 5.0 - 5.0)
         self.assertEqual(set(rest.surfaces), {"dirt"})
+
+
+class _FlatGround:
+    ox = 0.0
+    oy = 0.0
+
+    def height(self, xs, ys, raised=True):
+        return np.zeros(np.shape(xs))
+
+
+class CenterLineTest(unittest.TestCase):
+    def test_centre_is_midway_between_the_kerbs(self) -> None:
+        n = 81
+        pts = np.stack([np.linspace(0, 40, n), np.zeros(n)], axis=1)
+        normals = np.tile([0.0, 1.0], (n, 1))
+        runs = _centerline_runs(pts, normals, np.full(n, 2.0), np.full(n, 4.0), None, True)
+        self.assertEqual(len(runs), 1)
+        ys = [c[1] for c in runs[0].line.coords]
+        self.assertTrue(all(abs(y + 1.0) < 0.05 for y in ys))
+
+    def test_a_junction_opens_a_gap(self) -> None:
+        axis, road, parcels = _street()
+        side = LineString([(30, -20), (30, 20)])
+        lay = street_layout(axis, road, parcels, _both(), 3.0, centerline=True, junctions=side)
+        self.assertGreaterEqual(len(lay.centerlines), 2)
+        line = unary_union([c.line for c in lay.centerlines])
+        self.assertGreater(line.distance(Point(30, 0)), 3.0)
+        self.assertLess(line.distance(Point(8, 0)), 0.4)
+        self.assertLess(line.distance(Point(52, 0)), 0.4)
+
+    def test_dashes_are_short_and_separated_by_twice_the_dash(self) -> None:
+        spans = paint_dashes(LineString([(0, 0), (40, 0)]), 2.0, 4.0)
+        self.assertGreaterEqual(len(spans), 5)
+        for s0, s1 in spans:
+            self.assertAlmostEqual(s1 - s0, 2.0, delta=0.05)
+        gaps = [spans[i + 1][0] - spans[i][1] for i in range(len(spans) - 1)]
+        self.assertTrue(all(abs(g - 4.0) < 0.05 for g in gaps))
+
+    def test_a_crosswalk_splits_the_line(self) -> None:
+        line = LineString([(0, 0), (40, 0)])
+        parts = _open_point_gaps(line, 0.0, [(Point(20, 0.2), 3.0)])
+        self.assertEqual(len(parts), 2)
+        covered = unary_union([p for p, _ in parts])
+        self.assertGreater(covered.distance(Point(20, 0)), 2.0)
+
+    def test_a_side_street_that_only_touches_the_road_is_left_blank(self) -> None:
+        road = LineString([(0, 0), (100, 0)])
+        branch = LineString([(40, 0), (40, 30)])
+        self.assertTrue(_takes_centerline(road, road))
+        self.assertFalse(_takes_centerline(branch, road))
+
+    def test_the_axis_line_fills_outside_the_kerb_stretch_and_stops_at_a_junction(self) -> None:
+        road = LineString([(0, 0), (120, 0)])
+        covered = LineString([(30, 0), (80, 0)])
+        side = LineString([(10, -20), (10, 20)])
+        runs = road_centerlines(road, covered, side, {"width_m": 0.12, "dash_m": 2.0, "gap_m": 4.0})
+        line = unary_union([c.line for c in runs])
+        self.assertGreater(line.distance(Point(50, 0)), 1.0)  # el tram entre vorades no es repeteix
+        self.assertLess(line.distance(Point(100, 0)), 0.4)
+        self.assertGreater(line.distance(Point(10, 0)), 3.0)  # la cruïlla queda oberta
+
+    def test_dash_sits_above_the_road_and_points_up(self) -> None:
+        mesh = _dash_mesh(LineString([(0, 0), (10, 0)]), 1.0, 3.0, 0.12, 10.0, _FlatGround())
+        self.assertIsNotNone(mesh)
+        self.assertGreater(float(mesh.vertices[:, 1].min()), 0.03)
+        top = mesh.face_normals[:, 1] > 0.5
+        self.assertGreater(int(top.sum()), 0)
+        self.assertEqual(mesh.vertex_attributes[STREET_ATTR].shape[1], 3)
 
 
 class PrismTest(unittest.TestCase):

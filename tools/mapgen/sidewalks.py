@@ -8,12 +8,21 @@ l'eix de l'OSM i de la vora de les parcel·les del Cadastre (la façana o la tà
   La línia de vorada és la distància a la parcel·la menys l'amplada, suavitzada al llarg del
   carrer (les cases no fan graons a la vorada). Entre la vorada i la calçada de l'OSM s'hi posa
   asfalt; si la vorera hi entra, la calçada s'estreny, mai per sota de `min_road_m`.
+  Amb `road_m` (amplada real de la calçada) no s'estreny: on les parcel·les no deixen la calçada i
+  les dues voreres, les façanes es fan enrere, i el poble retalla les cases i les parcel·les amb
+  aquest corredor (`StreetLayout.clear`).
 - `asphalt`: l'asfalt arriba fins a la parcel·la; `verge_m` hi deixa una franja de terra al peu.
 - `verge`: voral pla de terra a l'alçada de la calçada, sense vorada ni foto.
 
 Els buits curts entre parcel·les (un portal, un camp sense parcel·la) s'omplen amb les vores del
 costat. Un buit llarg és una cruïlla: la vorera s'hi acaba. Tot plegat es construeix a lloses de
 `SLAB_M` al llarg de l'eix; el terreny de sota s'enfonsa i les cases, tàpies i pals hi recolzen.
+
+Amb `centerline` a la fitxa, el carrer porta la línia discontínua del mig (separa els dos sentits).
+Al tram de voreres va a mig camí de les dues vorades. Amb `extent: road` continua per tota la via
+de l'OSM, sobre l'eix, allà on no hi ha vorades (la carretera fora del poble). `ref` la limita a
+les peces d'aquesta referència, perquè un carrer amb ramals no la posi als carrerons. `place: axis`
+la deixa sempre sobre l'eix (`on` és un booleà de YAML). S'interromp a les cruïlles i als passos de vianants.
 """
 
 from __future__ import annotations
@@ -56,6 +65,24 @@ VERGE_MAX_M = 2.5
 
 DEFAULT_SIDEWALK = {"width_m": 1.2, "kerb_m": 0.13, "color": [178, 172, 160], "kerb_color": [196, 192, 182]}
 DEFAULT_VERGE_COLOR = [150, 132, 108]
+# Línia discontínua de separació de sentits, com a les vies lentes: traç curt i buit el doble.
+CENTERLINE_DEFAULT = {"width_m": 0.12, "dash_m": 2.0, "gap_m": 4.0}
+# Un altre carrer a menys d'això de l'eix és una cruïlla: la línia s'hi interromp `JUNCTION_HALF_M` a cada banda.
+JUNCTION_REACH_M = 1.6
+JUNCTION_HALF_M = 4.2
+# Carrers que tallen la línia. Una pista o un camí de camp no ho fan: la ratlla hi continua.
+JUNCTION_HIGHWAYS = {
+    "motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street",
+}
+# Atribut de vèrtex compartit amb els passos de vianants (glTF `_STREET`). Aquí: x a través de la
+# ratlla (m, des del centre), y al llarg del carrer i z la meitat de l'amplada.
+STREET_ATTR = "_STREET"
+# Blanc una mica brut. El desgast fi el posa el shader del joc, més suau que el dels passos de zebra.
+CENTERLINE_COLOR = (228, 226, 218)
+# La calçada ja va 3 cm per damunt del terreny. La pintura hi puja una mica més, perquè els triangles
+# de la calçada (arestes de fins a 10 m) no se la mengin.
+PAINT_LIFT_M = 0.04
+PAINT_THICK_M = 0.012
 COMPASS = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "O": (-1, 0), "W": (-1, 0)}
 
 
@@ -79,6 +106,18 @@ class Piece:
 
 
 @dataclass
+class CenterLine:
+    """Un tram seguit de la línia del mig, en coordenades locals. `station0` és la distància (m)
+    des del començament del carrer: el shader en fa el desgast, i no es repeteix a cada traç."""
+
+    line: LineString
+    station0: float
+    width_m: float
+    dash_m: float
+    gap_m: float
+
+
+@dataclass
 class StreetLayout:
     pieces: list[Piece] = field(default_factory=list)
     asphalt: list[Polygon] = field(default_factory=list)  # calçada que l'OSM no hi posa
@@ -86,12 +125,22 @@ class StreetLayout:
     # Calçada de l'OSM de cada carrer amb fitxa i el seu ferm (`surface`): mana sobre la classificació
     # per color de la foto, que confon el formigó clar dels carrers amb terra.
     surface_zones: list[tuple[Polygon, str]] = field(default_factory=list)
+    # Corredor del carrer (calçada real i voreres) on el Cadastre fa entrar les parcel·les: el poble hi
+    # retalla les cases i les parcel·les, i la tàpia de la vora s'hi enretira (`road_m` de la fitxa).
+    clear: list[Polygon] = field(default_factory=list)
+    # Per costat i tram seguit (sense cruïlles): la franja de l'eix a la façana i la línia de façana.
+    # Els vèrtexs de parcel·la que cauen dins el carrer van a la línia del costat de la parcel·la.
+    clear_sides: list[tuple[Polygon, LineString]] = field(default_factory=list)
+    centerlines: list[CenterLine] = field(default_factory=list)
 
     def extend(self, other: "StreetLayout") -> None:
         self.pieces += other.pieces
+        self.clear += other.clear
+        self.clear_sides += other.clear_sides
         self.asphalt += other.asphalt
         self.surfaces += other.surfaces if len(other.surfaces) == len(other.asphalt) else ["paved"] * len(other.asphalt)
         self.surface_zones += other.surface_zones
+        self.centerlines += other.centerlines
 
     def without(self, taken: "StreetLayout") -> "StreetLayout":
         """Aquesta disposició sense el que ja ocupa `taken` (voreres, vorals i calçada afegida)."""
@@ -107,7 +156,10 @@ class StreetLayout:
             left = poly.difference(unary_union([placed[i] for i in hits]))
             return [g for g in _polys(left) if g.area > 0.02]
 
-        out = StreetLayout(surface_zones=list(self.surface_zones))
+        out = StreetLayout(
+            surface_zones=list(self.surface_zones), clear=list(self.clear), clear_sides=list(self.clear_sides),
+            centerlines=list(self.centerlines),
+        )
         for p in self.pieces:
             out.pieces += [Piece(g, p.kind, p.top_m, p.color) for g in rest(p.poly)]
         surfaces = self.surfaces if len(self.surfaces) == len(self.asphalt) else ["paved"] * len(self.asphalt)
@@ -224,6 +276,31 @@ def kerb_offsets(
     return kl, kr
 
 
+def push_back(
+    d_left: np.ndarray, d_right: np.ndarray, w_left: np.ndarray, w_right: np.ndarray, road_m: float,
+    half_window: int, deep_left: np.ndarray | None = None, deep_right: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Quant s'han de fer enrere les façanes de cada costat (m) perquè entre parcel·les hi càpiguen la
+    calçada real (`road_m`) i les dues voreres senceres. 0 on falta un costat (cruïlla).
+
+    Si la parcel·la d'un sol costat ja entrava a fons a la calçada de l'OSM (`deep_*`: la vora del
+    Cadastre és falsa i l'eix hi va arran), aquell costat s'ho emporta tot; si no, a parts iguals.
+    En un tram curt agafa el màxim del voltant: la façana no fa dents de serra."""
+    both = np.isfinite(d_left) & np.isfinite(d_right)
+    need = np.maximum(road_m + w_left + w_right - np.nan_to_num(d_left) - np.nan_to_num(d_right), 0.0)
+    n = len(need)
+    dl = np.zeros(n, bool) if deep_left is None else deep_left
+    dr = np.zeros(n, bool) if deep_right is None else deep_right
+    share_left = np.where(dl & ~dr, 1.0, np.where(dr & ~dl, 0.0, 0.5))
+    k = 2 * half_window + 1
+    out = []
+    for share in (share_left, 1.0 - share_left):
+        push = np.where(both, need * share, 0.0)
+        peak = np.lib.stride_tricks.sliding_window_view(np.pad(push, half_window, mode="edge"), k).max(axis=1)
+        out.append(np.where(both, smooth(peak, half_window), 0.0))
+    return out[0], out[1]
+
+
 def _ribbon(pts: np.ndarray, normals: np.ndarray, side: int, inner: np.ndarray, outer: np.ndarray) -> Polygon | None:
     """Quadrilàter entre les distàncies `inner` i `outer` de l'eix (dues mostres o més)."""
     if len(pts) < 2 or not (np.all(np.isfinite(inner)) and np.all(np.isfinite(outer))):
@@ -234,6 +311,129 @@ def _ribbon(pts: np.ndarray, normals: np.ndarray, side: int, inner: np.ndarray, 
     return max(_polys(poly), key=lambda g: g.area) if not poly.is_empty else None
 
 
+def _lines(geom) -> list[LineString]:
+    if geom is None or geom.is_empty:
+        return []
+    if isinstance(geom, LineString):
+        return [geom] if geom.length > 0.05 else []
+    out: list[LineString] = []
+    for g in getattr(geom, "geoms", []):
+        out += _lines(g)
+    return out
+
+
+def _cut_line(line: LineString, station0: float, mask) -> list[tuple[LineString, float]]:
+    """Treu de `line` el tros que cau dins `mask`. Cada tros que queda porta l'estació del seu començament."""
+    if mask is None or mask.is_empty or not line.intersects(mask):
+        return [(line, station0)]
+    out = []
+    for part in _lines(line.difference(mask)):
+        if part.length < 1.5:
+            continue
+        start_s = float(line.project(Point(part.coords[0])))
+        end_s = float(line.project(Point(part.coords[-1])))
+        if end_s < start_s:
+            part = LineString(list(part.coords)[::-1])
+            start_s = end_s
+        out.append((part, station0 + start_s))
+    return out
+
+
+def _junction_mask(line: LineString, junctions):
+    """Franja al voltant de cada cruïlla. `junctions` són els eixos dels altres carrers."""
+    if junctions is None or junctions.is_empty:
+        return None
+    near = line.intersection(junctions.buffer(JUNCTION_REACH_M))
+    if near.is_empty:
+        return None
+    return near.buffer(JUNCTION_HALF_M)
+
+
+def _centerline_spec(spec: dict) -> dict | None:
+    """Les mides de la ratlla, o None si el carrer no en porta. Les claus de col·locació queden fora."""
+    raw = spec.get("centerline")
+    if not raw:
+        return None
+    extra = raw if isinstance(raw, dict) else {}
+    return {**CENTERLINE_DEFAULT, **{k: extra[k] for k in ("width_m", "dash_m", "gap_m") if k in extra}}
+
+
+def _matching_rows(rows, ref=None):
+    """Peces de `rows` amb aquesta `ref`, o totes si no se'n demana cap."""
+    if not ref or "ref" not in rows.columns:
+        return rows
+    return rows[rows["ref"].astype(str) == str(ref)]
+
+
+def _takes_centerline(cut: LineString, road) -> bool:
+    """El tram de voreres és de la via amb ratlla, no un ramal que només la toca a la cruïlla."""
+    if road is None or road.is_empty or cut is None or cut.is_empty or cut.length < 1.0:
+        return False
+    return cut.intersection(road.buffer(1.2)).length > min(8.0, 0.5 * cut.length)
+
+
+def _centerline_runs(pts: np.ndarray, normals: np.ndarray, kl: np.ndarray, kr: np.ndarray, junctions, spec) -> list[CenterLine]:
+    """Línia a mig camí de les dues vorades, partida on falta un costat o on arriba un altre carrer."""
+    spec = {**CENTERLINE_DEFAULT, **(spec if isinstance(spec, dict) else {})}
+    mid = (kl - kr) / 2.0
+    ok = np.isfinite(kl) & np.isfinite(kr) & ((kl + kr) > 3.0)
+    station = np.zeros(len(pts))
+    if len(pts) > 1:
+        station[1:] = np.cumsum(np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])))
+    runs: list[CenterLine] = []
+    i = 0
+    while i < len(pts):
+        if not ok[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(pts) and ok[j]:
+            j += 1
+        if j - i >= 4:
+            centre = pts[i:j] + normals[i:j] * mid[i:j, None]
+            line = LineString(centre)
+            if line.length >= 3.0:
+                for part, st in _cut_line(line, float(station[i]), _junction_mask(line, junctions)):
+                    if part.length >= 3.0:
+                        runs.append(CenterLine(
+                            part, st, float(spec["width_m"]), float(spec["dash_m"]), float(spec["gap_m"]),
+                        ))
+        i = j
+    return runs
+
+
+def road_centerlines(axis: LineString, covered, junctions, spec) -> list[CenterLine]:
+    """La ratlla sobre l'eix de la via, fora de `covered` (el tram que ja va entre les vorades)."""
+    if covered is not None and not getattr(covered, "is_empty", True):
+        axis = axis.difference(covered.buffer(1.5))
+    runs: list[CenterLine] = []
+    for part in _lines(axis):
+        if part.length < 3.0:
+            continue
+        n = max(2, int(np.ceil(part.length / STEP_M)) + 1)
+        ss = np.linspace(0.0, part.length, n)
+        pts, normals = _frames(part, ss)
+        half = np.full(n, 2.0)
+        runs += _centerline_runs(pts, normals, half, half, junctions, spec)
+    return runs
+
+
+def paint_dashes(line: LineString, dash_m: float, gap_m: float) -> list[tuple[float, float]]:
+    """Intervals (s0, s1) de pintura sobre `line`. Comença i acaba amb un tros buit, com a la sortida
+    d'una cruïlla. El buit és el doble del traç."""
+    length = float(line.length)
+    lead = min(gap_m * 0.4, max(0.3, length * 0.12))
+    out = []
+    s = lead
+    while s + dash_m * 0.5 < length - 0.2:
+        s1 = min(s + dash_m, length - lead * 0.25)
+        if s1 - s < dash_m * 0.5:
+            break
+        out.append((float(s), float(s1)))
+        s = s1 + gap_m
+    return out
+
+
 def street_layout(
     axis: LineString,
     carriageway,
@@ -242,13 +442,20 @@ def street_layout(
     own_half_m: float,
     reach_m: float = 8.0,
     min_road_m: float = 4.4,
+    road_m: float | None = None,
     seed: int = 7,
+    centerline=None,
+    junctions=None,
 ) -> StreetLayout:
     """Reparteix l'espai de cada costat de `axis` (coordenades locals, metres).
 
     `carriageway`: totes les calçades de l'OSM; `parcels`: unió de les parcel·les del Cadastre;
     `own_half_m`: mig ample de la calçada d'aquest carrer a l'OSM (fins on ja hi ha asfalt, i per
-    destriar els carrers que hi arriben, on no es posa res)."""
+    destriar els carrers que hi arriben, on no es posa res).
+    `road_m`: amplada real de la calçada (de vorada a vorada). Si les parcel·les no la deixen amb
+    les dues voreres, les façanes es fan enrere i el tros guanyat va a `clear`.
+    `centerline`: la línia discontínua del mig (un dict amb les mides, o True). `junctions` són els
+    eixos dels altres carrers, on la línia s'interromp."""
     out = StreetLayout()
     n = max(2, int(np.ceil(axis.length / STEP_M)) + 1)
     ss = np.linspace(0.0, axis.length, n)
@@ -259,8 +466,10 @@ def street_layout(
     w: dict[int, np.ndarray] = {}
     kind: dict[int, np.ndarray] = {}
     spec_at: dict[int, list] = {}
+    deep: dict[int, np.ndarray] = {}
     for side in (1, -1):
         raw = parcel_offsets(pts, normals, side, parcels, reach_m)
+        deep[side] = np.isfinite(raw) & (raw < own_half_m - DEEP_IN_ROAD_M)
         raw = facade_offsets(raw, own_half_m)
         d[side] = fill_short_gaps(raw, step, GAP_FILL_M)
         w[side] = np.zeros(n)
@@ -275,6 +484,42 @@ def street_layout(
             for i in np.nonzero(sel)[0]:
                 spec_at[side][i] = st.spec
     half_window = max(1, int(round(KERB_SMOOTH_M / step)))
+    if road_m:
+        pushes = dict(zip((1, -1), push_back(d[1], d[-1], w[1], w[-1], float(road_m), half_window, deep[1], deep[-1])))
+        for side in (1, -1):
+            # El corredor va de l'eix a la façana nova, a cada tram seguit on la façana es mou.
+            push = pushes[side]
+            moved = push > 0.05
+            new = d[side] + push
+            i = 0
+            while i < n:
+                if not moved[i]:
+                    i += 1
+                    continue
+                j = i
+                while j < n and moved[j]:
+                    j += 1
+                if j - i >= 2:
+                    rib = _ribbon(pts[i:j], normals[i:j], side, np.zeros(j - i), new[i:j])
+                    if rib is not None:
+                        out.clear.append(rib)
+                i = j
+            d[side] = new
+            ok = np.isfinite(new)
+            i = 0
+            while i < n:
+                if not ok[i]:
+                    i += 1
+                    continue
+                j = i
+                while j < n and ok[j]:
+                    j += 1
+                if j - i >= 2:
+                    rib = _ribbon(pts[i:j], normals[i:j], side, np.zeros(j - i), new[i:j])
+                    if rib is not None:
+                        line = LineString(pts[i:j] + normals[i:j] * side * new[i:j, None])
+                        out.clear_sides.append((rib, line))
+                i = j
     kl, kr = kerb_offsets(d[1], d[-1], w[1], w[-1], min_road_m, half_window)
     kerb = {1: kl, -1: kr}
     rng = np.random.default_rng(seed)
@@ -336,6 +581,8 @@ def street_layout(
             for p in _polys(cut(fill)):
                 if p.area > 0.02:
                     out.asphalt.append(p)
+    if centerline:
+        out.centerlines = _centerline_runs(pts, normals, kl, kr, junctions, {} if centerline is True else centerline)
     return out
 
 
@@ -454,11 +701,19 @@ def build_street_layout(
     # Sense forats: un hort enmig del poble no talla el carrer.
     built = unary_union([Polygon(g.exterior) for g in _polys(built)])
     carriageway = unary_union(road_polys) if road_polys else Polygon()
+    joined = gdf_local[gdf_local["highway"].astype(str).isin(JUNCTION_HIGHWAYS)] if "highway" in gdf_local.columns else gdf_local.iloc[0:0]
     surfaces = list(road_surfaces) if road_surfaces is not None else ["paved"] * len(road_polys)
     dirt = unary_union([p for p, s in zip(road_polys, surfaces) if s == "dirt"]) if "dirt" in surfaces else Polygon()
     table = cfg.get("road_width_by_highway", {})
+    # Trams on la ratlla ja va entre les vorades: la de l'eix no s'hi torna a posar.
+    covered: list[LineString] = []
     for street, spec in specs.items():
         rows = _osm_rows(gdf_local, spec)
+        cl = _centerline_spec(spec)
+        raw_cl = spec.get("centerline")
+        raw_cl = raw_cl if isinstance(raw_cl, dict) else {}
+        if spec.get("sidewalks", True) is False:
+            continue  # només la ratlla, al pas de `extent: road`
         axes = street_axes(rows, spec.get("within"), ox, oy, zone=built)
         if not axes:
             print(f"Voreres: {street} no té cap via a l'OSM")
@@ -467,16 +722,29 @@ def build_street_layout(
         widths = [float(table.get(h, table.get("default", 5.5))) for h in ([hw] if hw else set(rows["highway"]))]
         own_half = max(widths) / 2
         reach = float(spec.get("reach_m", 8.0))
+        road = None
+        if cl and raw_cl.get("place") != "axis":
+            match = _matching_rows(rows, raw_cl.get("ref"))
+            if len(match):
+                road = unary_union(list(match.geometry))
         lay = StreetLayout()
         length = 0.0
         for axis in axes:
             if "from" in spec and not (_near(axis, spec["from"], ox, oy) and _near(axis, spec["to"], ox, oy)):
                 continue  # el tram de la fitxa és en una altra peça
             cut, stretches = stretches_from_spec(axis, spec, ox, oy)
+            own = unary_union(list(rows.geometry))
+            junctions = unary_union(list(joined.geometry)).difference(own.buffer(0.5)) if len(joined) else None
+            use_cl = cl is not None and _takes_centerline(cut, road)
             part = street_layout(
                 cut, carriageway, _street_parcels(parcels, cut, reach), stretches, own_half,
                 reach_m=reach, min_road_m=float(spec.get("min_road_m", 4.4)),
+                road_m=spec.get("road_m"),
+                centerline=cl if use_cl else None,
+                junctions=junctions,
             )
+            if use_cl:
+                covered.append(cut)
             # L'espai que s'afegeix a la calçada és del mateix ferm que el carrer: el de la fitxa
             # (`surface`) o, si no en diu res, el que la foto dona a la calçada de l'OSM.
             on_dirt = cut.intersection(dirt).length > 0.5 * cut.length
@@ -492,8 +760,35 @@ def build_street_layout(
             f"Voreres: {street} ({length:.0f} m d'eix en {len(axes)} peces): "
             f"{area['sidewalk'] + area['kerb']:.0f} m² de vorera, {area['verge']:.0f} m² de voral, "
             f"{sum(p.area for p in lay.asphalt):.0f} m² de calçada afegida"
+            + (f", {sum(p.area for p in lay.clear):.0f} m² de corredor (`road_m`)" if lay.clear else "")
+            + (f", línia central {sum(c.line.length for c in lay.centerlines):.0f} m" if lay.centerlines else "")
         )
         layout.extend(lay)
+    cover = unary_union(covered) if covered else None
+    seen: set[str] = set()
+    for street, spec in specs.items():
+        raw_cl = spec.get("centerline")
+        raw_cl = raw_cl if isinstance(raw_cl, dict) else {}
+        if raw_cl.get("extent") != "road":
+            continue
+        cl = _centerline_spec(spec)
+        rows = _matching_rows(_osm_rows(gdf_local, spec), raw_cl.get("ref"))
+        key = str(raw_cl.get("ref") or spec.get("osm", {}).get("ref") or spec.get("osm", {}).get("name") or street)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(rows) == 0:
+            print(f"Línia central: {street} no té cap via a l'OSM")
+            continue
+        own = unary_union(list(rows.geometry))
+        junctions = unary_union(list(joined.geometry)).difference(own.buffer(0.5)) if len(joined) else None
+        added: list[CenterLine] = []
+        for axis in street_axes(rows, within=None, ox=ox, oy=oy, zone=None):
+            added += road_centerlines(axis, cover, junctions, cl)
+        if not added:
+            continue
+        layout.centerlines += added
+        print(f"Línia central: {street}, {sum(c.line.length for c in added):.0f} m sobre l'eix, fora de les vorades")
     return layout
 
 
@@ -566,3 +861,109 @@ def sidewalk_meshes(layout: StreetLayout, ground, tile_m: float = 100.0) -> list
         key = (name, int(np.floor(c.x / tile_m)), int(np.floor(c.y / tile_m)))
         tiles.setdefault(key, []).append(_prism(piece.poly, height_at, piece.top_m, _lin(piece.color)))
     return [(f"road_{name}_{ti}_{tj}", trimesh.util.concatenate(ms)) for (name, ti, tj), ms in sorted(tiles.items())]
+
+
+def _crosswalk_gaps(ox: float, oy: float) -> list[tuple[Point, float]]:
+    """Forats de la línia als passos de vianants: el traç s'atura abans de les franges."""
+    import yaml
+
+    path = Path(__file__).with_name("street_props.yaml")
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8") as f:
+        specs = yaml.safe_load(f) or []
+    gaps = []
+    for spec in specs:
+        if not isinstance(spec, dict) or spec.get("kind") != "crosswalk" or "at" not in spec:
+            continue
+        half = float(spec.get("depth_m", 3.2)) / 2 + 1.2
+        gaps.append((Point(float(spec["at"][0]) - ox, float(spec["at"][1]) - oy), half))
+    return gaps
+
+
+def _open_point_gaps(line: LineString, station0: float, gaps: list[tuple[Point, float]]) -> list[tuple[LineString, float]]:
+    parts = [(line, station0)]
+    for point, half in gaps:
+        nxt = []
+        for part, st in parts:
+            if part.distance(point) > 3.5:
+                nxt.append((part, st))
+                continue
+            s = float(part.project(point))
+            hole = substring(part, max(0.0, s - half), min(part.length, s + half))
+            nxt.extend(_cut_line(part, st, hole.buffer(0.25)) if not hole.is_empty else [(part, st)])
+        parts = [(p, st) for p, st in nxt if p.length >= 3.0]
+    return parts
+
+
+def _dash_mesh(line: LineString, s0: float, s1: float, width: float, station: float, ground):
+    """Un traç de pintura, prim, recolzat al relleu de la calçada."""
+    import trimesh
+
+    a = np.array(line.interpolate(s0).coords[0])
+    b = np.array(line.interpolate(s1).coords[0])
+    delta = b - a
+    length = float(np.hypot(delta[0], delta[1]))
+    if length < 0.3:
+        return None
+    forward = delta / length
+    left = np.array([-forward[1], forward[0]])
+    half = width / 2
+    xy = [a + left * half, b + left * half, b - left * half, a - left * half]
+    zs = []
+    for p in xy:
+        h = ground.height(np.array([p[0]]), np.array([p[1]]), raised=False)
+        zs.append(float(np.asarray(h).reshape(-1)[0]) + 0.03 + PAINT_LIFT_M)
+
+    def world(p, z):
+        return (p[0], z, -p[1])
+
+    top = [world(p, z) for p, z in zip(xy, zs)]
+    bot = [world(p, z - PAINT_THICK_M) for p, z in zip(xy, zs)]
+    verts = np.array(top + bot, dtype=float)
+    faces = np.array([
+        [0, 1, 2], [0, 2, 3],
+        [4, 6, 5], [4, 7, 6],
+        [0, 5, 1], [0, 4, 5],
+        [1, 6, 2], [1, 5, 6],
+        [2, 7, 3], [2, 6, 7],
+        [3, 4, 0], [3, 7, 4],
+    ])
+    centre = verts.mean(axis=0)
+    kept = []
+    for f in faces:
+        n = np.cross(verts[f[1]] - verts[f[0]], verts[f[2]] - verts[f[0]])
+        mid = verts[f].mean(axis=0)
+        kept.append(f[::-1] if float(np.dot(n, mid - centre)) < 0 else f)
+    mesh = trimesh.Trimesh(vertices=verts, faces=np.array(kept), process=False)
+    mesh.visual.vertex_colors = np.tile(_lin(CENTERLINE_COLOR), (len(verts), 1))
+    east = verts[:, 0]
+    north = -verts[:, 2]
+    rel = np.column_stack([east - (a[0] + b[0]) / 2, north - (a[1] + b[1]) / 2])
+    along = station + s0 + length / 2 + rel @ forward
+    mesh.vertex_attributes[STREET_ATTR] = np.column_stack(
+        [rel @ left, along, np.full(len(verts), half)]
+    ).astype(np.float32)
+    return mesh
+
+
+def centerline_meshes(layout: StreetLayout, ground) -> list[tuple[str, object]]:
+    """Malla `prop_centerline`: els traços de la línia del mig. Sense col·lisió."""
+    import trimesh
+
+    gaps = _crosswalk_gaps(ground.ox, ground.oy)
+    dashes = []
+    for mark in layout.centerlines:
+        for part, station in _open_point_gaps(mark.line, mark.station0, gaps):
+            for s0, s1 in paint_dashes(part, mark.dash_m, mark.gap_m):
+                dash = _dash_mesh(part, s0, s1, mark.width_m, station, ground)
+                if dash is not None and len(dash.faces):
+                    dashes.append(dash)
+    if not dashes:
+        if layout.centerlines:
+            print("Línia central: cap traç")
+        return []
+    mesh = trimesh.util.concatenate(dashes)
+    mesh.vertex_attributes[STREET_ATTR] = np.concatenate([d.vertex_attributes[STREET_ATTR] for d in dashes])
+    print(f"Línia central: {len(dashes)} traços")
+    return [("prop_centerline", mesh)]
