@@ -1,4 +1,5 @@
-"""Peces de carrer de `street_props.yaml`: barreres, rètols, passos de vianants i marquesines.
+"""Peces de carrer de `street_props.yaml`: barreres, rètols, passos de vianants, marquesines i
+taules de pícnic.
 
 Coordenades UTM (EPSG:25830). El nom de la malla decideix la col·lisió: `building_*` (el cotxe
 hi topa) o `prop_*` (s'hi passa per sobre). Els colors són de vèrtex, en sRGB de la fitxa.
@@ -28,6 +29,7 @@ STREET_ATTR = "_STREET"
 SHELTER_ROOF = (176, 180, 176)
 SHELTER_POST = (150, 148, 142)
 SHELTER_BACK = (214, 210, 200)
+PICNIC_WOOD = (118, 92, 66)
 
 
 def _lin(c) -> tuple[int, int, int]:
@@ -167,11 +169,34 @@ def _shelter(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
     return meshes
 
 
+def _picnic(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
+    """Taula de pícnic de fusta: tauler, dos bancs al llarg i dues potes en A a cada punta."""
+    e, n = float(spec["at"][0]), float(spec["at"][1])
+    along = _heading(float(spec.get("heading", 0)))
+    across = np.array([along[1], -along[0]])
+    length = float(spec.get("length_m", 2.0))
+    color = spec.get("color", PICNIC_WOOD)
+    z0 = _z(ground, e, n, ox, oy)
+    yaw = _yaw_of(along)
+    c = np.array([e, n])
+    meshes = [_box(e, n, yaw, length, 0.8, 0.05, z0 + 0.72, color, ox, oy)]
+    for s_ in (-1.0, 1.0):
+        bench = c + across * (s_ * 0.68)
+        meshes.append(_box(bench[0], bench[1], yaw, length, 0.28, 0.045, z0 + 0.42, color, ox, oy))
+    for t in (-1.0, 1.0):
+        leg = c + along * (t * (length / 2 - 0.25))
+        # Travesser que aguanta els bancs i el tauler (de punta a punta de la pota en A).
+        meshes.append(_box(leg[0], leg[1], _yaw_of(across), 1.6, 0.07, 0.08, z0 + 0.34, color, ox, oy))
+        meshes.append(_box(leg[0], leg[1], _yaw_of(across), 0.9, 0.07, 0.72, z0, color, ox, oy))
+    return meshes
+
+
 BUILDERS = {
     "guardrail": _guardrail,
     "sign": _sign,
     "crosswalk": _crosswalk,
     "shelter": _shelter,
+    "picnic": _picnic,
 }
 # Barrera i rètol són sòlids: el nom porta `building` i el cotxe hi topa.
 NAMES = {
@@ -179,6 +204,7 @@ NAMES = {
     "sign": "building_sign",
     "crosswalk": "prop_crosswalk",
     "shelter": "prop_shelter",
+    "picnic": "prop_picnic",
 }
 
 

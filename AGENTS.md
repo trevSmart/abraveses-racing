@@ -376,7 +376,10 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    queden panells de malla recolzats, sense col·lisió. `pillars` posa pilars (amb capitell en punta) als
    extrems de cada tram i a banda i banda de cada portal. Pot ser una llista; un pilar amb `near`
    (punts UTM) només va en aquests punts, `material` en canvia el del mur i `cap: none` el deixa
-   sense capitell.
+   sense capitell. `rail_style: mesh` fa de la reixa (`rail_m`) una tanca de malla d'hort: pals
+   galvanitzats cada `post_m` (2,5 m) i malla en quadrícula de `grid_m` (0,2 m), sense col·lisió.
+   Un mur que no és la vora de cap parcel·la (la vorada d'una placeta) porta `line` (punts UTM) en
+   lloc de `parcel`: la cara de fora és la línia i el gruix va a l'esquerra del sentit.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
    `building_walls_stone`, el bloc `building_walls_block` i la tova `building_walls_adobe`.
@@ -407,6 +410,11 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
   # entrada oberta amb panells de malla recolzats:
   # gates: [{near: [E, N], w: 3.7, open: true, mesh: {panels: 2, h_m: 1.7, lean_deg: 14, color: [r, g, b]}}]
   photo: "d'on surt l'alçada"
+  # tanca de malla d'hort damunt d'una vorada baixa:
+  # rail_m: 1.3
+  # rail_style: mesh
+  # sense parcel·la, amb traçat propi:
+  # line: [[E, N], [E, N]]
 ```
 
 ### Teulades vistes des de dalt (`roofs.yaml`)
@@ -605,10 +613,10 @@ continuen sent els models fets a mà.
 
 ## Peces de carrer (`street_props.yaml`)
 
-Barreres, rètols, passos de vianants i marquesines, en un sol fitxer. `village.py` el llegeix i
+Barreres, rètols, passos de vianants, marquesines i taules de pícnic, en un sol fitxer. `village.py` el llegeix i
 fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la resta del món:
-`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk` i
-`prop_shelter` no en tenen. Les coordenades són UTM (EPSG:25830).
+`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk`,
+`prop_shelter` i `prop_picnic` no en tenen. Les coordenades són UTM (EPSG:25830).
 
 ```yaml
 - kind: guardrail          # barrera metàl·lica; pals cada ~2 m i una biga
@@ -628,6 +636,9 @@ fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la res
   length_m: 4.2
   depth_m: 1.6
   height_m: 2.35
+- kind: picnic             # taula de fusta amb dos bancs
+  at: [E, N]
+  heading: 80              # rumb del llarg de la taula
 ```
 
 - El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
@@ -790,6 +801,11 @@ Tàpies amb fitxa (vegeu `walls.yaml`):
 - `0432828-pati`: mur de bloc ocre de 3,6 m amb remat vermell al voltant del pati (C. el Cristo).
 - Calle Santibáñez, tàpies de banda i banda: 17 fitxes més del recorregut de Street View (vegeu
   `data/carrers/santibanez/notes.md`).
+
+- C. Calzada, banda esquerra entrant per la C. Santibáñez (horts, 2026-12-09): `0032945-pedra`,
+  `0032945-nord`, `placeta-calzada-vorada`, `0032953-carrer`, `0233152-carrer`, `0233151-carrer`,
+  `0233150-carrer` i `0233149-carrer`, i la porteta de `0032944-carrer`. Recorregut, vegetació i
+  taules de l'àrea de descans a `data/carrers/calzada/notes.md`.
 
 - `0530101-reixa`, `0530106-tanca`, `0530103-balustres`, `0530501-bloc`, `0530112-portal`:
   tancaments del tram sud de la C. el Cristo (reixa del 26, tanca de Casa Gracia, balustres,

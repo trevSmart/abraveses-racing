@@ -3255,19 +3255,103 @@
       "depth": 3
     },
     {
-      "name": "Carrer · Calle Calzada",
+      "name": "C. Calzada nord, cases de 0233702 i 0233701",
       "from": [
-        259986.4,
-        4653036.7
-      ],
-      "to": [
         260048.3,
         4653071.8
+      ],
+      "to": [
+        260079.5,
+        4653088.5
       ],
       "side": "L",
       "kind": "cap",
       "offset": 5,
       "depth": 3
+    },
+    {
+      "name": "C. Calzada oest, noguerar de la cantonada",
+      "from": [
+        259990.5,
+        4653047.0
+      ],
+      "to": [
+        260001.0,
+        4653058.5
+      ],
+      "side": "L",
+      "kind": "frondosa",
+      "offset": 5.5,
+      "spacing": 6,
+      "depth": 7,
+      "rowGap": 3.5,
+      "scale": 1.05
+    },
+    {
+      "name": "C. Calzada nord, hort tancat de 0032953 (fruiters arran del mur)",
+      "from": [
+        260018.0,
+        4653065.0
+      ],
+      "to": [
+        260050.0,
+        4653072.2
+      ],
+      "side": "L",
+      "kind": "fruiter",
+      "offset": 5.8,
+      "spacing": 5.5,
+      "scale": 1.1
+    },
+    {
+      "name": "C. Calzada nord, hort tancat de 0032953 (arbres grans)",
+      "from": [
+        260018.0,
+        4653065.0
+      ],
+      "to": [
+        260050.0,
+        4653072.2
+      ],
+      "side": "L",
+      "kind": "frondosa",
+      "offset": 9,
+      "spacing": 6,
+      "depth": 8,
+      "rowGap": 4,
+      "scale": 1.25
+    },
+    {
+      "name": "C. Calzada nord, hort de 0233152",
+      "from": [
+        260080.0,
+        4653088.8
+      ],
+      "to": [
+        260094.0,
+        4653096.4
+      ],
+      "side": "L",
+      "kind": "fruiter",
+      "offset": 6.5,
+      "spacing": 5,
+      "depth": 6,
+      "rowGap": 6,
+      "scale": 0.85
+    },
+    {
+      "name": "C. Calzada nord, parra sobre la malla de 0233151",
+      "from": [
+        260108.7,
+        4653104.3
+      ],
+      "to": [
+        260116.6,
+        4653108.6
+      ],
+      "side": "L",
+      "kind": "enfiladissa",
+      "offset": 3.3
     },
     {
       "name": "Carrer · Calle Calzada",
@@ -3280,21 +3364,6 @@
         4653071.8
       ],
       "side": "R",
-      "kind": "cap",
-      "offset": 5,
-      "depth": 3
-    },
-    {
-      "name": "Carrer · Calle Calzada",
-      "from": [
-        260048.3,
-        4653071.8
-      ],
-      "to": [
-        260118.8,
-        4653109.9
-      ],
-      "side": "L",
       "kind": "cap",
       "offset": 5,
       "depth": 3
@@ -3887,6 +3956,40 @@
       "depth": 2.2,
       "spacing": 2.6,
       "rowGap": 2.2
+    },
+    {
+      "name": "Solar tancat de 0332701/0332702, matolls",
+      "from": [
+        260149.9,
+        4653020.0
+      ],
+      "to": [
+        260161.3,
+        4653017.0
+      ],
+      "side": "R",
+      "kind": "matoll",
+      "offset": 1.3,
+      "depth": 11.0,
+      "spacing": 1.9,
+      "rowGap": 1.9,
+      "scale": 1.05
+    },
+    {
+      "name": "Solar tancat de 0332701/0332702, herbassar",
+      "from": [
+        260149.9,
+        4653020.0
+      ],
+      "to": [
+        260161.3,
+        4653017.0
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 1.0,
+      "depth": 12.0,
+      "spacing": 0.9
     }
   ],
   "spots": [
@@ -3984,6 +4087,66 @@
         4652853.8
       ],
       "kind": "matoll",
+      "cover": 3.5,
+      "scale": 0.85
+    },
+    {
+      "name": "C. Calzada, plàtan de l'àrea de les taules",
+      "at": [
+        259996.0,
+        4653076.0
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 1.35
+    },
+    {
+      "name": "C. Calzada, plàtan de l'àrea de les taules",
+      "at": [
+        260006.0,
+        4653080.5
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 1.4
+    },
+    {
+      "name": "C. Calzada, plàtan de l'àrea de les taules",
+      "at": [
+        260013.5,
+        4653078.0
+      ],
+      "kind": "frondosa",
+      "cover": 5,
+      "scale": 1.2
+    },
+    {
+      "name": "C. Calzada, llorer arran del mur de 0233152",
+      "at": [
+        260090.0,
+        4653098.0
+      ],
+      "kind": "matoll",
+      "cover": 2.5,
+      "scale": 1.2
+    },
+    {
+      "name": "C. Calzada, pomera de l'hort de 0233151",
+      "at": [
+        260103.4,
+        4653111.8
+      ],
+      "kind": "fruiter",
+      "cover": 4,
+      "scale": 0.9
+    },
+    {
+      "name": "C. Calzada, pomera darrere el mur de 0233150",
+      "at": [
+        260121.5,
+        4653123.0
+      ],
+      "kind": "fruiter",
       "cover": 3.5,
       "scale": 0.85
     }

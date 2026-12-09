@@ -46,3 +46,12 @@
   length_m: 4.2
   depth_m: 1.6
   height_m: 2.35
+
+# Àrea de descans de la C. Calzada (sense parcel·la, entre el noguerar i l'hort de 0032953): dues
+# taules de fusta sota els plàtans, darrere la vorada (SV 2XAV…, rumb 257, i hlZf…, rumb 39, set. 2024).
+- kind: picnic
+  at: [260004.5, 4653074.8]
+  heading: 80
+- kind: picnic
+  at: [260010.5, 4653076.2]
+  heading: 80
