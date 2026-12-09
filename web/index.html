@@ -17,19 +17,29 @@
       #hud:hover { background: rgba(0,0,0,.68); }
       #hud.copied { color: #c8f7c5; }
       #options kbd { background: #333; padding: 1px 6px; border-radius: 4px; font-family: inherit; }
-      #options .shortcuts {
-        margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1);
-        font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.88);
+      #options .controls-list {
+        display: grid; grid-template-columns: auto 1fr; gap: 11px 16px; align-items: baseline;
+        font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.88);
       }
-      #options .shortcuts h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: rgba(255,255,255,.65); }
+      #options .controls-list.touch-only, #options .controls-list.desktop-only { display: none; }
+      #options .controls-list.desktop-only, .touch #options .controls-list.touch-only { display: grid; }
+      .touch #options .controls-list.desktop-only { display: none; }
+      #options .controls-list dt { white-space: nowrap; color: rgba(255,255,255,.65); }
+      #options .controls-list dd { margin: 0; }
       #credit {
         position: fixed; right: 10px; bottom: 8px; left: 176px; z-index: 10;
         text-align: right;
         font-size: 11px; color: rgba(255,255,255,.55);
       }
       #minimap {
-        position: fixed; right: 16px; top: 16px; z-index: 10;
+        position: fixed; right: 20px; top: 20px; z-index: 10;
         width: 200px; height: 200px; border-radius: 50%; cursor: zoom-in;
+      }
+      /* La punxa del nord surt del cercle: canvas més gran (22 px per banda), centrat sobre el minimapa.
+         El marge també és a MINIMAP_NORTH_PAD de main.ts. */
+      #minimap-north {
+        position: fixed; right: -2px; top: -2px; z-index: 11; pointer-events: none;
+        width: 244px; height: 244px;
       }
       #bigmap {
         position: fixed; inset: 0; z-index: 30; background: rgba(8, 10, 12, .8);
@@ -63,8 +73,24 @@
       }
       #options h2 { font-size: 20px; margin-bottom: 16px; }
       #options .options-section {
-        margin: 18px 0 8px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.65);
+        margin: 26px 0 10px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.65);
       }
+      #options .options-tabs {
+        display: flex; gap: 4px; margin-bottom: 16px; padding: 4px; border-radius: 10px;
+        background: rgba(255,255,255,.06);
+      }
+      #options .options-tabs button {
+        flex: 1; padding: 8px 12px; border: 0; border-radius: 7px; background: transparent;
+        color: rgba(255,255,255,.65); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+      }
+      #options .options-tabs button:hover { color: #f2f2f2; background: rgba(255,255,255,.06); }
+      #options .options-tabs button[aria-selected="true"] { background: #f5c518; color: #1d2126; }
+      /* Totes les pestanyes a la mateixa cel·la de la graella: la més llarga dona l'alçada al modal,
+         i a les altres hi sobra espai a sota. La pestanya amagada no es veu ni rep el focus. */
+      #options .options-tabpanels { display: grid; }
+      #options .options-tabpanel { grid-area: 1 / 1; min-width: 0; }
+      #options .options-tabpanel[hidden] { display: block; visibility: hidden; }
+      #options .options-tabpanel > .options-section:first-child { margin-top: 0; }
       #options .option select {
         margin-left: auto; padding: 5px 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
         background: #2a2f36; color: #f2f2f2; font: inherit; font-size: 14px; cursor: pointer;
@@ -73,7 +99,7 @@
         display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px;
         background: rgba(255,255,255,.06); cursor: pointer; font-size: 15px;
       }
-      #options .option + .option { margin-top: 8px; }
+      #options .option + .option { margin-top: 12px; }
       #options .option:hover { background: rgba(255,255,255,.1); }
       #options input[type=checkbox] { width: 20px; height: 20px; accent-color: #f5c518; cursor: pointer; }
       #options .hint { margin-top: 14px; font-size: 13px; color: rgba(255,255,255,.55); }
@@ -172,6 +198,7 @@
       /* L'HUD de sempre deixa lloc als polzes. La mida del minimapa també és a layoutMinimap(). */
       .touch #hud { left: 16px; top: 8px; padding: 4px 8px; font-size: 10px; }
       .touch #minimap { right: 8px; top: 8px; width: 110px; height: 110px; }
+      .touch #minimap-north { right: -2px; top: -2px; width: 130px; height: 130px; }
       .touch #perf { top: 90px; bottom: auto; font-size: 11px; }
       /* A sobre del lliscant de gir: al centre taparia el cotxe. */
       .touch #speedometer { bottom: calc(var(--touch-steer-top) + 8px); width: 116px; height: 116px; }
@@ -256,7 +283,13 @@
       }
       #sv-pane .sv-open:hover { background: rgba(20, 20, 24, .9); color: #ffd400; }
       #sv-pane .sv-open[hidden] { display: none; }
-      html.split #minimap { right: calc(50vw + 16px); }
+      /* Elements de l'HUD que es poden amagar des de les opcions (classes de `applyHudVisibility()`). */
+      html.no-minimap #minimap, html.no-minimap #minimap-north,
+      html.no-speedometer #speedometer, html.no-coords #hud, html.no-fps #perf { display: none; }
+      html.split #minimap { right: calc(50vw + 20px); }
+      html.split #minimap-north { right: calc(50vw - 2px); }
+      html.split.touch #minimap { right: calc(50vw + 8px); }
+      html.split.touch #minimap-north { right: calc(50vw - 2px); }
       html.split #street-banner { left: 25%; }
       html.split #autopilot-badge { left: 25%; }
       html.split #credit { right: calc(50vw + 10px); }
@@ -329,7 +362,7 @@
   <body>
     <div id="loading" aria-busy="true">
       <div class="loading-panel">
-        <img class="loading-escut" src="/escut.svg" alt="Escut de Micereces de Tera" width="550" height="958" />
+        <img class="loading-escut" src="/escut.svg" alt="Escut de Micereces de Tera" data-i18n-alt="loading.escut" width="550" height="958" />
         <p class="loading-title">Abraveses de Tera</p>
         <div id="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="loading-text">
           <span id="loading-fill"></span>
@@ -342,11 +375,12 @@
       </div>
     </div>
     <canvas id="minimap" hidden></canvas>
+    <canvas id="minimap-north" hidden></canvas>
     <div id="street-banner" aria-live="polite"></div>
     <div id="perf" aria-live="off">– FPS</div>
     <canvas id="speedometer" role="img" aria-label="0 km/h, D1"></canvas>
-    <div id="autopilot-badge" hidden>AUTOPILOT<span class="desktop-only"> · I per sortir</span></div>
-    <div id="dev-badge" hidden>DEV · Maj+D per sortir</div>
+    <div id="autopilot-badge" hidden>AUTOPILOT<span class="desktop-only" data-i18n="badge.autopilotExit"> · I per sortir</span></div>
+    <div id="dev-badge" hidden data-i18n="badge.dev">DEV · Maj+D per sortir</div>
     <div id="sv-pane" hidden><img alt=""><img alt=""><a class="sv-open" target="_blank" rel="noopener noreferrer" hidden>Obre a Google Maps ↗</a><div class="sv-label">Carregant les captures de Street View…</div></div>
     <div id="house-tooltip" hidden title="Clic per copiar la referència">
       <div class="photo">
@@ -363,91 +397,144 @@
     <div id="bigmap" hidden>
       <canvas id="bigmap-canvas"></canvas>
       <div id="bigmap-hint"></div>
-      <button id="bigmap-close" type="button" aria-label="Tancar el mapa">×</button>
+      <button id="bigmap-close" type="button" aria-label="Tancar el mapa" data-i18n-aria="map.close">×</button>
       <div id="bigmap-zoom">
-        <button id="bigmap-zoom-in" type="button" aria-label="Apropar">+</button>
-        <button id="bigmap-zoom-out" type="button" aria-label="Allunyar">−</button>
-        <button id="bigmap-zoom-reset" type="button" aria-label="Veure tot el poble">⤢</button>
+        <button id="bigmap-zoom-in" type="button" aria-label="Apropar" data-i18n-aria="map.zoomIn">+</button>
+        <button id="bigmap-zoom-out" type="button" aria-label="Allunyar" data-i18n-aria="map.zoomOut">−</button>
+        <button id="bigmap-zoom-reset" type="button" aria-label="Veure tot el poble" data-i18n-aria="map.zoomReset">⤢</button>
       </div>
     </div>
     <div id="options" hidden role="dialog" aria-modal="true" aria-labelledby="options-title">
       <div class="panel">
-        <h2 id="options-title">Opcions</h2>
-        <label class="option">
-          <input type="checkbox" id="opt-hide-street-names" />
-          Amaga els noms dels carrers
-        </label>
-        <label class="option">
-          <input type="checkbox" id="opt-motion-blur" />
-          Desenfoc de moviment
-        </label>
-        <label class="option">
-          <input type="checkbox" id="opt-air-particles" checked />
-          Partícules de l'aire
-        </label>
-        <label class="option">
-          <input type="checkbox" id="opt-manual-gears" />
-          Canvi de marxes manual
-        </label>
-        <label class="option">
-          <input type="checkbox" id="opt-engine-sound" checked />
-          So del motor
-        </label>
-        <h3 class="options-section">Gràfics</h3>
-        <label class="option" title="De lluny es veu a través de les copes, amb una mica de gra">
-          <input type="checkbox" id="opt-foliage-hash" checked />
-          Fulles translúcides de lluny
-        </label>
-        <label class="option">
-          Arbres detallats
-          <select id="opt-tree-detail">
-            <option value="70">fins a 70 m</option>
-            <option value="150">fins a 150 m</option>
-            <option value="250">fins a 250 m</option>
-          </select>
-        </label>
-        <label class="option">
-          Límit de fotogrames
-          <select id="opt-fps-cap">
-            <option value="30">30 FPS</option>
-            <option value="60">60 FPS</option>
-            <option value="0">Sense límit</option>
-          </select>
-        </label>
-        <div class="shortcuts touch-only" aria-label="Controls tàctils">
-          <h3>Controls</h3>
-          Lliscant de l'esquerra: girar · Lliscant de la dreta: amunt accelera, avall frena i fa marxa enrere · Fletxa groga: saltar · + i −: canvi manual ·
-          A dalt: opcions, perspectiva, tornar al carrer i autopilot · Toca el minimapa per obrir el mapa
+        <h2 id="options-title" data-i18n="opt.title">Opcions</h2>
+        <div class="options-tabs" role="tablist" aria-label="Seccions de les opcions" data-i18n-aria="opt.tabs">
+          <button type="button" role="tab" id="opt-tab-general" aria-controls="opt-panel-general" aria-selected="true" data-i18n="opt.tabGeneral">General</button>
+          <button type="button" role="tab" id="opt-tab-graphics" aria-controls="opt-panel-graphics" aria-selected="false" tabindex="-1" data-i18n="opt.tabGraphics">Gràfics</button>
+          <button type="button" role="tab" id="opt-tab-controls" aria-controls="opt-panel-controls" aria-selected="false" tabindex="-1" data-i18n="opt.tabControls">Controls</button>
         </div>
-        <div class="shortcuts desktop-only" aria-label="Controls del joc">
-          <h3>Controls</h3>
-          <kbd>W</kbd> accelerar · <kbd>S</kbd> frenar / enrere · <kbd>A</kbd>/<kbd>D</kbd> girar · <kbd>Espai</kbd> salt · <kbd>E</kbd>/<kbd>Q</kbd> pujar / baixar de marxa (canvi manual) ·
-          <kbd>R</kbd> respawn · <kbd>Maj</kbd>+<kbd>R</kbd> inici · <kbd>I</kbd> autopilot · <kbd>M</kbd> mapa · <kbd>Maj</kbd>+<kbd>D</kbd> mode dev · <kbd>Maj</kbd>+<kbd>V</kbd> Street View ·
-          <kbd>Z</kbd> perspectiva · <kbd>O</kbd><kbd>K</kbd><kbd>L</kbd><kbd>Ñ</kbd> càmera · <kbd>Esc</kbd> opcions
+        <!-- Les dues pestanyes ocupen la mateixa cel·la: el modal fa sempre l'alçada de la més llarga. -->
+        <div class="options-tabpanels">
+          <div class="options-tabpanel" role="tabpanel" id="opt-panel-general" aria-labelledby="opt-tab-general">
+            <h3 class="options-section" data-i18n="opt.driving">Conducció</h3>
+            <label class="option">
+              <input type="checkbox" id="opt-manual-gears" />
+              <span data-i18n="opt.manualGears">Canvi de marxes manual</span>
+            </label>
+            <h3 class="options-section" data-i18n="opt.sound">So</h3>
+            <label class="option">
+              <input type="checkbox" id="opt-engine-sound" checked />
+              <span data-i18n="opt.engineSound">So del motor</span>
+            </label>
+            <h3 class="options-section" data-i18n="opt.interface">Interfície</h3>
+            <label class="option">
+              <span data-i18n="opt.language">Idioma</span>
+              <select id="opt-language">
+                <option value="ca" lang="ca">Català</option>
+                <option value="es" lang="es">Castellano</option>
+              </select>
+            </label>
+            <label class="option">
+              <input type="checkbox" id="opt-hide-street-names" />
+              <span data-i18n="opt.hideStreetNames">Amaga els noms dels carrers</span>
+            </label>
+            <h3 class="options-section" data-i18n="opt.hud">HUD</h3>
+            <label class="option">
+              <input type="checkbox" id="opt-hide-minimap" />
+              <span data-i18n="opt.hideMinimap">Amaga el minimapa</span>
+            </label>
+            <label class="option">
+              <input type="checkbox" id="opt-hide-speedometer" />
+              <span data-i18n="opt.hideSpeedometer">Amaga el velocímetre</span>
+            </label>
+            <label class="option">
+              <input type="checkbox" id="opt-hide-coords" />
+              <span data-i18n="opt.hideCoords">Amaga les coordenades</span>
+            </label>
+            <label class="option">
+              <input type="checkbox" id="opt-hide-fps" />
+              <span data-i18n="opt.hideFps">Amaga el comptador de FPS</span>
+            </label>
+          </div>
+          <div class="options-tabpanel" role="tabpanel" id="opt-panel-graphics" aria-labelledby="opt-tab-graphics" hidden>
+            <label class="option">
+              <input type="checkbox" id="opt-motion-blur" />
+              <span data-i18n="opt.motionBlur">Desenfoc de moviment</span>
+            </label>
+            <label class="option">
+              <input type="checkbox" id="opt-air-particles" checked />
+              <span data-i18n="opt.airParticles">Partícules de l'aire</span>
+            </label>
+            <label class="option" title="De lluny es veu a través de les copes, amb una mica de gra" data-i18n-title="opt.foliageHashTitle">
+              <input type="checkbox" id="opt-foliage-hash" checked />
+              <span data-i18n="opt.foliageHash">Fulles translúcides de lluny</span>
+            </label>
+            <label class="option">
+              <span data-i18n="opt.treeDetail">Arbres detallats</span>
+              <select id="opt-tree-detail">
+                <option value="70" data-i18n="opt.upTo70">fins a 70 m</option>
+                <option value="150" data-i18n="opt.upTo150">fins a 150 m</option>
+                <option value="250" data-i18n="opt.upTo250">fins a 250 m</option>
+              </select>
+            </label>
+            <label class="option">
+              <span data-i18n="opt.fpsCap">Límit de fotogrames</span>
+              <select id="opt-fps-cap">
+                <option value="30">30 FPS</option>
+                <option value="60">60 FPS</option>
+                <option value="0" data-i18n="opt.noLimit">Sense límit</option>
+              </select>
+            </label>
+          </div>
+          <div class="options-tabpanel" role="tabpanel" id="opt-panel-controls" aria-labelledby="opt-tab-controls" hidden>
+            <dl class="controls-list touch-only" aria-label="Controls tàctils" data-i18n-aria="opt.controlsTouch">
+              <dt data-i18n="ctl.tSteerKey"></dt><dd data-i18n="ctl.steer"></dd>
+              <dt data-i18n="ctl.tThrottleKey"></dt><dd data-i18n="ctl.tThrottle"></dd>
+              <dt data-i18n="ctl.tHopKey"></dt><dd data-i18n="ctl.hop"></dd>
+              <dt data-i18n="ctl.tShiftKey"></dt><dd data-i18n="ctl.tShift"></dd>
+              <dt data-i18n="ctl.tTopKey"></dt><dd data-i18n="ctl.tTop"></dd>
+              <dt data-i18n="ctl.tMinimapKey"></dt><dd data-i18n="ctl.tMinimap"></dd>
+            </dl>
+            <dl class="controls-list desktop-only" aria-label="Controls del joc" data-i18n-aria="opt.controlsGame">
+              <dt><kbd>W</kbd></dt><dd data-i18n="ctl.accel"></dd>
+              <dt><kbd>S</kbd></dt><dd data-i18n="ctl.brake"></dd>
+              <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd data-i18n="ctl.steer"></dd>
+              <dt><kbd data-i18n="key.space">Espai</kbd></dt><dd data-i18n="ctl.hop"></dd>
+              <dt><kbd>E</kbd> <kbd>Q</kbd></dt><dd data-i18n="ctl.shift"></dd>
+              <dt><kbd>R</kbd></dt><dd data-i18n="ctl.respawn"></dd>
+              <dt><kbd data-i18n="key.shift">Maj</kbd> + <kbd>R</kbd></dt><dd data-i18n="ctl.start"></dd>
+              <dt><kbd>I</kbd></dt><dd data-i18n="ctl.autopilot"></dd>
+              <dt><kbd>M</kbd></dt><dd data-i18n="ctl.map"></dd>
+              <dt><kbd>Z</kbd></dt><dd data-i18n="ctl.perspective"></dd>
+              <dt><kbd>O</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>Ñ</kbd></dt><dd data-i18n="ctl.camera"></dd>
+              <dt><kbd>Esc</kbd></dt><dd data-i18n="ctl.options"></dd>
+              <dt><kbd data-i18n="key.shift">Maj</kbd> + <kbd>D</kbd></dt><dd data-i18n="ctl.dev"></dd>
+              <dt><kbd data-i18n="key.shift">Maj</kbd> + <kbd>V</kbd></dt><dd data-i18n="ctl.streetview"></dd>
+            </dl>
+          </div>
         </div>
-        <p class="hint desktop-only">Esc per tancar</p>
-        <button id="options-close" type="button" aria-label="Tancar les opcions">×</button>
+        <p class="hint desktop-only" data-i18n="opt.escToClose">Esc per tancar</p>
+        <button id="options-close" type="button" aria-label="Tancar les opcions" data-i18n-aria="opt.close">×</button>
       </div>
     </div>
     <div id="touch" hidden>
-      <div id="touch-steer" class="slider" role="slider" aria-label="Volant" aria-orientation="horizontal" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div class="knob"></div></div>
-      <div id="touch-throttle" class="slider" role="slider" aria-label="Accelerador: amunt accelera, avall frena i fa marxa enrere" aria-orientation="vertical" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
+      <div id="touch-steer" class="slider" role="slider" aria-label="Volant" data-i18n-aria="touch.steer" aria-orientation="horizontal" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div class="knob"></div></div>
+      <div id="touch-throttle" class="slider" role="slider" aria-label="Accelerador: amunt accelera, avall frena i fa marxa enrere" data-i18n-aria="touch.throttle" aria-orientation="vertical" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
         <svg class="up-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
         <svg class="down-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
         <div class="knob"></div>
       </div>
-      <button id="touch-hop" type="button" aria-label="Saltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
-      <button id="touch-shift-up" type="button" aria-label="Pujar de marxa" hidden>+</button>
-      <button id="touch-shift-down" type="button" aria-label="Baixar de marxa" hidden>−</button>
+      <button id="touch-hop" type="button" aria-label="Saltar" data-i18n-aria="touch.hop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
+      <button id="touch-shift-up" type="button" aria-label="Pujar de marxa" data-i18n-aria="touch.shiftUp" hidden>+</button>
+      <button id="touch-shift-down" type="button" aria-label="Baixar de marxa" data-i18n-aria="touch.shiftDown" hidden>−</button>
       <div id="touch-actions">
-        <button id="touch-options" type="button" aria-label="Opcions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
-        <button id="touch-camera" type="button" aria-label="Canviar la perspectiva"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/></svg></button>
-        <button id="touch-respawn" type="button" aria-label="Tornar al carrer més proper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg></button>
-        <button id="touch-autopilot" type="button" aria-label="Autopilot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10.2 11L3.5 9M13.8 11l6.7-2"/></svg></button>
+        <button id="touch-options" type="button" aria-label="Opcions" data-i18n-aria="touch.options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+        <button id="touch-camera" type="button" aria-label="Canviar la perspectiva" data-i18n-aria="touch.camera"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/></svg></button>
+        <button id="touch-respawn" type="button" aria-label="Tornar al carrer més proper" data-i18n-aria="touch.respawn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg></button>
+        <button id="touch-autopilot" type="button" aria-label="Autopilot" data-i18n-aria="touch.autopilot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10.2 11L3.5 9M13.8 11l6.7-2"/></svg></button>
       </div>
     </div>
-    <div id="credit" hidden>Ortofoto PNOA © Instituto Geográfico Nacional (CC BY 4.0) · marges © Esri, Maxar · Mapes © OpenStreetMap · Edificis i parcel·les © Dirección General del Catastro · Escut © Totemkin (CC BY-SA 3.0)</div>
-    <div id="hud" hidden aria-live="polite" title="Clic per copiar les coordenades i l'orientació"><span id="hud-coords">—</span></div>
+    <div id="credit" hidden data-i18n="credit">Ortofoto PNOA © Instituto Geográfico Nacional (CC BY 4.0) · marges © Esri, Maxar · Mapes © OpenStreetMap · Edificis i parcel·les © Dirección General del Catastro · Escut © Totemkin (CC BY-SA 3.0)</div>
+    <div id="hud" hidden aria-live="polite" title="Clic per copiar les coordenades i l'orientació" data-i18n-title="hud.title"><span id="hud-coords">—</span></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

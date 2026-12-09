@@ -53,6 +53,7 @@ import {
   type EzPlace,
 } from "./ezTrees";
 import { bakeImpostors, buildImpostors, impostorAtlas } from "./impostors";
+import { type Lang, setLang, t } from "./i18n";
 
 type SpawnData = {
   position: { x: number; y: number; z: number };
@@ -123,7 +124,14 @@ const keys = new Set<string>();
 // --- Opcions (tecla O): es desen al navegador ---
 
 type Settings = {
+  /** Idioma de la interfície. */
+  language: Lang;
   hideStreetNames: boolean;
+  /** Amaga el minimapa (el mapa gran, amb la M, continua funcionant). */
+  hideMinimap: boolean;
+  hideSpeedometer: boolean;
+  hideCoords: boolean;
+  hideFps: boolean;
   motionBlur: boolean;
   airParticles: boolean;
   manualGears: boolean;
@@ -139,7 +147,12 @@ const SETTINGS_KEY = "abraveses-racing.settings";
 
 function loadSettings(): Settings {
   const defaults: Settings = {
+    language: "ca",
     hideStreetNames: false,
+    hideMinimap: false,
+    hideSpeedometer: false,
+    hideCoords: false,
+    hideFps: false,
     motionBlur: false,
     airParticles: true,
     manualGears: false,
@@ -166,6 +179,16 @@ function saveSettings(): void {
 }
 
 const settings = loadSettings();
+
+/** Opcions per amagar cada element de l'HUD: casella, ajust i classe de `<html>` que l'amaga (CSS). */
+const HUD_TOGGLES = [
+  { input: "opt-hide-minimap", key: "hideMinimap", cls: "no-minimap" },
+  { input: "opt-hide-speedometer", key: "hideSpeedometer", cls: "no-speedometer" },
+  { input: "opt-hide-coords", key: "hideCoords", cls: "no-coords" },
+  { input: "opt-hide-fps", key: "hideFps", cls: "no-fps" },
+] as const;
+setLang(settings.language);
+setLoading(t("loading.village"));
 
 const scene = new THREE.Scene();
 // Color de reserva: la cúpula del cel tapa el fons i la boira pren el color del cel (vegeu sky.ts).
@@ -2932,7 +2955,7 @@ async function loadWorld(): Promise<void> {
       throw new Error("world.glb és un punter de Git LFS, no el model");
     }
   }
-  setLoading("Muntant el poble…");
+  setLoading(t("loading.mount"));
   await nextPaint();
   const gltf = await loader.parseAsync(gunzipWorld(buffer), "");
   const world = gltf.scene;
@@ -3418,7 +3441,7 @@ houseTooltip?.addEventListener("click", () => {
 // --- Minimapa: vista cenital orientada amb el kart, zoom segons la velocitat ---
 
 const MINIMAP_PX = 200;
-const MINIMAP_MARGIN = 16;
+const MINIMAP_MARGIN = 20;
 // Al mòbil és més petit (ha de coincidir amb `.touch #minimap` a index.html).
 const MINIMAP_TOUCH_PX = 110;
 const MINIMAP_TOUCH_MARGIN = 8;
@@ -3458,6 +3481,15 @@ hudScene.add(minimapQuad);
 
 const minimapCanvas = document.getElementById("minimap") as HTMLCanvasElement | null;
 const minimapCtx = minimapCanvas?.getContext("2d") ?? null;
+// Punxa del nord: canvas sense retall rodó, més gran que el minimapa (ha de coincidir amb
+// `#minimap-north` a index.html), perquè la punta surti fora del cercle.
+const minimapNorthCanvas = document.getElementById("minimap-north") as HTMLCanvasElement | null;
+const minimapNorthCtx = minimapNorthCanvas?.getContext("2d") ?? null;
+const MINIMAP_NORTH_PAD = 22;
+/** Gruix de la vora blanca del minimapa (px CSS). */
+const MINIMAP_RING_PX = 2;
+const MINIMAP_TOUCH_NORTH_PAD = 10;
+let minimapNorthPad = MINIMAP_NORTH_PAD;
 const streetLabels: StreetLabel[] = [];
 const streetLines: { name: string; points: [number, number][] }[] = [];
 const roadPolylines: [number, number][][] = [];
@@ -3493,6 +3525,12 @@ function layoutMinimap(): void {
   if (minimapCanvas) {
     minimapCanvas.width = px;
     minimapCanvas.height = px;
+  }
+  minimapNorthPad = touchLayout ? MINIMAP_TOUCH_NORTH_PAD : MINIMAP_NORTH_PAD;
+  if (minimapNorthCanvas) {
+    const npx = Math.round((minimapPx + 2 * minimapNorthPad) * dpr);
+    minimapNorthCanvas.width = npx;
+    minimapNorthCanvas.height = npx;
   }
 }
 
@@ -3706,7 +3744,7 @@ function drawMinimapOverlay(): void {
 
   ctx.beginPath();
   ctx.arc(r, r, r - 2 * dpr, 0, Math.PI * 2);
-  ctx.lineWidth = 3 * dpr;
+  ctx.lineWidth = MINIMAP_RING_PX * dpr;
   ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
   ctx.stroke();
   drawCompass(ctx, r, dpr);
@@ -3719,8 +3757,6 @@ function drawCompass(ctx: CanvasRenderingContext2D, r: number, dpr: number): voi
   const b = toMinimapPx(kart.position.x, kart.position.y, kart.position.z - 10, projB, size);
   const north = Math.atan2(b.y - a.y, b.x - a.x);
   const ring = r - 2 * dpr;
-  // El canvas és circular (border-radius): el distintiu ha de cabre sencer a dins.
-  const badgeR = 11 * dpr;
 
   ctx.save();
   ctx.translate(r, r);
@@ -3734,18 +3770,67 @@ function drawCompass(ctx: CanvasRenderingContext2D, r: number, dpr: number): voi
     ctx.stroke();
   }
 
-  const nx = Math.cos(north) * (ring - badgeR);
-  const ny = Math.sin(north) * (ring - badgeR);
+  ctx.restore();
+  drawNorthSpike(north, ring / dpr);
+}
+
+/** Punxa negra cap al nord, tota fora del cercle: la base segueix la vora del minimapa. */
+function drawNorthSpike(north: number, ringCss: number): void {
+  if (!minimapNorthCanvas || !minimapNorthCtx) {
+    return;
+  }
+  const ctx = minimapNorthCtx;
+  const size = minimapNorthCanvas.width;
+  const dpr = size / (minimapPx + 2 * minimapNorthPad);
+  ctx.clearRect(0, 0, size, size);
+  // Al mòbil el minimapa és més petit: la punxa s'hi encongeix, però no tant.
+  const s = Math.max(0.6, minimapPx / MINIMAP_PX) * dpr;
+  // La base, 1 px per fora de la cara interior de la vora blanca del minimapa (centrada a `ringCss`):
+  // la punxa la tapa i hi posa una línia fina.
+  const base = (ringCss - MINIMAP_RING_PX / 2 + 1) * dpr;
+  // La punta queda a 1 px de la vora de la pantalla quan el nord apunta amunt.
+  const tip = (ringCss + minimapNorthPad - 1) * dpr;
+  const halfW = 23 * s;
+  const halfA = Math.asin(Math.min(1, halfW / base));
+  const left = { x: Math.cos(halfA) * base, y: Math.sin(halfA) * base };
+
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.save();
+  ctx.rotate(north);
   ctx.beginPath();
-  ctx.arc(nx, ny, badgeR, 0, Math.PI * 2);
-  ctx.fillStyle = "#d8322b";
+  ctx.moveTo(tip, 0);
+  ctx.lineTo(left.x, left.y);
+  ctx.arc(0, 0, base, halfA, -halfA, true);
+  ctx.closePath();
+  ctx.fillStyle = "#111111";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+  ctx.shadowBlur = 4 * dpr;
   ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.lineJoin = "round";
+  // Els dos costats, amb la vora de 2 px.
+  ctx.beginPath();
+  ctx.moveTo(left.x, left.y);
+  ctx.lineTo(tip, 0);
+  ctx.lineTo(left.x, -left.y);
+  ctx.lineWidth = 2 * dpr;
   ctx.stroke();
+  // La base, fina.
+  ctx.beginPath();
+  ctx.arc(0, 0, base, halfA, -halfA, true);
+  ctx.lineWidth = 1 * dpr;
+  ctx.stroke();
+  ctx.restore();
+
+  // La N, dreta (sense girar), a la part ampla de la punxa.
+  const d = base + (tip - base) * 0.4;
   ctx.fillStyle = "#ffffff";
-  ctx.font = `700 ${12 * dpr}px system-ui, sans-serif`;
+  ctx.font = `800 ${12 * s}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("N", nx, ny + 0.5 * dpr);
+  ctx.fillText("N", Math.cos(north) * d, Math.sin(north) * d + 0.5 * dpr);
   ctx.restore();
 }
 
@@ -3811,7 +3896,8 @@ function updateCurrentStreet(dt: number): void {
   }
 }
 
-/** El minimapa s'actualitza a ~20 Hz: a l'ull no es nota i estalvia un render complet de cada tres. */
+/** La textura del minimapa es refà a ~20 Hz (estalvia un render complet de cada tres); entre renders,
+ * `updateMinimapUv()` la gira i la desplaça amb la càmera. */
 const MINIMAP_INTERVAL_MS = 50;
 let lastMinimapRender = -Infinity;
 
@@ -3839,7 +3925,64 @@ function beginMapView(): () => void {
   };
 }
 
+// Càmera del minimapa a l'últim render de la textura: centre, eixos de la pantalla (dreta i amunt,
+// en x/z del món) i mitja amplada vista.
+const minimapShot = { cx: 0, cz: 0, rx: 1, rz: 0, ux: 0, uz: -1, half: 1 };
+const minimapCamAxis = new THREE.Vector3();
+
+function readMinimapCam(out: typeof minimapShot): void {
+  const e = minimapCam.matrixWorld.elements;
+  out.cx = minimapCam.position.x;
+  out.cz = minimapCam.position.z;
+  minimapCamAxis.set(e[0], e[1], e[2]);
+  out.rx = minimapCamAxis.x;
+  out.rz = minimapCamAxis.z;
+  minimapCamAxis.set(e[4], e[5], e[6]);
+  out.ux = minimapCamAxis.x;
+  out.uz = minimapCamAxis.z;
+  out.half = minimapHalf;
+}
+
+const minimapNow = { ...minimapShot };
+
+/** Entre dos renders de la textura (20 Hz), la gira i la desplaça fins on és la càmera ara: el mapa
+ * gira suau a cada fotograma sense refer el render de l'escena. */
+function updateMinimapUv(): void {
+  readMinimapCam(minimapNow);
+  const a = minimapShot;
+  const b = minimapNow;
+  const k = b.half / a.half;
+  const rr = b.rx * a.rx + b.rz * a.rz;
+  const ur = b.ux * a.rx + b.uz * a.rz;
+  const ru = b.rx * a.ux + b.rz * a.uz;
+  const uu = b.ux * a.ux + b.uz * a.uz;
+  const dx = b.cx - a.cx;
+  const dz = b.cz - a.cz;
+  const offR = (dx * a.rx + dz * a.rz) / (2 * a.half);
+  const offU = (dx * a.ux + dz * a.uz) / (2 * a.half);
+  const tex = minimapTarget.texture;
+  tex.matrixAutoUpdate = false;
+  tex.matrix.set(
+    k * rr, k * ur, 0.5 + offR - 0.5 * k * (rr + ur),
+    k * ru, k * uu, 0.5 + offU - 0.5 * k * (ru + uu),
+    0, 0, 1,
+  );
+}
+
+/** Amaga els elements de l'HUD que les opcions demanen (CSS `html.no-…`). Sense minimapa, a més,
+ * no es fa cap render del mapa. */
+function applyHudVisibility(): void {
+  for (const h of HUD_TOGGLES) {
+    document.documentElement.classList.toggle(h.cls, settings[h.key]);
+  }
+  lastMinimapRender = -Infinity; // en tornar a mostrar el minimapa, es refà de seguida
+}
+applyHudVisibility();
+
 function renderMinimap(now: number): void {
+  if (settings.hideMinimap) {
+    return;
+  }
   if (now - lastMinimapRender >= MINIMAP_INTERVAL_MS) {
     lastMinimapRender = now;
     const endMapView = beginMapView();
@@ -3849,8 +3992,11 @@ function renderMinimap(now: number): void {
     renderer.setRenderTarget(null);
     renderer.shadowMap.autoUpdate = true;
     endMapView();
-    drawMinimapOverlay();
+    readMinimapCam(minimapShot);
   }
+  updateMinimapUv();
+  // Rètols, kart i punxa del nord, a cada fotograma: van amb la càmera d'ara, com la textura girada.
+  drawMinimapOverlay();
   // El quad del HUD sí que cal cada fotograma: el render principal esborra la pantalla.
   renderer.autoClear = false;
   renderer.render(hudScene, hudCam);
@@ -4098,9 +4244,7 @@ function drawBigMap(): void {
   drawScaleBar(ctx, size, dpr);
   drawBigMapNorth(ctx, size, dpr);
 
-  let hint = touch.enabled
-    ? "Toca a prop d'un carrer per reaparèixer"
-    : "Roda: zoom · Arrossega: moure · Clic a prop d'un carrer: reaparèixer · M o Esc: tancar";
+  let hint = touch.enabled ? t("map.hintTouch") : t("map.hintDesktop");
   if (hoverPx && hoverPick && !mapDrag?.moved) {
     const [hx, hy] = hoverPx;
     const ok = hoverPick.dist <= RESPAWN_MAX_M;
@@ -4120,9 +4264,9 @@ function drawBigMap(): void {
       ctx.fillStyle = "rgba(120, 255, 160, 0.25)";
       ctx.fill();
       drawArrow(ctx, p.x, p.y, hoverPick.heading, dpr, "#78ffa0");
-      hint = "Clic per reaparèixer aquí";
+      hint = t("map.hintHere");
     } else {
-      hint = "Fora de la zona circulable";
+      hint = t("map.hintOut");
     }
   }
   if (bigMapHint) {
@@ -4569,6 +4713,9 @@ const engineAudio = new EngineAudio();
 engineAudio.setEnabled(settings.engineSound);
 
 function updateSpeedometer(): void {
+  if (settings.hideSpeedometer) {
+    return;
+  }
   speedometer.update({
     speed: state.speed,
     rpm: gearbox.rpm,
@@ -4639,7 +4786,7 @@ async function copyHudCoords(): Promise<void> {
     return;
   }
   hudCoordsCopiedUntil = performance.now() + 1200;
-  hudCoordsEl.textContent = "Copiat al porta-retalls";
+  hudCoordsEl.textContent = t("hud.copied");
   hudEl?.classList.add("copied");
   window.setTimeout(() => {
     hudEl?.classList.remove("copied");
@@ -5086,6 +5233,7 @@ function setSplitView(on: boolean): void {
   onResize();
 }
 const optionsModal = document.getElementById("options");
+const optLanguage = document.getElementById("opt-language") as HTMLSelectElement | null;
 const optHideStreetNames = document.getElementById("opt-hide-street-names") as HTMLInputElement | null;
 const optMotionBlur = document.getElementById("opt-motion-blur") as HTMLInputElement | null;
 const optAirParticles = document.getElementById("opt-air-particles") as HTMLInputElement | null;
@@ -5095,6 +5243,41 @@ const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputE
 const optTreeDetail = document.getElementById("opt-tree-detail") as HTMLSelectElement | null;
 const optFpsCap = document.getElementById("opt-fps-cap") as HTMLSelectElement | null;
 let optionsOpen = false;
+// Pestanyes del modal d'opcions (General, Gràfics). La triada es manté entre obertures.
+const optionTabs = Array.from(optionsModal?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
+
+function selectOptionsTab(tab: HTMLButtonElement, focus = false): void {
+  for (const t of optionTabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    const panel = document.getElementById(t.getAttribute("aria-controls") ?? "");
+    if (panel) {
+      panel.hidden = !on;
+    }
+  }
+  if (focus) {
+    tab.focus();
+  }
+}
+for (const tab of optionTabs) {
+  tab.addEventListener("click", () => selectOptionsTab(tab));
+  // Fletxes, Inici i Fi canvien de pestanya, com a qualsevol tablist.
+  tab.addEventListener("keydown", (e) => {
+    const i = optionTabs.indexOf(tab);
+    const n = optionTabs.length;
+    const next =
+      e.key === "ArrowRight" ? (i + 1) % n
+      : e.key === "ArrowLeft" ? (i - 1 + n) % n
+      : e.key === "Home" ? 0
+      : e.key === "End" ? n - 1
+      : -1;
+    if (next >= 0) {
+      e.preventDefault();
+      selectOptionsTab(optionTabs[next], true);
+    }
+  });
+}
 
 function toggleOptions(open: boolean): void {
   if (!optionsModal || open === optionsOpen) {
@@ -5105,8 +5288,17 @@ function toggleOptions(open: boolean): void {
   touch.reset();
   optionsModal.hidden = !open;
   if (open) {
+    if (optLanguage) {
+      optLanguage.value = settings.language;
+    }
     if (optHideStreetNames) {
       optHideStreetNames.checked = settings.hideStreetNames;
+    }
+    for (const h of HUD_TOGGLES) {
+      const input = document.getElementById(h.input) as HTMLInputElement | null;
+      if (input) {
+        input.checked = settings[h.key];
+      }
     }
     if (optMotionBlur) {
       optMotionBlur.checked = settings.motionBlur;
@@ -5129,12 +5321,20 @@ function toggleOptions(open: boolean): void {
     if (optFpsCap) {
       optFpsCap.value = String(settings.fpsCap);
     }
-    optHideStreetNames?.focus();
+    optionTabs.find((t) => t.getAttribute("aria-selected") === "true")?.focus();
   } else {
     renderer.domElement.focus();
   }
 }
 
+optLanguage?.addEventListener("change", () => {
+  settings.language = optLanguage.value === "es" ? "es" : "ca";
+  saveSettings();
+  setLang(settings.language);
+  if (bigMapOpen) {
+    refreshBigMap(); // la pista del mapa es torna a escriure amb l'idioma nou
+  }
+});
 optHideStreetNames?.addEventListener("change", () => {
   settings.hideStreetNames = optHideStreetNames.checked;
   saveSettings();
@@ -5144,6 +5344,14 @@ optHideStreetNames?.addEventListener("change", () => {
   }
   lastMinimapRender = -Infinity; // redibuixa el minimapa amb o sense noms de seguida
 });
+for (const h of HUD_TOGGLES) {
+  const input = document.getElementById(h.input) as HTMLInputElement | null;
+  input?.addEventListener("change", () => {
+    settings[h.key] = input.checked;
+    saveSettings();
+    applyHudVisibility();
+  });
+}
 optMotionBlur?.addEventListener("change", () => {
   settings.motionBlur = optMotionBlur.checked;
   saveSettings();
@@ -5516,14 +5724,14 @@ async function boot(): Promise<void> {
     buildKartVisual(kart);
     mergeStaticParts(kart);
     markLoad("cotxe, spawn i meta");
-    setLoading("Carregant el poble…");
+    setLoading(t("loading.village"));
     await nextPaint();
     await loadWorld();
     markLoad("món");
     if (worldOriginUtm) {
       await loadVegetationMap(worldOriginUtm);
     }
-    setLoading("Plantant arbres i horts…");
+    setLoading(t("loading.trees"));
     await nextPaint();
     await Promise.all([loadTrees(), loadVillage(), loadStreets(), loadHouseCards()]);
     markLoad("vegetació i carrers");
@@ -5534,7 +5742,7 @@ async function boot(): Promise<void> {
     // La vegetació de prop del punt de sortida, ja; la resta es va construint mentre es juga.
     cullByDistance(performance.now(), Infinity, 160);
     markLoad("vegetació propera");
-    advanceLoading(0.03, "Preparant el paisatge…");
+    advanceLoading(0.03, t("loading.landscape"));
     await nextPaint();
     await Promise.all(orthoLoads);
     markLoad("ortofotos");
@@ -5550,6 +5758,7 @@ async function boot(): Promise<void> {
     }
     document.getElementById("credit")?.removeAttribute("hidden");
     minimapCanvas?.removeAttribute("hidden");
+    minimapNorthCanvas?.removeAttribute("hidden");
     touch.show();
     engineAudio.arm();
     renderer.domElement.focus();
@@ -5562,7 +5771,7 @@ async function boot(): Promise<void> {
     });
   } catch (err) {
     document.getElementById("loading")?.classList.add("failed");
-    setLoading("No s'ha pogut carregar el món. Executa: python tools/mapgen/build_world.py --all");
+    setLoading(t("loading.failed"));
     console.error(err);
   }
 }
