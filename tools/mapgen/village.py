@@ -2495,7 +2495,34 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                 for u0, u1 in spans:
                     caps.append(_tile_ridge(a, ang, u0, u1, top(u0), thick + 2 * float(tl.get("over_m", 0.1)),
                                             float(tl.get("height_m", 0.2)), _lin(tl.get("color", (176, 110, 82))), k=(zb - za) / seg))
-            if spec and spec.get("rail_m"):
+            if spec and spec.get("rail_m") and spec.get("rail_style") == "mesh":
+                # Tanca de malla per damunt del mur (horts): pals galvanitzats cada `post_m`,
+                # filferro de dalt i de baix i malla en quadrícula de `grid_m`. Sense col·lisió.
+                rh = float(spec["rail_m"])
+                rc = _srgb_to_linear(spec.get("rail", [150, 154, 152]))[:3]
+                post_m = float(spec.get("post_m", 2.5))
+                grid = float(spec.get("grid_m", 0.2))
+                k = (zb - za) / seg
+                for u0, u1 in spans:
+                    u0, u1 = max(u0, 0.0), min(u1, seg)
+                    if u1 - u0 < 0.2:
+                        continue
+                    npost = max(1, int(round((u1 - u0) / post_m)))
+                    for j in range(npost + 1):
+                        u = u0 + (u1 - u0) * j / npost
+                        u = min(max(u, u0 + 0.03), u1 - 0.03)
+                        caps.append(_tapia_box(a, ang, u - 0.025, u + 0.025, top(u) - 0.05, top(u) + rh + 0.05, -0.025, 0.025, rc))
+                    for zz in (0.06, rh - 0.01):
+                        caps.append(_tapia_box(a, ang, u0, u1, top(u0) + zz - 0.006, top(u0) + zz + 0.006, -0.006, 0.006, rc,
+                                               k=k, u_ref=u0))
+                    for j in range(1, int((u1 - u0) / grid)):
+                        u = u0 + j * grid
+                        caps.append(_tapia_box(a, ang, u - 0.005, u + 0.005, top(u) + 0.06, top(u) + rh - 0.01, 0.01, 0.02, rc))
+                    for j in range(1, int(rh / grid)):
+                        zz = j * grid
+                        caps.append(_tapia_box(a, ang, u0, u1, top(u0) + zz - 0.005, top(u0) + zz + 0.005, 0.01, 0.02, rc,
+                                               k=k, u_ref=u0))
+            elif spec and spec.get("rail_m"):
                 # Reixa per damunt del mur: barrots i un travesser, sense col·lisió.
                 rh = float(spec["rail_m"])
                 rc = _srgb_to_linear(spec.get("rail", [36, 36, 38]))

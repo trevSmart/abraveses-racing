@@ -376,7 +376,10 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    queden panells de malla recolzats, sense col·lisió. `pillars` posa pilars (amb capitell en punta) als
    extrems de cada tram i a banda i banda de cada portal. Pot ser una llista; un pilar amb `near`
    (punts UTM) només va en aquests punts, `material` en canvia el del mur i `cap: none` el deixa
-   sense capitell.
+   sense capitell. `rail_style: mesh` fa de la reixa (`rail_m`) una tanca de malla d'hort: pals
+   galvanitzats cada `post_m` (2,5 m) i malla en quadrícula de `grid_m` (0,2 m), sense col·lisió.
+   Un mur que no és la vora de cap parcel·la (la vorada d'una placeta) porta `line` (punts UTM) en
+   lloc de `parcel`: la cara de fora és la línia i el gruix va a l'esquerra del sentit.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
    `building_walls_stone`, el bloc `building_walls_block` i la tova `building_walls_adobe`.
@@ -407,6 +410,11 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
   # entrada oberta amb panells de malla recolzats:
   # gates: [{near: [E, N], w: 3.7, open: true, mesh: {panels: 2, h_m: 1.7, lean_deg: 14, color: [r, g, b]}}]
   photo: "d'on surt l'alçada"
+  # tanca de malla d'hort damunt d'una vorada baixa:
+  # rail_m: 1.3
+  # rail_style: mesh
+  # sense parcel·la, amb traçat propi:
+  # line: [[E, N], [E, N]]
 ```
 
 ### Teulades vistes des de dalt (`roofs.yaml`)
@@ -502,9 +510,9 @@ Calle Santibáñez:
   l'OSM, sobre l'eix, fora d'aquest tram (la carretera fora del poble). `ref` la limita a les
   peces d'aquesta referència (el tram de la ZA-P-2547 dins la C. el Cristo, sense els ramals).
   `place: axis` la posa sempre sobre l'eix. S'interromp a les cruïlles amb altres carrers i als
-  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta al shader
-  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera, amb
-  vores mossegades i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
+  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta poc al shader
+  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera i
+  clara, amb la vora una mica tova i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
 - El poble (`village.py`) només veu la calçada de l'OSM, no l'afegida: si no, trauria les tàpies que
   hi toquen com si fossin dins la carretera.
 - Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres
@@ -568,7 +576,7 @@ Sèquia del camí de l'ermita:
 
 ## Arbres d'ez-tree
 
-Els frondosos, els fruiters i els chopos (pollancres) es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
+Els frondosos, els fruiters, els chopos (pollancres), els arbustos dels solars i l'herbassar es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
 (MIT): tronc i branques de debò, i fulles en rams. La resta d'arbres (encines, palmeres, xiprers)
 continuen sent els models fets a mà.
 
@@ -589,6 +597,19 @@ continuen sent els models fets a mà.
   - arbres de l'ortofoto (`main.ts`): `frondos` i `fruiter`, només a menys de 150 m de la càmera (70 m
     al mòbil), en cel·les de 40 m. Més enllà, la copa de cartró; mentre la cel·la d'ez-tree hi és,
     la instància de cartró del mateix arbre s'amaga (escala 0);
+  - `arbust` (Bush 1 i Bush 2, mata d'~1,3 m): tipus propi del mapa de vegetació, per als solars i
+    horts tancats (el `matoll` de sempre es queda als altres llocs). `node scripts/gen-eztree.mjs arbust`
+    regenera només aquesta espècie i deixa les altres com són a `trees.json`;
+  - `herba` (preset propi `eztree-presets/herba.json`, de Bush 2): mates de tiges seques que s'obren en
+    ventall, sense fulles (els rams d'el·lipses hi semblaven fulles seques). És l'`herbassar` del mapa de
+    vegetació, a tot arreu. Com els arbres de l'ortofoto, només en 3D a prop: cel·les de 40 m fins a 60 m
+    de la càmera (`EZ_NEAR_HERBASSAR_M`, o menys si l'opció «Arbres detallats» és més curta), i més
+    enllà els brins plans de sempre, amagats planta a planta on la cel·la d'ez-tree hi és
+    (`NEAR_ONLY` de `vegetation.ts`, `registerNearVegetation` de `main.ts`);
+  - un tram del mapa de vegetació pot portar `vary` (0–1: clapes de ~3,5 m més altes i més baixes, i
+    alçades diferents per planta), `scatter` (desplaçament de cada planta, en fraccions de l'espaiat;
+    0,35 per defecte), `gaps` (fracció de plantes que no es planten) i `height` (alçada sense
+    eixamplar-les): així no surt en fileres;
   - `chopo`: en 3D només a menys de 45 m (`EZ_NEAR_BY_KIND`), i fins a 450 m, **impostors**
     (`impostors.ts`). La copa és un 35% més ampla que la de cartró (`EZ_WIDEN`).
 - **Impostors**: en carregar, `bakeImpostors` fa la «foto» de cada variant des de 16 bandes (color sense
@@ -605,10 +626,10 @@ continuen sent els models fets a mà.
 
 ## Peces de carrer (`street_props.yaml`)
 
-Barreres, rètols, passos de vianants i marquesines, en un sol fitxer. `village.py` el llegeix i
+Barreres, rètols, passos de vianants, marquesines, taules de pícnic i bancs, en un sol fitxer. `village.py` el llegeix i
 fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la resta del món:
-`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk` i
-`prop_shelter` no en tenen. Les coordenades són UTM (EPSG:25830).
+`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk`,
+`prop_shelter`, `prop_picnic` i `prop_bench` no en tenen. Les coordenades són UTM (EPSG:25830).
 
 ```yaml
 - kind: guardrail          # barrera metàl·lica; pals cada ~2 m i una biga
@@ -628,6 +649,12 @@ fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la res
   length_m: 4.2
   depth_m: 1.6
   height_m: 2.35
+- kind: picnic             # taula de fusta amb dos bancs
+  at: [E, N]
+  heading: 80              # rumb del llarg de la taula
+- kind: bench              # banc de fusta amb respatller i potes de ferro
+  at: [E, N]
+  facing: 28               # rumb cap on mira qui s'hi asseu
 ```
 
 - El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
@@ -790,6 +817,11 @@ Tàpies amb fitxa (vegeu `walls.yaml`):
 - `0432828-pati`: mur de bloc ocre de 3,6 m amb remat vermell al voltant del pati (C. el Cristo).
 - Calle Santibáñez, tàpies de banda i banda: 17 fitxes més del recorregut de Street View (vegeu
   `data/carrers/santibanez/notes.md`).
+
+- C. Calzada, banda esquerra entrant per la C. Santibáñez (horts, 2026-12-09): `0032945-pedra`,
+  `0032945-nord`, `placeta-calzada-vorada`, `0032953-carrer`, `0233152-carrer`, `0233151-carrer`,
+  `0233150-carrer` i `0233149-carrer`, i la porteta de `0032944-carrer`. Recorregut, vegetació i
+  taules de l'àrea de descans a `data/carrers/calzada/notes.md`.
 
 - `0530101-reixa`, `0530106-tanca`, `0530103-balustres`, `0530501-bloc`, `0530112-portal`:
   tancaments del tram sud de la C. el Cristo (reixa del 26, tanca de Casa Gracia, balustres,

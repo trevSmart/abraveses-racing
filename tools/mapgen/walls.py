@@ -339,16 +339,27 @@ def resolve_wall_specs(specs: dict, parcels, roads, ox: float, oy: float) -> lis
     """Línies locals de cada fitxa, amb la cara de fora sobre la vora cadastral.
 
     `along: street` agafa les vores de la parcel·la que surten a un carrer. `near` (UTM) en
-    tria una, i `length_m` en retalla un tram centrat en el punt.
+    tria una, i `length_m` en retalla un tram centrat en el punt. `line` (punts UTM) és un traçat
+    propi, sense parcel·la.
     """
     jobs = []
     for key, spec in specs.items():
-        poly = _parcel_geom(parcels, str(spec.get("parcel", "")))
-        if poly is None:
-            continue
-        edges = _edges(poly)
         chosen: list[LineString] = []
-        if spec.get("along") == "street":
+        if spec.get("line"):
+            # Traçat propi (UTM), sense parcel·la: una vorada o un ampit d'un espai que no és de
+            # ningú (una placeta). La cara de fora és la línia i el gruix va a l'esquerra del sentit.
+            pts = [(float(e) - ox, float(n) - oy) for e, n in spec["line"]]
+            poly = LineString(pts).buffer(3.0, single_sided=True)
+            edges = []
+            chosen = [LineString([a, b]) for a, b in zip(pts[:-1], pts[1:])]
+        else:
+            poly = _parcel_geom(parcels, str(spec.get("parcel", "")))
+            if poly is None:
+                continue
+            edges = _edges(poly)
+        if spec.get("line"):
+            pass
+        elif spec.get("along") == "street":
             for edge in edges:
                 a, b = np.array(edge.coords[0]), np.array(edge.coords[-1])
                 mid = (a + b) / 2

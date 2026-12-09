@@ -12,6 +12,7 @@ type Kind =
   | "erm"
   | "herbassar"
   | "matoll"
+  | "arbust"
   | "enfiladissa"
   | "gespa"
   | "fruiter"
@@ -34,6 +35,15 @@ type Stretch = {
   rowGap?: number;
   /** Mida dels arbres del tram (1 = la del model). */
   scale?: number;
+  /** Irregularitat de la mida (0–1): clapes de ~3,5 m més altes i més baixes, i cada planta una
+   * mica diferent de la del costat. Sense, tot el tram fa la mateixa mida (±14%). */
+  vary?: number;
+  /** Desplaçament a l'atzar de cada planta, en fraccions de l'espaiat (per defecte 0,35). */
+  scatter?: number;
+  /** Fracció de plantes que no es planten (clarianes). */
+  gaps?: number;
+  /** Alçada respecte de la del model, sense eixamplar-les (`scale` fa les dues coses). */
+  height?: number;
 };
 
 type Spot = {
@@ -71,6 +81,8 @@ type Place = {
   yaw: number;
   tilt: number;
   s: number;
+  /** Alçada respecte de la mida (`s`): les plantes d'un tram `vary` no són totes igual d'altes. */
+  hs?: number;
 };
 
 const foliage = foliageMap();
@@ -83,6 +95,22 @@ let pending: Place[] = [];
 function hash(x: number, z: number): number {
   const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
   return n - Math.floor(n);
+}
+
+/** Soroll de valor suau (0–1) en cel·les de `cell` metres: clapes que canvien a poc a poc. */
+function smoothNoise(x: number, z: number, cell: number): number {
+  const gx = x / cell;
+  const gz = z / cell;
+  const ix = Math.floor(gx);
+  const iz = Math.floor(gz);
+  const fx = gx - ix;
+  const fz = gz - iz;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sz = fz * fz * (3 - 2 * fz);
+  const v = (i: number, k: number) => hash(i * 1.31 + 0.17, k * 0.97 + 0.53);
+  const top = v(ix, iz) + (v(ix + 1, iz) - v(ix, iz)) * sx;
+  const bottom = v(ix, iz + 1) + (v(ix + 1, iz + 1) - v(ix, iz + 1)) * sx;
+  return top + (bottom - top) * sz;
 }
 
 function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -416,6 +444,11 @@ const PARTS: Record<PlantKind, Part[]> = {
     { geo: shrub.wood, mat: barkMaterial(0x7a6550) },
     { geo: shrub.leaf, mat: leafMaterial(0x5c7344) },
   ],
+  // Arbust d'ez-tree (sense el fitxer, el matoll de sempre).
+  arbust: [
+    { geo: shrub.wood, mat: barkMaterial(0x7a6550) },
+    { geo: shrub.leaf, mat: leafMaterial(0x58703f) },
+  ],
   erm: [{ geo: buildTuft(0.55, 0.1), mat: flatMaterial(0xc6ae78) }],
   herbassar: [{ geo: buildTuft(0.72, 0.22), mat: flatMaterial(0xb79a62) }],
   gespa: [{ geo: buildTuft(0.22, 0.07), mat: flatMaterial(0x4f8a3c) }],
@@ -444,6 +477,7 @@ const DEFAULT_SPACING: Partial<Record<Kind, number>> = {
   vega: 4.5,
   fruiter: 5,
   matoll: 2.2,
+  arbust: 1.8,
   erm: 1.5,
   herbassar: 0.8,
   gespa: 0.4,
@@ -528,23 +562,32 @@ export async function loadVegetationMap(origin: { x: number; y: number }): Promi
     const rows = depth <= 0.25 ? 1 : Math.max(1, Math.round(depth / rowGap));
     const rowStep = rows === 1 ? 0 : depth / (rows - 1);
     const steps = Math.max(1, Math.round(len / spacing));
+    const scatter = s.scatter ?? 0.35;
+    const vary = s.vary ?? 0;
     for (let i = 0; i <= steps; i++) {
       const along = (len * i) / steps;
       for (let row = 0; row < rows; row++) {
         const h = hash(ax + along, az + row * 3.1);
-        const jitterA = s.kind === "enfiladissa" || s.kind === "gespa" ? 0 : (h - 0.5) * spacing * 0.35;
-        const jitterL = s.kind === "enfiladissa" ? 0 : (hash(az + along, ax + row) - 0.5) * (rowGap * 0.35);
+        if (s.gaps && hash(az + row * 7.7, ax + along * 1.3) < s.gaps) {
+          continue;
+        }
+        const jitterA = s.kind === "enfiladissa" || s.kind === "gespa" ? 0 : (h - 0.5) * spacing * scatter;
+        const jitterL = s.kind === "enfiladissa" ? 0 : (hash(az + along, ax + row) - 0.5) * (rowGap * scatter);
         const lateral = sign * (offset + row * rowStep + jitterL);
         const x = ax + dx * (along + jitterA) + lx * lateral;
         const z = az + dz * (along + jitterA) + lz * lateral;
         const face = Math.atan2(-sign * lx, -sign * lz);
+        // Clapes: soroll suau (cel·les de 3,5 m) per a la mida, i una mica d'alçada per planta.
+        const patch = vary ? 1 + vary * (smoothNoise(x, z, 3.5) * 2 - 1) : 1;
+        const hs = (s.height ?? 1) * (vary ? 1 + vary * 0.6 * (hash(x * 1.7, z * 2.3) - 0.5) : 1);
         pending.push({
           kind: s.kind,
           x,
           z,
           yaw: s.kind === "enfiladissa" ? face : h * Math.PI * 2,
           tilt: s.kind === "panis" || s.kind === "erm" || s.kind === "herbassar" ? (h - 0.5) * 0.22 : 0,
-          s: (s.scale ?? 1) * (0.86 + h * 0.28),
+          s: (s.scale ?? 1) * (0.86 + h * 0.28) * patch,
+          hs,
         });
         if (s.kind === "enfiladissa") {
           pending.push({
@@ -589,20 +632,84 @@ const EZ: Partial<Record<PlantKind, { kind: EzKind; height: number; radius: numb
   filera: { kind: "fruiter", height: 2.9, radius: 2.1 },
   // Chopo de la vega: el d'ez-tree, de la mida dels de les plantacions (main.ts, `chopo`).
   vega: { kind: "chopo", height: 19, radius: 2.6 },
+  // Arbust de Bush 1 / Bush 2: mata d'1,3 m, una mica més ampla que alta.
+  arbust: { kind: "arbust", height: 1.3, radius: 0.85 },
+  // Herbassar sec: mata de tiges d'~0,85 m, ampla (sense el fitxer, els brins plans de sempre).
+  herbassar: { kind: "herba", height: 0.85, radius: 0.6 },
 };
 
 /** El color de fulla del tipus, amb la mateixa variació per arbre que els models de sempre. */
 function ezPlaces(kind: PlantKind, ez: { height: number; radius: number }, places: (Place & { y: number })[]): EzPlace[] {
-  const leaf = (PARTS[kind][1].mat as THREE.MeshStandardMaterial).color;
+  // Les fulles prenen el color de la part de fulla; l'herbassar només en té una (els brins).
+  const leaf = (PARTS[kind][PARTS[kind].length > 1 ? 1 : 0].mat as THREE.MeshStandardMaterial).color;
   return places.map((p, i) => ({
     x: p.x,
     y: p.y,
     z: p.z,
     yaw: p.yaw,
-    height: ez.height * p.s,
+    height: ez.height * p.s * (p.hs ?? 1),
     radius: ez.radius * p.s,
     tint: leaf.clone().multiplyScalar(0.9 + hash(p.x + i, p.z) * 0.2),
   }));
+}
+
+/**
+ * Tipus que van amb ez-tree només a prop de la càmera, com els arbres de l'ortofoto (main.ts): n'hi ha
+ * centenars i cada mata d'herba fa ~1.200 triangles. Lluny, el model de sempre.
+ */
+const NEAR_ONLY: ReadonlySet<PlantKind> = new Set(["herbassar"]);
+
+/** Un tipus «només a prop»: les mates d'ez-tree i el grup del model de sempre, en el mateix ordre. */
+export type NearVegetation = {
+  kind: PlantKind;
+  ezKind: EzKind;
+  places: EzPlace[];
+  barkMat: THREE.Material;
+  /** Model de sempre: una instància per planta, en l'ordre de `places` (per amagar-les una a una). */
+  far: THREE.Group;
+};
+
+let nearSets: NearVegetation[] = [];
+
+/** Els tipus que main.ts ha de fer per cel·les (després de `buildSurveyVegetation`). */
+export function surveyNearVegetation(): readonly NearVegetation[] {
+  return nearSets;
+}
+
+/** Model de sempre (sense ez-tree): una InstancedMesh per part, amb una instància per planta. */
+function buildSimple(kind: PlantKind, places: (Place & { y: number })[]): THREE.Group {
+  const group = new THREE.Group();
+  const m = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const tiltQ = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const axis = new THREE.Vector3(1, 0, 0);
+  const tint = new THREE.Color();
+  for (const part of PARTS[kind]) {
+    const mesh = new THREE.InstancedMesh(part.geo, part.mat, places.length);
+    places.forEach((p, i) => {
+      const y = p.y + (kind === "gespa" || kind === "erm" ? 0.02 : 0);
+      quat.setFromAxisAngle(up, p.yaw);
+      if (p.tilt) {
+        tiltQ.setFromAxisAngle(axis, p.tilt);
+        quat.multiply(tiltQ);
+      }
+      mesh.setMatrixAt(i, m.compose(pos.set(p.x, y, p.z), quat, scale.set(p.s, p.s * (p.hs ?? 1), p.s)));
+      tint.setScalar(0.9 + hash(p.x + i, p.z) * 0.2);
+      mesh.setColorAt(i, tint);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) {
+      mesh.instanceColor.needsUpdate = true;
+    }
+    mesh.castShadow = kind !== "gespa" && kind !== "erm" && kind !== "herbassar" && kind !== "panis";
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  }
+  return group;
 }
 
 /** Planta el mapa. El terra ja ha d'estar carregat: l'alçada surt del raig.
@@ -637,45 +744,23 @@ export function buildSurveyVegetation(
   }
   const group = new THREE.Group();
   group.name = "survey-vegetation";
-  const m = new THREE.Matrix4();
-  const pos = new THREE.Vector3();
-  const quat = new THREE.Quaternion();
-  const tiltQ = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
-  const axis = new THREE.Vector3(1, 0, 0);
-  const tint = new THREE.Color();
+  nearSets = [];
   const counts: string[] = [];
   for (const [kind, places] of byKind) {
     const ez = EZ[kind];
+    const placed = places as (Place & { y: number })[];
+    if (ez && hasEzTrees(ez.kind) && NEAR_ONLY.has(kind)) {
+      // Només a prop: lluny es queda el model de sempre, i main.ts el canvia per cel·les.
+      nearSets.push({ kind, ezKind: ez.kind, places: ezPlaces(kind, ez, placed), barkMat: PARTS[kind][0].mat, far: buildSimple(kind, placed) });
+      counts.push(`${kind} ${places.length} (ez-tree a prop)`);
+      continue;
+    }
     if (ez && hasEzTrees(ez.kind)) {
-      group.add(buildEzTrees(ez.kind, ezPlaces(kind, ez, places as (Place & { y: number })[]), PARTS[kind][0].mat));
+      group.add(buildEzTrees(ez.kind, ezPlaces(kind, ez, placed), PARTS[kind][0].mat));
       counts.push(`${kind} ${places.length} (ez-tree)`);
       continue;
     }
-    const parts = PARTS[kind];
-    for (const part of parts) {
-      const mesh = new THREE.InstancedMesh(part.geo, part.mat, places.length);
-      places.forEach((p, i) => {
-        const y = (p as Place & { y: number }).y + (kind === "gespa" || kind === "erm" ? 0.02 : 0);
-        quat.setFromAxisAngle(up, p.yaw);
-        if (p.tilt) {
-          tiltQ.setFromAxisAngle(axis, p.tilt);
-          quat.multiply(tiltQ);
-        }
-        mesh.setMatrixAt(i, m.compose(pos.set(p.x, y, p.z), quat, scale.set(p.s, p.s, p.s)));
-        tint.setScalar(0.9 + hash(p.x + i, p.z) * 0.2);
-        mesh.setColorAt(i, tint);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) {
-        mesh.instanceColor.needsUpdate = true;
-      }
-      mesh.castShadow = kind !== "gespa" && kind !== "erm" && kind !== "herbassar" && kind !== "panis";
-      mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      group.add(mesh);
-    }
+    group.add(buildSimple(kind, placed));
     counts.push(`${kind} ${places.length}`);
   }
   if (indoors) {

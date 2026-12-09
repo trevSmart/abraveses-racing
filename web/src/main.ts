@@ -42,7 +42,7 @@ import { inject as injectAnalytics } from "@vercel/analytics";
 import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
 import { StreetViewPane } from "./streetViewPane";
-import { buildSurveyVegetation, loadVegetationMap, surveyHides } from "./vegetation";
+import { buildSurveyVegetation, loadVegetationMap, surveyHides, surveyNearVegetation, type NearVegetation } from "./vegetation";
 import {
   applyLeafAlpha,
   buildEzTrees,
@@ -1802,13 +1802,13 @@ float cwFbm(vec2 p) {
 }
 
 /** Pintura de la línia discontínua del mig del carrer. El mateix atribut `street`: x a través de
- * la ratlla (m), y al llarg del carrer i z la meitat de l'amplada. Es gasta menys que el pas de
- * vianants: no hi ha rodades al damunt, i el traç es queda sencer, amb les vores mossegades i
- * alguna clapa. On no en queda, es veu l'asfalt. */
+ * la ratlla (m), y al llarg del carrer i z la meitat de l'amplada. Es gasta poc, i menys que el
+ * pas de vianants: no hi ha rodades al damunt, el traç es queda sencer i clar, amb la vora una
+ * mica tova i alguna clapa. On no en queda, es veu l'asfalt. */
 function centerlineMaterial(): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.94,
+    roughness: 0.88,
     metalness: 0,
     polygonOffset: true,
     polygonOffsetFactor: -1.5,
@@ -1846,18 +1846,18 @@ float clFbm(vec2 p) {
   // Sense descartar fragments: en una ratlla de 12 cm, un píxel llunyà cobreix tot el traç
   // i si es llença la línia desapareix. El desgast enfosqueix i taca, i el traç es queda sencer.
   // El pas de zebra sí que en llença: allà les franges fan mig metre i les rodades se les emporten.
-  float edge = smoothstep(0.45, 1.2, abs(across));
-  float fade = clNoise(vec2(along * 0.16, 2.4));
-  float chip = clFbm(vec2(along * 1.15, across * 2.4));
-  float flake = smoothstep(0.60, 0.9, chip);
-  float paint = clamp(0.88 - edge * 0.28 - fade * 0.34 - flake * 0.42, 0.30, 1.0);
+  float edge = smoothstep(0.85, 1.05, abs(across));
+  float fade = clNoise(vec2(along * 0.12, 1.7));
+  float chip = clFbm(vec2(along * 0.85, across * 2.4));
+  float flake = smoothstep(0.84, 0.98, chip);
+  float paint = clamp(1.0 - edge * 0.08 - fade * 0.04 - flake * 0.08, 0.90, 1.0);
   vec3 asphalt = vec3(0.25, 0.25, 0.255);
-  vec3 dirty = diffuseColor.rgb * (0.50 + 0.22 * (1.0 - fade));
+  vec3 dirty = min(diffuseColor.rgb * (1.08 + 0.06 * (1.0 - fade)), vec3(1.0));
   diffuseColor.rgb = mix(asphalt, dirty, paint);
 }`,
       );
   };
-  material.customProgramCacheKey = () => "centerline-wear-3";
+  material.customProgramCacheKey = () => "centerline-wear-5";
   return material;
 }
 
@@ -2697,16 +2697,20 @@ const EZ_VILLAGE: Partial<Record<TreeSpecies, EzKind>> = { frondos: "frondos", f
 const EZ_WIDEN: Partial<Record<TreeSpecies, number>> = { chopo: 1.35 };
 const ezCells = new Map<string, LazyChunk>();
 
-function ezCellKey(kind: TreeSpecies, x: number, z: number): string {
+/** Clau de cel·la: `kind` és l'espècie de l'ortofoto o el tipus del mapa de vegetació (`herbassar`). */
+function ezCellKey(kind: string, x: number, z: number): string {
   return `${kind}|${Math.floor(x / EZ_CELL_M)},${Math.floor(z / EZ_CELL_M)}`;
 }
+
+/** Herbassar del mapa de vegetació: mates petites (~0,85 m), que de més lluny no es distingeixen. */
+const EZ_NEAR_HERBASSAR_M = 60;
 
 /**
  * Chopos: n'hi ha milers en arbredes denses, i les fulles d'ez-tree superposades es menjaven els FPS
  * a les plantacions. Lluny són impostors (impostors.ts: la foto del mateix arbre en un quad) i en
  * 3D només a prop.
  */
-const EZ_NEAR_BY_KIND: Partial<Record<TreeSpecies, number>> = { chopo: 45 };
+const EZ_NEAR_BY_KIND: Partial<Record<string, number>> = { chopo: 45, herbassar: EZ_NEAR_HERBASSAR_M };
 /** Mida de cada vista de l'atles d'impostors: la proporció del chopo al joc (~6 m d'ample per ~22 d'alt). */
 const IMPOSTOR_FRAME: Partial<Record<EzKind, [number, number]>> = { chopo: [64, 256] };
 
@@ -2730,12 +2734,12 @@ function applyFoliageAlpha(): void {
 /** Opció «Arbres detallats»: el radi de cada cel·la d'ez-tree; cullByDistance fa la resta. */
 function applyTreeDetail(): void {
   for (const [key, chunk] of ezCells) {
-    const kind = key.slice(0, key.indexOf("|")) as TreeSpecies;
+    const kind = key.slice(0, key.indexOf("|"));
     chunk.reach = ezNearM(kind) + EZ_CELL_M * 0.5;
   }
 }
 
-function ezNearM(kind: TreeSpecies): number {
+function ezNearM(kind: string): number {
   return Math.min(ezNearSetting, EZ_NEAR_BY_KIND[kind] ?? Infinity);
 }
 
@@ -2803,7 +2807,7 @@ function registerEzCells(kind: TreeSpecies, ez: EzKind, look: SpeciesLook, trees
 type EzSwap = { keys: string[]; meshes: THREE.InstancedMesh[]; base: Float32Array[]; hidden: boolean[] };
 
 /** Desa les matrius de la zona de cartró per poder amagar i tornar a mostrar cada arbre. */
-function withEzSwap(group: THREE.Object3D, chunk: VillageTree[], kind: TreeSpecies): THREE.Object3D {
+function withEzSwap(group: THREE.Object3D, chunk: readonly { x: number; z: number }[], kind: string): THREE.Object3D {
   const meshes = group.children.filter((o): o is THREE.InstancedMesh => (o as THREE.InstancedMesh).isInstancedMesh);
   const swap: EzSwap = {
     keys: chunk.map((t) => ezCellKey(kind, t.x, t.z)),
@@ -2847,6 +2851,37 @@ function updateEzSwap(now: number): void {
       }
     }
   }
+}
+
+/**
+ * Tipus del mapa de vegetació que van amb ez-tree només a prop (l'herbassar), com els arbres de
+ * l'ortofoto: cel·les d'ez-tree de EZ_CELL_M i, lluny, el model de sempre, amb cada planta amagada
+ * mentre la seva cel·la d'ez-tree hi és.
+ */
+function registerNearVegetation(set: NearVegetation): void {
+  const cells = new Map<string, typeof set.places>();
+  for (const p of set.places) {
+    const k = ezCellKey(set.kind, p.x, p.z);
+    const list = cells.get(k);
+    if (list) list.push(p);
+    else cells.set(k, [p]);
+  }
+  for (const [k, list] of cells) {
+    const chunk: LazyChunk = {
+      x: list.reduce((a, p) => a + p.x, 0) / list.length,
+      z: list.reduce((a, p) => a + p.z, 0) / list.length,
+      reach: ezNearM(set.kind) + EZ_CELL_M * 0.5,
+      build: () => buildEzTrees(set.ezKind, list, set.barkMat),
+      obj: null,
+      dropFactor: 1.15,
+      noEdgeFade: true,
+    };
+    lazyChunks.push(chunk);
+    ezCells.set(k, chunk);
+  }
+  // El model de sempre de tot el mapa: una sola zona que no es treu mai.
+  const far = withEzSwap(set.far, set.places, set.kind);
+  lazyChunks.push({ x: 0, z: 0, reach: Infinity, build: () => far, obj: null, dropFactor: Infinity, noEdgeFade: true });
 }
 
 /** Classifica les espècies, registra els troncs per a les col·lisions (tots, des del principi) i
@@ -2967,6 +3002,9 @@ async function loadVillage(): Promise<void> {
   const survey = buildSurveyVegetation(groundY, trunkUnderHouse);
   if (survey) {
     vegetationRoot.add(survey);
+  }
+  for (const set of surveyNearVegetation()) {
+    registerNearVegetation(set);
   }
   vegetationRoot.matrixAutoUpdate = false;
   worldRoot.add(vegetationRoot);

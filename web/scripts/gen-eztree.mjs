@@ -2,12 +2,13 @@
 // desa la geometria, a public/eztree/trees.json. El paquet porta les textures en base64 (~4 MB) i no
 // s'importa al joc; les fulles són rams amb la textura pròpia de web/src/ezTrees.ts.
 //
-// Ús: node scripts/gen-eztree.mjs
+// Ús: node scripts/gen-eztree.mjs [espècie …]
+// Amb espècies, només es tornen a generar aquestes; les altres es queden com són al fitxer.
 //
 // Cada variant queda normalitzada: peu del tronc a l'origen, alçada 1 i radi de copa 1. El joc
 // l'escala amb el radi de copa i l'alçada de cada arbre.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -45,13 +46,14 @@ function round(arr, digits) {
 }
 
 /** Geometria normalitzada (alçada 1, radi de copa 1) en arrays plans. */
-function variant(spec, seed) {
+function variant(spec, seed, idx) {
   const tree = new Tree();
   if (spec.file) {
     // Preset propi, fet a https://www.eztree.dev («Save Preset») i passat a l'esquema del paquet.
     tree.options.copy(JSON.parse(readFileSync(join(here, "eztree-presets", spec.file), "utf8")));
   } else {
-    tree.loadPreset(spec.preset);
+    // Una llista de presets s'alterna per variant (els arbustos: dos portes diferents).
+    tree.loadPreset(Array.isArray(spec.preset) ? spec.preset[idx % spec.preset.length] : spec.preset);
   }
   tree.options.seed = seed;
   lean(tree.options, spec);
@@ -62,9 +64,11 @@ function variant(spec, seed) {
   wood.computeBoundingBox();
   const top = Math.max(leaf.boundingBox.max.y, wood.boundingBox.max.y);
   const lp = leaf.getAttribute("position");
+  // Radi de copa: el de les fulles; una espècie sense fulles (l'herba) fa servir el de les tiges.
+  const rp = lp.count ? lp : wood.getAttribute("position");
   let radius = 0;
-  for (let i = 0; i < lp.count; i++) {
-    radius = Math.max(radius, Math.hypot(lp.getX(i), lp.getZ(i)));
+  for (let i = 0; i < rp.count; i++) {
+    radius = Math.max(radius, Math.hypot(rp.getX(i), rp.getZ(i)));
   }
   for (const g of [wood, leaf]) {
     g.scale(1 / radius, 1 / top, 1 / radius);
@@ -122,13 +126,43 @@ const SPECIES = {
     leafSize: 2.6,
     branch: { children: { 0: 22, 1: 2, 2: 0 } },
   },
+  // Arbust de solar o d'hort tancat: mata baixa i rodona, amb les branques que surten de terra.
+  arbust: {
+    preset: ["Bush 1", "Bush 2"],
+    seeds: [3, 13, 41, 67],
+    sections: 0.5,
+    segments: 0.6,
+    leaves: 6,
+    leafSize: 1.6,
+  },
+  // Herbassar sec (voral, solars): mata de tiges primes que s'obren en ventall i es vinclen. Sense
+  // fulles: els rams d'el·lipses semblaven fulles seques. Preset propi (eztree-presets/herba.json).
+  herba: {
+    file: "herba.json",
+    seeds: [2, 9, 21, 44],
+    sections: 1,
+    segments: 1,
+    leaves: 0,
+    // ez-tree encara posa una fulla a la punta d'algunes tiges: tan petita que no es veu.
+    leafSize: 0.001,
+  },
 };
 
 mkdirSync(outDir, { recursive: true });
-const out = {};
+const only = process.argv.slice(2);
+for (const name of only) {
+  if (!SPECIES[name]) {
+    throw new Error(`No hi ha l'espècie ${name} (${Object.keys(SPECIES).join(", ")})`);
+  }
+}
+const outFile = join(outDir, "trees.json");
+const out = only.length && existsSync(outFile) ? JSON.parse(readFileSync(outFile, "utf8")) : {};
 for (const [name, spec] of Object.entries(SPECIES)) {
-  out[name] = spec.seeds.map((seed) => variant(spec, seed));
+  if (only.length && !only.includes(name)) {
+    continue;
+  }
+  out[name] = spec.seeds.map((seed, idx) => variant(spec, seed, idx));
   console.log(`${name}: ${out[name].map((v) => v.tris).join(", ")} triangles (branques+fulles)`);
 }
-writeFileSync(join(outDir, "trees.json"), JSON.stringify(out));
+writeFileSync(outFile, JSON.stringify(out));
 console.log(`Desat a ${outDir}/trees.json`);
