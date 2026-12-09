@@ -372,6 +372,11 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    opcional (`canopy`); amb `solid_m`, són de reixa (planxa plena fins a `solid_m` i barrots).
    També hi van les portes de vianants. Amb `open: true`, el portal és una entrada sense porta (només el forat). `pillars` posa pilars (amb capitell en punta) als
    extrems de cada tram i a banda i banda de cada portal.
+   Cada mur es resol pel seu compte, i després `join_wall_ends` (`walls.py`) en fa encaixar les
+   puntes a tot el mapa: dos murs seguits amb un graó (fitxes veïnes enretirades de la calçada
+   una distància diferent) s'uneixen, les cantonades es tanquen i la tàpia genèrica que arriba de
+   través a un mur s'hi allarga. Un forat de més de 0,6 m es considera una entrada i es deixa obert.
+   Les vores curtes (< 2,5 m) que continuen recta una façana del Cadastre s'enganxen a la vora del costat.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
    `building_walls_stone` i el bloc `building_walls_block`.
