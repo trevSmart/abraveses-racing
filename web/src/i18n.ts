@@ -36,6 +36,7 @@ const STRINGS = {
   "map.close": { ca: "Tancar el mapa", es: "Cerrar el mapa" },
   "map.zoomIn": { ca: "Apropar", es: "Acercar" },
   "map.zoomOut": { ca: "Allunyar", es: "Alejar" },
+  "map.zoomLevel": { ca: "Nivell de zoom", es: "Nivel de zoom" },
   "map.zoomReset": { ca: "Veure tot el poble", es: "Ver todo el pueblo" },
   "map.hintTouch": { ca: "Toca a prop d'un carrer per reaparèixer", es: "Toca cerca de una calle para reaparecer" },
   "map.hintDesktop": {

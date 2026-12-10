@@ -4213,6 +4213,27 @@ function clampMapView(): void {
   mapViewZ = THREE.MathUtils.clamp(mapViewZ, -limit, limit);
 }
 
+// Barra de zoom del mapa gran: 0 = tot el terreny, 1 = el zoom més proper. Escala logarítmica,
+// perquè cada pas de la barra apropi el mateix factor; el mig és la mitjana geomètrica.
+const bigMapZoomSlider = document.getElementById("bigmap-zoom-level") as HTMLInputElement | null;
+const ZOOM_SLIDER_STEPS = 1000;
+
+function mapZoomLevel(): number {
+  const maxHalf = terrainSizeM / 2;
+  return Math.log(maxHalf / mapViewHalf) / Math.log(maxHalf / MAP_MIN_HALF_M);
+}
+
+function mapHalfAtLevel(level: number): number {
+  const maxHalf = terrainSizeM / 2;
+  return maxHalf * Math.pow(MAP_MIN_HALF_M / maxHalf, level);
+}
+
+function syncBigMapZoomSlider(): void {
+  if (bigMapZoomSlider) {
+    bigMapZoomSlider.value = String(Math.round(mapZoomLevel() * ZOOM_SLIDER_STEPS));
+  }
+}
+
 function mapCssToWorld(px: number, py: number): [number, number] {
   return [
     mapViewX + (px / bigMapPx - 0.5) * 2 * mapViewHalf,
@@ -4242,6 +4263,7 @@ function captureBigMap(): void {
   // Vista cenital fixa com un mapa oficial: nord (−Z) sempre amunt, est (+X) a la dreta.
   // Es torna a renderitzar a cada zoom perquè es vegi nítid, no com una imatge ampliada.
   clampMapView();
+  syncBigMapZoomSlider();
   bigMapCam.left = -mapViewHalf;
   bigMapCam.right = mapViewHalf;
   bigMapCam.top = mapViewHalf;
@@ -4447,6 +4469,13 @@ function resetBigMapView(): void {
   mapViewHalf = terrainSizeM / 2;
 }
 
+/** En obrir el mapa: zoom mig (el centre de la barra), centrat on és el cotxe. */
+function openBigMapView(): void {
+  mapViewX = kart.position.x;
+  mapViewZ = kart.position.z;
+  mapViewHalf = mapHalfAtLevel(0.5);
+}
+
 function toggleBigMap(open: boolean): void {
   if (!bigMap || !bigMapCanvas || open === bigMapOpen) {
     return;
@@ -4458,7 +4487,7 @@ function toggleBigMap(open: boolean): void {
   hoverPick = null;
   mapDrag = null;
   if (open) {
-    resetBigMapView();
+    openBigMapView();
     layoutBigMap();
     refreshBigMap();
   }
@@ -4573,7 +4602,11 @@ document.getElementById("bigmap-zoom-reset")?.addEventListener("click", () => {
   resetBigMapView();
   refreshBigMap();
 });
-minimapCanvas?.addEventListener("click", () => toggleBigMap(true));
+// La barra fa zoom sobre el centre de la vista, com els botons + i −.
+bigMapZoomSlider?.addEventListener("input", () => {
+  const level = Number(bigMapZoomSlider.value) / ZOOM_SLIDER_STEPS;
+  zoomBigMap(mapHalfAtLevel(level) / mapViewHalf);
+});minimapCanvas?.addEventListener("click", () => toggleBigMap(true));
 
 // --- Moviment: lliure pel terreny; només xoca amb models 3D (cases, tàpies, arbres) ---
 
