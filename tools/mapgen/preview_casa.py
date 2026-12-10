@@ -117,6 +117,8 @@ def main() -> None:
             continue
         fp = unary_union([local(g) for g in sub.geometry])
         fp = max(getattr(fp, "geoms", [fp]), key=lambda g: g.area)
+        if sp and sp.get("outline"):
+            fp = Polygon([(float(e) - cx, float(n) - cy) for e, n in sp["outline"]])
         if sp and sp.get("footprint") == "rect":
             fp = fp.minimum_rotated_rectangle
         if sp and sp.get("join"):

@@ -32,6 +32,14 @@ SHELTER_BACK = (214, 210, 200)
 PICNIC_WOOD = (118, 92, 66)
 BENCH_WOOD = (126, 94, 64)
 BENCH_IRON = (56, 56, 54)
+IBC_TANK = (226, 228, 222)
+IBC_CAGE = (150, 154, 156)
+IBC_PALLET = (60, 62, 64)
+BIN_BODY = (58, 104, 64)
+BIN_WHEEL = (34, 34, 34)
+MIRROR_POLE = (226, 224, 218)
+MIRROR_FRAME = (204, 200, 192)
+MIRROR_FACE = (176, 170, 150)
 
 
 def _lin(c) -> tuple[int, int, int]:
@@ -221,6 +229,146 @@ def _bench(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
     return meshes
 
 
+def _ibc(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
+    """Dipòsit de 1000 l d'hort: bidó de plàstic blanc dins una gàbia de reixa galvanitzada, damunt
+    d'un palet. `heading` és el rumb del costat llarg (1,2 m)."""
+    e, n = float(spec["at"][0]), float(spec["at"][1])
+    along = _heading(float(spec.get("heading", 0)))
+    across = np.array([along[1], -along[0]])
+    tank = spec.get("color", IBC_TANK)
+    cage = spec.get("cage", IBC_CAGE)
+    z0 = _z(ground, e, n, ox, oy)
+    yaw, yaw_x = _yaw_of(along), _yaw_of(across)
+    c = np.array([e, n])
+    length, width, height, base = 1.2, 1.0, 1.0, 0.15
+    meshes = [
+        _box(e, n, yaw, length, width, base, z0, spec.get("pallet", IBC_PALLET), ox, oy),
+        _box(e, n, yaw, length - 0.08, width - 0.08, height - 0.04, z0 + base, tank, ox, oy),
+        # Tap de dalt i aixeta de baix.
+        _box(e, n, yaw, 0.2, 0.2, 0.06, z0 + base + height - 0.04, cage, ox, oy),
+    ]
+    tap = c + along * (length / 2)
+    meshes.append(_box(tap[0], tap[1], yaw, 0.12, 0.1, 0.1, z0 + base + 0.05, IBC_PALLET, ox, oy))
+    # Gàbia: barrots verticals cada ~0,3 m a les quatre cares i tres cèrcols.
+    bar = 0.025
+    for side, (axis, half, other_yaw, span) in enumerate(((along, width / 2, yaw, length), (across, length / 2, yaw_x, width))):
+        normal = across if side == 0 else along
+        for s_ in (-1.0, 1.0):
+            face = c + normal * (s_ * half)
+            for t in np.linspace(-span / 2, span / 2, int(round(span / 0.3)) + 1):
+                p = face + axis * t
+                meshes.append(_box(p[0], p[1], other_yaw, bar, bar, height, z0 + base, cage, ox, oy))
+            for z in (0.02, height / 2, height - bar):
+                meshes.append(_box(face[0], face[1], other_yaw, span, bar, bar, z0 + base + z, cage, ox, oy))
+    return meshes
+
+
+def _bin(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
+    """Contenidor d'escombraries de rodes: cos de plàstic verd que s'eixampla cap amunt, tapa una
+    mica més ampla, agafadors a les puntes i quatre rodes. `heading` és el rumb del costat llarg.
+    Per defecte, un de ~800 l (1,24 × 0,76 m i 1,25 m d'alt); `length_m`, `width_m`, `height_m`."""
+    e, n = float(spec["at"][0]), float(spec["at"][1])
+    along = _heading(float(spec.get("heading", 90)))
+    across = np.array([along[1], -along[0]])
+    body = spec.get("color", BIN_BODY)
+    lid = spec.get("lid", body)
+    z0 = _z(ground, e, n, ox, oy)
+    yaw = _yaw_of(along)
+    c = np.array([e, n])
+    length = float(spec.get("length_m", 1.24))
+    width = float(spec.get("width_m", 0.76))
+    height = float(spec.get("height_m", 1.25))
+    wheel = 0.18
+    tub = height - wheel - 0.07   # cos, entre les rodes i la tapa
+    meshes = []
+    for s_ in (-1.0, 1.0):
+        for t in (-1.0, 1.0):
+            p = c + along * (t * (length / 2 - 0.14)) + across * (s_ * (width / 2 - 0.12))
+            meshes.append(_box(p[0], p[1], yaw, 0.07, wheel, wheel, z0, BIN_WHEEL, ox, oy))
+    # Cos en dues capes (més estret a baix) i tapa que sobresurt.
+    meshes.append(_box(e, n, yaw, length - 0.12, width - 0.12, tub * 0.52, z0 + wheel, body, ox, oy))
+    meshes.append(_box(e, n, yaw, length - 0.02, width - 0.03, tub * 0.48, z0 + wheel + tub * 0.52, body, ox, oy))
+    meshes.append(_box(e, n, yaw, length + 0.05, width + 0.03, 0.07, z0 + wheel + tub, lid, ox, oy))
+    for t in (-1.0, 1.0):
+        h_ = c + along * (t * (length / 2 + 0.03))
+        meshes.append(_box(h_[0], h_[1], yaw, 0.06, width * 0.6, 0.05, z0 + wheel + tub * 0.8, body, ox, oy))
+    return meshes
+
+
+def _disc(e: float, n: float, z: float, azimuth: float, tilt: float, radius: float, thick: float,
+          color, ox: float, oy: float) -> trimesh.Trimesh:
+    """Disc (cilindre pla) amb la cara mirant al rumb `azimuth` (graus) i inclinat `tilt` graus cap
+    avall, centrat a (e, n, z)."""
+    m = trimesh.creation.cylinder(radius=radius, height=thick, sections=24)
+    # L'eix del cilindre (z) passa a horitzontal, cap al nord (y), i després gira cap al rumb.
+    m.apply_transform(trimesh.transformations.rotation_matrix(np.radians(-90 - tilt), [1, 0, 0]))
+    m.apply_transform(trimesh.transformations.rotation_matrix(-np.radians(azimuth), [0, 0, 1]))
+    m.apply_translation([e - ox, n - oy, 0.0])
+    v = m.vertices
+    m.vertices = np.column_stack([v[:, 0], v[:, 2] + z, -v[:, 1]])
+    return _paint(m, color)
+
+
+def _rod(p0, p1, radius: float, color, ox: float, oy: float) -> trimesh.Trimesh:
+    """Tub de `p0` a `p1`, punts (est, nord, z) en UTM i alçada del món."""
+    a = np.array([p0[0] - ox, p0[1] - oy, p0[2]])
+    b = np.array([p1[0] - ox, p1[1] - oy, p1[2]])
+    m = trimesh.creation.cylinder(radius=radius, segment=[a, b], sections=10)
+    v = m.vertices
+    m.vertices = np.column_stack([v[:, 0], v[:, 2], -v[:, 1]])
+    return _paint(m, color)
+
+
+def _mirror(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
+    """Mirall convex de cruïlla: pal blanc i un mirall rodó per a cada rumb de `facing` (llista),
+    amb el marc d'un color i la cara clara. `height_m` és l'alçada del centre dels miralls.
+
+    Amb més d'un mirall, el pal es bifurca en Y: un braç inclinat cap a cada costat (de través del
+    rumb mitjà) i un mirall a la punta de cada braç, separats `gap_m` perquè no es toquin."""
+    e, n = float(spec["at"][0]), float(spec["at"][1])
+    z0 = _z(ground, e, n, ox, oy)
+    zc = z0 + float(spec.get("height_m", 2.45))
+    r = float(spec.get("diameter_m", 0.6)) / 2
+    tilt = float(spec.get("tilt_deg", 8))
+    pole = spec.get("pole", MIRROR_POLE)
+    frame = spec.get("frame", MIRROR_FRAME)
+    face = spec.get("color", MIRROR_FACE)
+    facings = spec.get("facing", [0])
+    facings = [float(a) for a in (facings if isinstance(facings, list) else [facings])]
+    base = np.array([e, n])
+    # Rumb mitjà (vectorial) i costat dret d'aquest rumb: cap on van els braços.
+    mean = sum(_heading(a) for a in facings)
+    mean_az = float(np.degrees(np.arctan2(mean[0], mean[1]))) if np.linalg.norm(mean) > 1e-6 else facings[0]
+    right = _heading(mean_az + 90.0)
+    rod = 0.035
+    if len(facings) == 1:
+        meshes = [_rod((e, n, z0), (e, n, zc + 0.1), rod, pole, ox, oy)]
+        spots = [(facings[0], base, zc)]
+    else:
+        fork = zc - r - 0.15          # on es parteix el pal
+        reach = r + float(spec.get("gap_m", 0.12)) / 2   # centre de cada mirall respecte del pal
+        meshes = [_rod((e, n, z0), (e, n, fork), rod, pole, ox, oy)]
+        spots = []
+        for az in facings:
+            diff = (az - mean_az + 180.0) % 360.0 - 180.0
+            side = 1.0 if diff >= 0 else -1.0
+            tip = base + right * (side * reach)
+            # Braç inclinat de la forquilla fins al darrere del mirall, i un tros vertical de suport.
+            meshes.append(_rod((e, n, fork), (tip[0], tip[1], zc - r * 0.6), rod * 0.85, pole, ox, oy))
+            meshes.append(_rod((tip[0], tip[1], zc - r * 0.6), (tip[0], tip[1], zc), rod * 0.85, pole, ox, oy))
+            spots.append((az, tip, zc))
+    for az, c, z in spots:
+        d = _heading(az)
+        c = c + d * 0.06   # el mirall queda davant del suport
+        meshes.append(_disc(c[0], c[1], z, az, tilt, r, 0.08, frame, ox, oy))
+        f = c + d * 0.045
+        glass = _disc(f[0], f[1], z, az, tilt, r * 0.9, 0.02, face, ox, oy)
+        # La cara va a una malla pròpia: al joc porta un material de mirall que reflecteix l'entorn.
+        glass.metadata["mesh_name"] = "prop_mirror_glass"
+        meshes.append(glass)
+    return meshes
+
+
 BUILDERS = {
     "guardrail": _guardrail,
     "sign": _sign,
@@ -228,6 +376,9 @@ BUILDERS = {
     "shelter": _shelter,
     "picnic": _picnic,
     "bench": _bench,
+    "ibc": _ibc,
+    "bin": _bin,
+    "mirror": _mirror,
 }
 # Barrera i rètol són sòlids: el nom porta `building` i el cotxe hi topa.
 NAMES = {
@@ -237,6 +388,9 @@ NAMES = {
     "shelter": "prop_shelter",
     "picnic": "prop_picnic",
     "bench": "prop_bench",
+    "ibc": "prop_ibc",
+    "bin": "prop_bin",
+    "mirror": "prop_mirror",
 }
 
 
@@ -258,7 +412,9 @@ def build_street_props(ground, ox: float, oy: float, path: Path | None = None) -
         if not meshes:
             print(f"Peces de carrer: {kind} buit")
             continue
-        groups.setdefault(NAMES[kind], []).extend(meshes)
+        # Una peça pot posar algunes malles a part (`mesh_name`), amb un altre material al joc.
+        for m in meshes:
+            groups.setdefault(m.metadata.get("mesh_name", NAMES[kind]), []).append(m)
         counts[kind] = counts.get(kind, 0) + 1
     out = []
     for name, meshes in groups.items():

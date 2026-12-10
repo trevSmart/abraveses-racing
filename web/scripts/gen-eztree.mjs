@@ -126,6 +126,17 @@ const SPECIES = {
     leafSize: 2.6,
     branch: { children: { 0: 22, 1: 2, 2: 0 } },
   },
+  // Figuera: tronc gris, curt i gruixut, que es parteix a ~1 m en tres branques grosses i sinuoses que
+  // s'obren cap enfora; copa ampla i baixa, més ampla que alta. Preset propi (eztree-presets/figuera.json),
+  // fet al simulador d'eztree.dev mirant la del racó del noguerar de la C. Calzada.
+  figuera: {
+    file: "figuera.json",
+    seeds: [1203],
+    sections: 0.6,
+    segments: 0.7,
+    leaves: 5,
+    leafSize: 2.1,
+  },
   // Arbust de solar o d'hort tancat: mata baixa i rodona, amb les branques que surten de terra.
   arbust: {
     preset: ["Bush 1", "Bush 2"],

@@ -42,8 +42,11 @@ mirant portal endins o la vista de satèl·lit.
 | `gespa` | Prat curt darrere una tanca. |
 | `fruiter` | Arbre baix o mitjà, de copa oberta, sol o en hort. L'espècie, només si es distingeix. |
 | `frondosa` | Arbre gran de fulla ampla; la copa entra al carrer. |
+| `figuera` | Figuera: tronc gris partit arran de terra, copa ampla i baixa, verd clar (ez-tree, `figuera`). |
 | `filera` | Arbres alineats darrere un mur o a la vora d'un camí. |
 | `panis` | Blat de moro (al setembre, més alt que la tàpia). |
+| `hortalissa` | Feixa d'hort: mates baixes de fulla ampla (~0,4 m), en files a ~0,6 m. |
+| `tomaquera` | Tomaquera lligada a una canya (~1,2–1,6 m), en files. |
 | `palmera` | Palmera. |
 | `conifera` | Conífera fosca, de columna. |
 | `vega` | Massa o filera alta al fons, fora del carrer (chopos i bosc de ribera). Es confirma tram a tram. |

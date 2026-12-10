@@ -76,6 +76,11 @@ road_width_by_highway:
   service: 4.0
   default: 5.5
 
+# Nom real dels carrers que l'OSM diu d'una altra manera: només canvia el que es veu al joc
+# (minimapa i rètol del carrer, a streets.json). Les fitxes (sidewalks.yaml…) fan servir el de l'OSM.
+street_names:
+  Calle La Rinconada: Calle Rinconada de Santibáñez   # correcció de l'usuari 2026-12-10
+
 building_default_height_m: 6.0
 building_level_height_m: 3.0
 

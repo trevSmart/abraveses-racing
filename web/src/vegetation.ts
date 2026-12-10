@@ -17,8 +17,11 @@ type Kind =
   | "gespa"
   | "fruiter"
   | "frondosa"
+  | "figuera"
   | "filera"
   | "panis"
+  | "hortalissa"
+  | "tomaquera"
   | "palmera"
   | "conifera"
   | "vega";
@@ -333,6 +336,30 @@ function buildShrub(): { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry 
   return { wood, leaf };
 }
 
+/** Mata d'hort de fulla ampla (patatera, carabassera, mongetera baixa): una catifa d'~0,4 m, més ampla
+ * que alta. Plantades a ~0,6 m, en files, tapen la terra de la feixa. */
+function buildHortalissa(): THREE.BufferGeometry {
+  return merge([
+    lobe(0.2, 0, 0.2, 0, 1.25, 0.85, 1.25),
+    lobe(0.15, 0.2, 0.13, 0.06, 1.2, 0.7, 1),
+    lobe(0.14, -0.18, 0.12, -0.1, 1.15, 0.7, 1.1),
+    lobe(0.13, 0.04, 0.12, 0.22, 1.1, 0.7, 1.1),
+    lobe(0.12, -0.06, 0.1, -0.24, 1.1, 0.65, 1),
+  ]);
+}
+
+/** Tomaquera lligada a la canya: una canya d'~1,6 m i la mata, estreta, fins a ~1,2 m. */
+function buildTomaquera(): { cane: THREE.BufferGeometry; leaf: THREE.BufferGeometry } {
+  const cane = merge([branch(0.012, 0.009, 0.04, 0, 0, 0.06, 1.6, 0.02)]);
+  const leaf = merge([
+    lobe(0.2, 0.02, 0.3, 0, 1.1, 1.1, 1),
+    lobe(0.19, -0.04, 0.62, 0.03, 1, 1.2, 1),
+    lobe(0.17, 0.05, 0.92, -0.02, 0.95, 1.1, 0.95),
+    lobe(0.12, 0.0, 1.16, 0.02, 0.9, 1, 0.9),
+  ]);
+  return { cane, leaf };
+}
+
 function buildTuft(height: number, width: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const n = width > 0.16 ? 8 : 5;
@@ -417,6 +444,7 @@ const poplar = buildPoplar();
 const palm = buildPalm();
 const shrub = buildShrub();
 const corn = buildCorn();
+const tomaquera = buildTomaquera();
 
 const PARTS: Record<PlantKind, Part[]> = {
   fruiter: [
@@ -426,6 +454,11 @@ const PARTS: Record<PlantKind, Part[]> = {
   frondosa: [
     { geo: frondosa.wood, mat: barkMaterial(0x8d7058) },
     { geo: frondosa.leaf, mat: leafMaterial(0x4e7340) },
+  ],
+  // Figuera (sense el fitxer d'ez-tree, el frondós de sempre amb l'escorça grisa).
+  figuera: [
+    { geo: frondosa.wood, mat: barkMaterial(0xa49e94) },
+    { geo: frondosa.leaf, mat: leafMaterial(0x7c9e52) },
   ],
   filera: [
     { geo: fruiter.wood, mat: barkMaterial(0xc4aa8a) },
@@ -464,6 +497,12 @@ const PARTS: Record<PlantKind, Part[]> = {
       }),
     },
   ],
+  // Hort: feixa de mates baixes i tomaqueres amb canya (l'hort de 0132946 de la C. Calzada).
+  hortalissa: [{ geo: buildHortalissa(), mat: leafMaterial(0x5f8f3a) }],
+  tomaquera: [
+    { geo: tomaquera.cane, mat: flatMaterial(0xc9b88e) },
+    { geo: tomaquera.leaf, mat: leafMaterial(0x4f7e34) },
+  ],
   panis: [
     { geo: corn.stalk, mat: flatMaterial(0x9aa25a) },
     { geo: corn.leaf, mat: leafMaterial(0x7f9a42) },
@@ -474,6 +513,7 @@ const PARTS: Record<PlantKind, Part[]> = {
 const DEFAULT_SPACING: Partial<Record<Kind, number>> = {
   filera: 5,
   frondosa: 8,
+  figuera: 9,
   vega: 4.5,
   fruiter: 5,
   matoll: 2.2,
@@ -482,13 +522,15 @@ const DEFAULT_SPACING: Partial<Record<Kind, number>> = {
   herbassar: 0.8,
   gespa: 0.4,
   panis: 0.85,
+  hortalissa: 0.6,
+  tomaquera: 0.6,
   enfiladissa: 0.7,
   palmera: 8,
   conifera: 4,
 };
 
 /** El que és un arbre: si el tronc cau sota una teulada, no es planta. */
-const TREE_KINDS: ReadonlySet<PlantKind> = new Set(["fruiter", "frondosa", "filera", "vega", "palmera", "conifera"]);
+const TREE_KINDS: ReadonlySet<PlantKind> = new Set(["fruiter", "frondosa", "figuera", "filera", "vega", "palmera", "conifera"]);
 
 /** Cert si (x, z) cau on el mapa substitueix la vegetació de l'ortofoto. */
 export function surveyHides(x: number, z: number): boolean {
@@ -628,6 +670,8 @@ export async function loadVegetationMap(origin: { x: number; y: number }): Promi
  */
 const EZ: Partial<Record<PlantKind, { kind: EzKind; height: number; radius: number }>> = {
   frondosa: { kind: "frondos", height: 7.0, radius: 3.3 },
+  // Figuera gran d'hort: ~6 m d'alt i una copa de ~9 m d'ample.
+  figuera: { kind: "figuera", height: 6.0, radius: 4.4 },
   fruiter: { kind: "fruiter", height: 2.9, radius: 2.1 },
   filera: { kind: "fruiter", height: 2.9, radius: 2.1 },
   // Chopo de la vega: el d'ez-tree, de la mida dels de les plantacions (main.ts, `chopo`).
@@ -704,7 +748,7 @@ function buildSimple(kind: PlantKind, places: (Place & { y: number })[]): THREE.
     if (mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true;
     }
-    mesh.castShadow = kind !== "gespa" && kind !== "erm" && kind !== "herbassar" && kind !== "panis";
+    mesh.castShadow = kind !== "gespa" && kind !== "erm" && kind !== "herbassar" && kind !== "panis" && kind !== "hortalissa";
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);

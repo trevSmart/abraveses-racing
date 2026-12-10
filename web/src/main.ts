@@ -11,6 +11,7 @@ import {
   asphaltMaps,
   barkMap,
   concreteDetail,
+  plasticDetail,
   dirtDetail,
   foliageMap,
   groundDetail,
@@ -20,6 +21,7 @@ import {
   roofTileDetail,
   sheetRoofDetail,
   stoneDetail,
+  drystoneDetail,
   brickDetail,
   adobeDetail,
   BRICK_GRID,
@@ -375,8 +377,10 @@ const detailTextures = {
   asphaltSurface: asphalt.surface,
   dirt: dirtDetail(),
   concrete: concreteDetail(),
+  plastic: plasticDetail(),
   plaster: plasterDetail(),
   stone: stoneDetail(),
+  drystone: drystoneDetail(),
   brick: brickDetail(),
   adobe: adobeDetail(),
   roofTiles: roofTileDetail(),
@@ -397,6 +401,7 @@ for (const tex of [
   detailTextures.asphaltSurface,
   detailTextures.brick,
   detailTextures.stone,
+  detailTextures.drystone,
   detailTextures.adobe,
   detailTextures.plaster,
   detailTextures.weather,
@@ -1866,6 +1871,8 @@ const worldMaterials = {
   building: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 }),
   tapia: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }),
   stone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }),
+  // Pedra seca dels horts: pedres soltes sense morter, amb la junta fosca i fonda.
+  drystone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 }),
   // Tova: fang mat, sense cap reflex.
   adobe: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }),
   // Barrots i marcs. Amb reflex (rugositat 0,6) el sol recorre la barana i es llegeix com un arc,
@@ -1875,6 +1882,13 @@ const worldMaterials = {
   centerline: centerlineMaterial(),
   // Formigó llis: l'arrebossat de les cases, a 2,5 m, es veia a un pal de 30 cm.
   pole: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 }),
+  // Contenidors d'escombraries (`prop_bin`): polietilè satinat, amb ratllades i brutícia.
+  bin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0 }),
+  // Cara dels miralls de cruïlla (`prop_mirror_glass`): metall polit que reflecteix l'entorn
+  // (el rep amb el del cotxe, a applyCarEnvironment), una mica gris pel policarbonat i la pols.
+  mirrorGlass: new THREE.MeshStandardMaterial({ color: 0xd6d8d2, roughness: 0.08, metalness: 1 }),
+  // Pal i marc dels miralls: planxa pintada, amb una mica de reflex.
+  mirrorFrame: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25 }),
   window: createWindowGlassMaterial(worldSunDir),
   green: new THREE.MeshStandardMaterial({ color: 0x6e9460, roughness: 0.92 }),
   // Color per vèrtex: asfalt o terra segons l'ortofoto (vegeu _road_surface al pipeline).
@@ -1894,6 +1908,8 @@ addWorldDetail(worldMaterials.building, { map: detailTextures.plaster, mode: "wa
 // Tàpies de totxo amb la junta de morter clar; la maçoneria de l'església, amb junta fosca.
 addWorldDetail(worldMaterials.tapia, { map: detailTextures.brick, mode: "wall", scaleM: 3.3, strength: 1, fade: [30, 120], mortar: new THREE.Color(0xe2dccd), weather: "brick", grid: BRICK_GRID, bump: 0.014 });
 addWorldDetail(worldMaterials.stone, { map: detailTextures.stone, mode: "wall", scaleM: 3, strength: 1, fade: [30, 120], weather: "stone", bump: 0.018 });
+// Pedra seca: la junta (canal G) és el forat fosc entre pedres, amb ombra i terra; cada pedra, bombada.
+addWorldDetail(worldMaterials.drystone, { map: detailTextures.drystone, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], mortar: new THREE.Color(0x4a4036), weather: "drystone", bump: 0.04 });
 // Tova amb l'arrebossat de fang: clots i grumolls amb relleu, i les peces on el fang ha caigut.
 addWorldDetail(worldMaterials.adobe, { map: detailTextures.adobe, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], weather: "adobe", bump: 0.022 });
 addWorldDetail(worldMaterials.green, { map: detailTextures.ground, mode: "top", scaleM: 3, strength: 0.8, secondScale: 0.11 });
@@ -1907,18 +1923,24 @@ addWorldDetail(worldMaterials.road, {
   fade: [45, 170],
 });
 addWorldDetail(worldMaterials.roadDirt, { map: detailTextures.dirt, mode: "top", scaleM: 2.2, strength: 1, secondScale: 0.12, fade: [40, 150] });
+// El contenidor no és cap casa: sense envelliment de façana, només el detall del plàstic.
+addWorldDetail(worldMaterials.bin, { map: detailTextures.plastic, mode: "wall", scaleM: 1.2, strength: 1, fade: [20, 80], bump: 0.004 });
+addWorldDetail(worldMaterials.mirrorFrame, { map: detailTextures.plaster, mode: "wall", scaleM: 1.0, strength: 0.6, fade: [15, 60] });
+carEnvMaterials.push({ mat: worldMaterials.mirrorGlass, intensity: 1 }, { mat: worldMaterials.mirrorFrame, intensity: 0.4 });
 addWorldDetail(worldMaterials.sidewalk, { map: detailTextures.concrete, mode: "top", scaleM: 2, strength: 0.9, secondScale: 0.14, fade: [35, 140] });
 addWorldDetail(worldMaterials.verge, { map: detailTextures.dirt, mode: "top", scaleM: 2.2, strength: 1, secondScale: 0.12, fade: [40, 150] });
 // Dins d'una casa, parets, teulada i accessoris d'aquella casa no es dibuixen.
 installHouseHide(worldMaterials.building);
 installHouseHide(worldMaterials.tapia);
 installHouseHide(worldMaterials.stone);
+installHouseHide(worldMaterials.drystone);
 installHouseHide(worldMaterials.adobe);
 installHouseHide(worldMaterials.prop);
 const WALL_GRADE: [number, number, number] = [1.06, 0.99, 0.88];
 gradeVillageAlbedo(worldMaterials.building, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.tapia, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.stone, 0.86, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.drystone, 0.86, WALL_GRADE);
 // La tova és terra: menys saturada i sense l'escalfor de les parets (sortia taronja).
 gradeVillageAlbedo(worldMaterials.adobe, 0.68, [1.0, 0.98, 0.95]);
 gradeVillageAlbedo(worldMaterials.pole, 0.9, WALL_GRADE);
@@ -2027,6 +2049,8 @@ function tintWorld(root: THREE.Object3D): void {
           ? worldMaterials.adobe
           : /tapia|brick/.test(mesh.name.toLowerCase())
           ? worldMaterials.tapia
+          : /drystone/.test(mesh.name.toLowerCase())
+            ? worldMaterials.drystone
           : /stone/.test(mesh.name.toLowerCase())
             ? worldMaterials.stone
             : worldMaterials.building;
@@ -2050,7 +2074,16 @@ function tintWorld(root: THREE.Object3D): void {
           mesh.receiveShadow = true;
         }
       } else {
-        mesh.material = mesh.name.toLowerCase().includes("windows") ? worldMaterials.window : worldMaterials.prop;
+        const lower = mesh.name.toLowerCase();
+        mesh.material = lower.includes("windows")
+          ? worldMaterials.window
+          : lower.includes("mirror_glass")
+            ? worldMaterials.mirrorGlass
+            : lower.includes("mirror")
+              ? worldMaterials.mirrorFrame
+              : lower.includes("prop_bin")
+                ? worldMaterials.bin
+                : worldMaterials.prop;
       }
       mesh.layers.set(DETAIL_LAYER);
       return;

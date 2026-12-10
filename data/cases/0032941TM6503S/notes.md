@@ -57,3 +57,9 @@ Primera fitxa el 2026-10-08; anàlisi detallada (skill `casa-a-mida`) el 2026-10
 - Entre la paret alta del carrer (`0032941-maó`) i el muret de bloc hi faltava el portal corredís
   de ferro (planxa gris fosc fins a ~1 m i barrots fins a ~1,8 m; SV k1thrKTEdYs98H4maZWU2w rumb 94).
   `0032941-baix` arriba ara fins a la punta de la paret alta (E 259927) i porta el portal de 3,4 m.
+
+## Correccions de l'usuari (2026-12-10)
+
+- A la punta sud de part1 (E 259912–259925, N 4653025–4653030) hi sortia una caseta beix amb
+  porticons verds, mig damunt la vorera i la calçada. Era un cobert detectat a l'ortofoto (la
+  perspectiva hi desplaça la teulada), i a Street View no hi és: `extra_roofs: false`.
