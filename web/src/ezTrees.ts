@@ -5,7 +5,7 @@
 
 import * as THREE from "three";
 
-export type EzKind = "frondos" | "fruiter" | "chopo";
+export type EzKind = "frondos" | "fruiter" | "chopo" | "figuera" | "arbust" | "herba";
 
 type Packed = { p: number[]; n: number[]; uv: number[]; i: number[] };
 type EzFile = Partial<Record<EzKind, { tris: string; wood: Packed; leaf: Packed }[]>>;

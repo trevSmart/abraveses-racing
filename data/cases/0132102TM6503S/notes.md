@@ -48,3 +48,23 @@ Primera fitxa el 2026-10-08; anàlisi detallada (skill `casa-a-mida`) el 2026-10
 
 - El color de la façana sortia massa vermell al joc: `wall` passa de [198, 96, 108] a [182, 124, 118]
   (rosa apagat; a SV 2024, panell k1thrKTEdYs98H4maZWU2w rumb 94, la façana dona ~(170, 107, 97) a l'ombra).
+
+## Correccions de l'usuari (2026-12-10)
+
+- **Façana del carrer recta**: la del cos baix (part1) continua en línia recta la del cos alt
+  (part2), i al Cadastre fan colze. Les dues parts porten `outline`: la línia va de la cantonada NO
+  de part1 (259912.9, 4653020.4) a la NE de part2 (259929.6, 4653017.1), on la tàpia de tova de
+  `0132136` ja s'hi enganxava. Ho confirmen SV gfmx… rumb 273 (el sòcol de les dues parts va cap
+  al mateix punt de fuga) i 7742 rumb 200.
+- **Garatge**: la porta de garatge blanca és a la **façana del carrer de part1**, a la punta oest,
+  amb l'emmarcat crema a tocar de la cantonada (SV cCPFx… i BL1pnbl… rumb 94; s'havia llegit com si
+  fos a la cara oest o al frontó est de part2). El frontó est de part2 torna a ser cec.
+- **Xemeneia de barret**: és sobre la teulada d'una aigua de part1, a tocar del cos alt (no a la
+  punta est de part2).
+- La cara oest de part1 (el frontó alt de la teulada d'una aigua) és cega, com ja deia la fitxa.
+- Portetes blaves del mur de bloc de l'oest: `santibanez-sud-entrada-3` (a ~2,7 m de la casa) i
+  `santibanez-sud-entrada-2` (a ~8 m), a `walls.yaml`.
+
+- Amb la façana recta, la casa queda una mica enrere de la vora cadastral del carrer, i hi sortia
+  una tàpia genèrica damunt l'escala de l'entrada. Davant de la casa no hi ha cap mur:
+  `0132102-carrer` (`material: none`) a `walls.yaml`.

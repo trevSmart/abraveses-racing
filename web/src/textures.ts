@@ -363,6 +363,48 @@ export function plasterDetail(): THREE.DataTexture {
   return grayTexture(size, normalizeDetail(v, 0.12));
 }
 
+/** Plàstic de contenidor d'escombraries: polietilè amb gra fi, ratllades horitzontals clares (de
+ * fregar contra la vorada i el camió), regalims de brutícia cap avall i clapes de sol que el
+ * descoloreixen. ~1,2 m per repetició. */
+export function plasticDetail(): THREE.DataTexture {
+  const size = DETAIL_SIZE;
+  const v = fbm(size, 5, 4, 71, 0.5);
+  const grain = fbm(size, 192, 1, 72);
+  const rng = mulberry32(73);
+  for (let i = 0; i < v.length; i++) v[i] = v[i] * 0.6 + grain[i] * 0.4;
+  // Regalims de brutícia: franges fosques verticals que s'esvaeixen cap avall.
+  for (let n = 0; n < 26; n++) {
+    const x0 = Math.floor(rng() * size);
+    const w = Math.max(1, Math.round((3 + Math.floor(rng() * 8)) * K));
+    const len = size * (0.12 + rng() * 0.35);
+    const y0 = Math.floor(rng() * size);
+    for (let y = 0; y < len; y++) {
+      for (let dx = 0; dx < w; dx++) {
+        const idx = (((y0 + y) % size) * size) + ((x0 + dx) % size);
+        v[idx] -= 0.1 * (1 - y / len);
+      }
+    }
+  }
+  // Ratllades: traços prims i clars, gairebé horitzontals, de llargades diferents.
+  for (let n = 0; n < 70; n++) {
+    let x = rng() * size;
+    let y = rng() * size;
+    const len = size * (0.04 + rng() * 0.18);
+    const slope = (rng() - 0.5) * 0.15;
+    const d = 0.1 + rng() * 0.12;
+    for (let s = 0; s < len; s++) {
+      const idx = ((Math.floor(y) + size) % size) * size + ((Math.floor(x) + size) % size);
+      v[idx] += d;
+      x += 1;
+      y += slope;
+    }
+  }
+  // Taques (enganxines velles, cops) i porus.
+  speckles(v, size, 60, 3 * K, 10 * K, 0.08, 74);
+  speckles(v, size, 900, 0.5, 1.2, 0.06, 75);
+  return grayTexture(size, normalizeDetail(v, 0.11));
+}
+
 /** Vidre de finestres: pla, blau-gris uniforme amb un toc de grà (estil joc, no foto). */
 export function windowGlassMap(): THREE.DataTexture {
   const size = 64;
@@ -428,6 +470,109 @@ export function stoneDetail(): THREE.DataTexture {
     }
   }
   return detailWithHeight(size, normalizeDetail(v, 0.14), new Float32Array(size * size), height);
+}
+
+/** Mur de pedra seca (els horts): pedres de riu i lloses de mides diferents, aplanades i posades
+ * de pla, sense morter. R = to (cada pedra el seu, amb gra i taques); G = junta (1 al forat fosc
+ * entre pedres); B = relleu (cada pedra bombada, la junta fonda); A = família de color de la pedra
+ * (el shader la fa grisa, ocre o rogenca: `weather: "drystone"` a detail.ts). ~2,4 m per repetició.
+ * Les vores entre pedres surten d'un Voronoi amb pesos (diagrama d'Apol·loni): corbes, com un
+ * còdol, i amb pedres grosses entre les petites. */
+export function drystoneDetail(): THREE.DataTexture {
+  const size = 512;
+  const cols = 11;
+  const rows = 18;
+  const cw = size / cols;
+  const ch = size / rows;
+  // Les pedres van de pla: la distància vertical compta més (pedres més amples que altes).
+  const flat = 1.55;
+  const rng = mulberry32(81);
+  const n = cols * rows;
+  const px = new Float32Array(n);
+  const py = new Float32Array(n);
+  const weight = new Float32Array(n);
+  const tone = new Float32Array(n);
+  const hue = new Float32Array(n);
+  const gap = new Float32Array(n);
+  const bulge = new Float32Array(n);
+  for (let r = 0; r < rows; r++) {
+    // Cada filada, desplaçada: les juntes verticals no s'alineen.
+    const shift = (r % 2) * 0.5 + (rng() - 0.5) * 0.3;
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      px[i] = (c + shift + (rng() - 0.5) * 0.7) * cw;
+      py[i] = (r + 0.5 + (rng() - 0.5) * 0.55) * ch;
+      // Unes poques pedres grosses s'empassen les veïnes; la resta, mides semblants.
+      const big = rng();
+      weight[i] = big > 0.84 ? (0.7 + rng() * 0.6) * ch : big < 0.25 ? -0.35 * ch : rng() * 0.3 * ch;
+      const t = rng();
+      tone[i] = t < 0.1 ? 0.24 + rng() * 0.1 : t > 0.9 ? 0.72 + rng() * 0.12 : 0.4 + rng() * 0.26;
+      hue[i] = rng();
+      gap[i] = 0.7 + rng() * 1.8;
+      bulge[i] = 0.45 + rng() * 0.55;
+    }
+  }
+  const grain = fbm(size, 96, 2, 82);
+  const blotch = fbm(size, 14, 3, 83, 0.55);
+  const wobble = fbm(size, 24, 2, 84);
+  const v = new Float32Array(size * size);
+  const mask = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  const hueOut = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const cy = Math.floor(y / ch);
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      // La vora ondula una mica: cap pedra no és un arc perfecte.
+      const wx = x + (wobble[i] - 0.5) * 7;
+      const wy = y + (wobble[(i + size * 97) % v.length] - 0.5) * 5;
+      let f1 = 1e9;
+      let f2 = 1e9;
+      let best = 0;
+      for (let oy = -2; oy <= 2; oy++) {
+        const ry = cy + oy;
+        const rr = ((ry % rows) + rows) % rows;
+        for (let ox = -2; ox <= 2; ox++) {
+          const cx = Math.floor(x / cw) + ox;
+          const cc = ((cx % cols) + cols) % cols;
+          const p = rr * cols + cc;
+          // El punt de la pedra, repetit a la rajola veïna si cal (la textura fa la volta).
+          const dx = wx - (px[p] + Math.floor(cx / cols) * size);
+          const dy = (wy - (py[p] + Math.floor(ry / rows) * size)) * flat;
+          const d = Math.hypot(dx, dy) - weight[p];
+          if (d < f1) {
+            f2 = f1;
+            f1 = d;
+            best = p;
+          } else if (d < f2) {
+            f2 = d;
+          }
+        }
+      }
+      const edge = (f2 - f1) * 0.5;
+      const g = gap[best];
+      const face = Math.min(1, Math.max(0, (edge - g) / 1.8));
+      const faceS = face * face * (3 - 2 * face);
+      const dome = Math.sqrt(Math.min(1, Math.max(0, (edge - g) / (ch * 0.42))));
+      // La cara de la pedra: gra fi, taques de terra i de rovell, i més clara al bombat (el sol).
+      const stone = tone[best] * (0.82 + 0.3 * blotch[i]) + (grain[i] - 0.5) * 0.12 + dome * 0.05;
+      // Al forat entre pedres hi ha ombra i terra: fosc.
+      v[i] = stone * faceS + 0.16 * (1 - faceS);
+      mask[i] = 1 - faceS;
+      height[i] = faceS * (0.38 + 0.52 * dome * bulge[best] + (grain[i] - 0.5) * 0.12);
+      hueOut[i] = hue[best];
+    }
+  }
+  const toneN = normalizeDetail(v, 0.17);
+  const data = new Uint8Array(size * size * 4);
+  const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
+  for (let i = 0; i < toneN.length; i++) {
+    data[i * 4] = byte(toneN[i]);
+    data[i * 4 + 1] = byte(mask[i]);
+    data[i * 4 + 2] = byte(height[i]);
+    data[i * 4 + 3] = byte(hueOut[i]);
+  }
+  return finishTexture(new THREE.DataTexture(data, size, size), false);
 }
 
 /** Mur de tova (adob) amb l'arrebossat de fang. R = to del fang: grumolls, porus i clots petits

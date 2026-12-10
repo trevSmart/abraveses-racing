@@ -105,6 +105,9 @@
   photo: "Foto de façana del Cadastre i Street View set. 2024, 7742 i 7463 ZA-P-2547 (només referència)"
   facade: S
   footprint: rect
+  # L'ortofoto hi veia un cobert a la punta sud de part1 que sortia com una caseta damunt la
+  # vorera i la calçada; a Street View no n'hi ha cap (correcció de l'usuari 2026-12-10).
+  extra_roofs: false
   windows:
     frame: [238, 236, 230]
     roller: [232, 230, 224]
@@ -172,16 +175,27 @@
     part1:
       floors: 1
       eave_m: 2.8
+      # La façana del carrer del cos baix continua en línia recta la del cos alt (correcció de
+      # l'usuari 2026-12-10; SV gfmx… rumb 273 i 7742 rumb 200). Al Cadastre les dues parts fan
+      # colze: les dues porten `outline`, amb la línia de la cantonada NO de part1 a la NE de part2.
+      outline: [[259919.02, 4653019.19], [259912.90, 4653020.40], [259911.45, 4653013.04], [259917.57, 4653011.83]]
       # Una aigua: el ràfec baix al carrer (N) i el capdamunt al sud (SV 7463 rumbs 102 i 130).
       roof: {type: shed, toward: N, pitch_deg: 12, overhang_m: 0.35}
-      openings: []
-      # El garatge és a la cara est del cos alt (part2): des d'aquí, mirant a l'oest, aquesta
-      # testera queda tapada. Es deixa cega.
+      # Porta de garatge blanca a la punta oest de la façana del carrer, amb l'emmarcat crema a
+      # tocar de la cantonada (SV cCPFx… i BL1pnbl… rumb 94, 7742 rumb 200).
+      openings:
+        - {kind: garage, t: 0.77, w: 2.3, h: 2.3, color: [236, 234, 228], frame: [228, 210, 166], leaves: 1}
+      # Xemeneia de barret sobre la teulada d'una aigua, a tocar del cos alt (SV 7742 rumb 200 i
+      # BL1pnbl… rumb 94: queda davant del frontó oest de part2).
+      chimneys:
+        - {t: 0.2, depth_m: 2.2, size_m: 0.7, above_m: 1.0, color: [224, 204, 160], cap: [92, 80, 70]}
+      # La cara oest (el frontó alt de la teulada d'una aigua) és cega.
       facades:
         - {facade: O, openings: []}
     part2:
       floors: 2
       eave_m: 5.6
+      outline: [[259929.60, 4653017.10], [259919.02, 4653019.19], [259917.53, 4653011.61], [259928.10, 4653009.52]]
       roof: {type: gable, ridge: along, pitch_deg: 24, overhang_m: 0.4}
       openings:
         - {kind: window, t: 0.16, w: 0.95, h: 1.0, sill_m: 1.0, roller: 0.95}
@@ -190,17 +204,13 @@
         - {kind: window, floor: 1, t: 0.17, w: 0.9, h: 1.0, sill_m: 0.9, roller: 0.9}
         - {kind: window, floor: 1, t: 0.39, w: 0.9, h: 1.0, sill_m: 0.9, roller: 0.9}
         - {kind: window, floor: 1, t: 0.73, w: 1.25, h: 1.1, sill_m: 0.85, roller: 0.9}
-      # Mirant a l'oest des d'E 259929 es veu aquesta testera: porta blanca i xemeneia
-      # (Street View set. 2024, rumb 273). El carener és la cara nord; la xemeneia cau a la punta est.
-      chimneys:
-        - {t: 0.12, depth_m: 1.8, size_m: 0.8, above_m: 0.9, color: [224, 204, 160], cap: [92, 80, 70]}
+      # La porta blanca i la xemeneia que es veuen mirant a l'oest des d'E 259929 (SV rumb 273)
+      # són del cos baix (part1), no d'aquesta testera: el frontó de l'est és cec.
       facades:
         - facade: O
           openings:
             - {kind: window, floor: 1, t: 0.55, w: 0.55, h: 0.45, sill_m: 1.7}
-        - facade: E
-          openings:
-            - {kind: garage, t: 0.55, w: 2.4, h: 2.3, color: [236, 234, 228], frame: [228, 220, 190], leaves: 1}
+        - {facade: E, openings: []}
 
 # Casa groga d'una planta, retirada del carrer (el set. 2024 la vegetació la tapa des de
 # la ZA-P-2547). La foto de façana del Cadastre mira el front llarg, cap al nord-est.
@@ -3140,27 +3150,34 @@
 
 # Bar Llamas: planta baixa amb tendal, al costat d'una paret de pedra.
 0432819TM6503S:
-  review: {level: full, date: "2026-10-09"}
-  photo: "Foto de façana del Cadastre (bar Llamas, tendal i finestrals)"
+  review: {level: full, date: "2026-12-09"}
+  photo: "Street View set. 2024, 7 C. el Cristo rumb 40 i 5 C. el Cristo rumb 60 (només referència); foto de façana del Cadastre"
+  extra_roofs: false
   parts:
     part1:
       floors: 1
-      eave_m: 3.4
-      facade: SE
-      wall: [214, 186, 160]
-      plinth: [140, 124, 100]
-      plinth_h: 0.35
-      roof: {type: gable, ridge: along, pitch_deg: 18, overhang_m: 0.3, fascia: [150, 70, 54]}
-      openings:
-        - {kind: window, t: 0.28, w: 1.5, h: 1.25, sill_m: 0.85, awning: {depth_m: 0.7, color: [236, 232, 220]}}
-        - {kind: door, t: 0.55, w: 0.9, h: 2.1, color: [210, 206, 196]}
-        - {kind: window, t: 0.78, w: 1.4, h: 1.25, sill_m: 0.85, awning: {depth_m: 0.7, color: [236, 232, 220]}}
-      chimneys:
-        - {t: 0.15, depth_m: 1.2, size_m: 0.4, above_m: 1.3, color: [40, 40, 42], cap: [30, 30, 32]}
+      eave_m: 2.9
+      # La façana del rètol és la cara oest llarga (O nth 2, 9,37 m). La `facade` (O nth 1, el tros
+      # d'1,8 m de la mitgera) només hi és perquè el carener vagi de nord a sud, paral·lel al rètol.
+      facade: O
+      wall: [206, 188, 162]
+      cladding: {material: stone, color: [150, 146, 138], height_m: 0.85}
+      windows: {frame: [196, 182, 156], roller: [218, 204, 172]}
+      roof: {type: gable, ridge: along, pitch_deg: 20, overhang_m: 0.35, fascia: [120, 70, 50]}
+      openings: []
       facades:
         - facade: O
-          wall_material: stone
-          openings: []
+          nth: 2
+          openings:
+            - {kind: door, t: 0.14, w: 0.8, h: 2.0, color: [128, 128, 126], glass: 2, glass_color: [54, 56, 58]}
+            - {kind: window, t: 0.485, w: 1.45, h: 1.4, sill_m: 0.85, roller: 1.0,
+               awning: {depth_m: 0.5, color: [236, 234, 226]}}
+            - {kind: window, t: 0.715, w: 1.55, h: 1.4, sill_m: 0.85, roller: 1.0,
+               awning: {depth_m: 0.5, color: [236, 234, 226]}}
+        # Testa sud: pedra grisa vista per damunt del portal de `0432842`.
+        - {facade: SE, nth: 2, wall: [150, 142, 128], wall_material: stone, openings: []}
+        - {facade: SE, nth: 1, openings: []}
+        - {facade: E, openings: []}
 
 # Casa nova (2026): nau beix amb porxo corregut i dues xemeneies.
 0432384TM6503S:
@@ -5070,22 +5087,13 @@
         - {facade: O, openings: []}
         - {facade: S, openings: []}
 
-# Cobert petit a la parcel·la rústica 0132947, a uns 8 m de 0232109 (el pati d'aquella casa
-# no en té: extra_roofs false). Sense edificació al Cadastre. Alçada estimada, façanes no vistes.
+# Solar de 0132947 (C. Calzada): herba alta i cotxes darrere el mur de bloc, sense cap cobert. El
+# cobert que s'hi havia posat sortia d'una taca de l'ortofoto (vehicles): Street View set. 2024,
+# 7CpB… rumb 175, mira just on era i no n'hi ha cap. Es treuen també els coberts detectats.
 0132947TM6503S:
+  photo: "Street View set. 2024, C. Calzada, 7CpB… rumb 175 i ZyVG… rumb 205 (només referència)"
   parts: {}
-  extra_parts:
-    - outline: [[260048.7, 4653057.1], [260048.7, 4653061.6], [260044.8, 4653061.6], [260044.8, 4653057.1]]
-      floors: 1
-      eave_m: 2.3
-      facade: E
-      wall: [176, 168, 156]
-      roof: {type: gable, ridge: along, pitch_deg: 16, overhang_m: 0.12, fascia: [130, 90, 82]}
-      openings: []
-      facades:
-        - {facade: N, openings: []}
-        - {facade: O, openings: []}
-        - {facade: S, openings: []}
+  extra_roofs: false
 
 # Cobert vermellós al pati del sud de la C. Santiago, a uns 10 m de la casa.
 0333206TM6503S:

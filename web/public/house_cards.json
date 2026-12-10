@@ -731,11 +731,6 @@
     "condition": "En ús",
     "photo": "/facades/0132135TM6503S.jpg"
   },
-  "0132947TM6503S": {
-    "model": "Propi bàsic",
-    "street": "Calle Calzada 7747",
-    "photo": "http://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=0132947TM6503S"
-  },
   "0232101TM6503S": {
     "model": "Propi refinat",
     "street": "Calle Calzada 1",

@@ -67,6 +67,15 @@
   cap: [182, 168, 146]
   photo: "SV set. 2024, 7748 est rumb 214 i 7748 rumb 203: mur de pedra ~1,3 m del carrer fins a la casa"
 
+# Davant de la casa granat no hi ha cap mur: la façana dona a la vorera. Amb la façana recta
+# (`outline` a cases.yaml) la casa queda enrere de la vora cadastral i hi sortia una tàpia
+# genèrica damunt l'escala de l'entrada (correcció de l'usuari 2026-12-10).
+"0132102-carrer":
+  parcel: "0132102TM6503S"
+  along: street
+  material: none
+  photo: "SV set. 2024, 7742 ZA-P-2547 rumb 200: la façana arriba a la vorera, sense tàpia"
+
 "0132102-oest":
   parcel: "0132102TM6503S"
   near: [259910.6, 4653009.8]        # vora oest, de la cantonada sud de l'annex cap al sud
@@ -157,7 +166,10 @@
   thick_m: 0.25
   material: block
   color: [196, 186, 166]
-  photo: "p01-p02: el mateix mur de bloc continua"
+  # Porteta de reixa blava, la més allunyada de la casa granat (correcció de l'usuari 2026-12-10).
+  gates:
+    - {near: [259904.5, 4653020.25], w: 1.0, h: 1.35, color: [62, 104, 168], leaves: 1, solid_m: 0.12}
+  photo: "p01-p02: el mateix mur de bloc continua; porteta blava a ~8 m de la casa granat (SV JJYik… i BL1pnbl… rumb 94)"
 
 "santibanez-sud-entrada-3":
   parcel: "0132137TM6503S"
@@ -166,7 +178,11 @@
   thick_m: 0.25
   material: block
   color: [196, 186, 166]
-  photo: "p01-p02: el mateix mur de bloc fins a la casa granat"
+  # Porteta de reixa blava a ~2,7 m de la cantonada de la casa granat (correcció de l'usuari
+  # 2026-12-10). La posició surt de comparar-la amb la cantonada a SV JJYik… i BL1pnbl… rumb 94.
+  gates:
+    - {near: [259910.1, 4653020.36], w: 0.95, h: 1.35, color: [62, 104, 168], leaves: 1, solid_m: 0.12}
+  photo: "p01-p02: el mateix mur de bloc fins a la casa granat; porteta blava a tocar de la casa (les portetes fan ~1,35 m, més altes que el mur de 1,05 m)"
 
 "0032940-carrer":
   parcel: "0032940TM6503S"
@@ -218,6 +234,9 @@
   thick_m: 0.25
   material: block
   color: [200, 192, 172]
+  # Porteta de reixa blanca a la cara de la C. Calzada (SV 8SZ5…, rumb 300, set. 2024).
+  gates:
+    - {near: [259985.75, 4653044.1], w: 0.9, h: 1.05, color: [206, 206, 200], leaves: 1, solid_m: 0.08}
   photo: "p05 (7736 ZA-P-2547, rumb 120): muret de bloc ~0,8 m"
 
 "0132946-carrer":
@@ -280,9 +299,15 @@
   thick_m: 0.25
   material: block
   color: [196, 186, 170]
-  rail_m: 0.5
-  rail: [96, 110, 70]
-  photo: "p10 (7725 C. Santibáñez, rumb 190): bloc ~1,1 m amb portes de reixa verda"
+  # Portal de reixa rovellada (marró) de dues fulles entre pilars de bloc, més alt que el mur. La
+  # reixa verda que hi havia per damunt del mur no hi és: eren els portals (correcció de l'usuari
+  # 2026-12-10; SV sfabp0SFC… rumbs 196 i 102, 893Zgb0I… rumb 102).
+  gates:
+    - {near: [260100.5, 4652992.2], w: 2.1, h: 1.45, color: [112, 76, 56], leaves: 2, solid_m: 0.25}
+  pillars:
+    - {near: [260099.22, 4652992.25], w: 0.45, h: 1.6, color: [196, 186, 170], cap: [204, 194, 178], material: block}
+    - {near: [260101.78, 4652992.1], w: 0.45, h: 1.6, color: [196, 186, 170], cap: [204, 194, 178], material: block}
+  photo: "p10 (7725 C. Santibáñez, rumb 190): bloc ~1,1 m; portal marró de ~2,1 × 1,45 m (pilars de bloc de 0,45 m d'ample de referència)"
 
 "0331126-carrer":
   parcel: "0331126TM6503S"
@@ -291,7 +316,11 @@
   thick_m: 0.25
   material: block
   color: [196, 186, 170]
-  photo: "p10: bloc ~1,1 m"
+  # Portal baix de reixa d'un blau molt gastat, amb planxa a baix i el capdamunt en punta cap al mig
+  # (correcció de l'usuari 2026-12-10; SV sfabp0SFC… rumbs 196 i 102).
+  gates:
+    - {near: [260105.7, 4652991.85], w: 2.9, h: 1.12, peak_m: 0.3, color: [142, 162, 176], leaves: 2, solid_m: 0.35}
+  photo: "p10: bloc ~1,1 m; portal blau gastat ~2,9 m, ~1,1 m als costats (com el mur) i ~1,4 m al mig"
 
 "0331125-carrer":
   parcel: "0331125TM6503S"
@@ -302,9 +331,11 @@
   thick_m: 0.25
   material: block
   color: [196, 186, 170]
-  rail_m: 0.5
-  rail: [96, 110, 70]
-  photo: "p10: bloc ~1,1 m i porta de reixa verda"
+  # Porteta baixa de reixa verda (correcció de l'usuari 2026-12-10; SV sfabp0SFC… rumb 102). La
+  # reixa per damunt del mur no hi és.
+  gates:
+    - {near: [260110.0, 4652991.5], w: 1.2, h: 1.25, color: [62, 98, 62], leaves: 1, solid_m: 0.15}
+  photo: "p10: bloc ~1,1 m i porteta de reixa verda"
 
 "0331124-carrer":
   parcel: "0331124TM6503S"
@@ -682,6 +713,182 @@
     - {near: [260124.8, 4653092.6], w: 0.9, h: 2.0, color: [230, 230, 226], leaves: 1}
   photo: "Foto del Cadastre: mur de maó d'~2,1 m, portal blau i porta blanca"
 
+# --- C. Calzada, banda esquerra entrant per la C. Santibáñez: murs dels horts -------------------
+# Recorregut de Street View (set. 2024) a data/carrers/calzada/notes.md.
+
+# Noguerar de la cantonada: mur de pedra seca amb restes de calç, que gira per la cara de la
+# Calzada i entra uns metres pel camí de l'àrea de les taules.
+"0032945-pedra":
+  parcel: "0032945TM6503S"
+  near:
+    - [259994.7, 4653056.2]
+    - [259999.4, 4653065.5]
+  height_m: 0.9
+  thick_m: 0.45
+  material: drystone
+  color: [158, 150, 136]
+  photo: "SV hlZf… rumbs 320, 0, 15 i 39: pedra seca d'~0,9 m, pedres marrons i grises sense morter (el pilar de la cantonada, ~1,1 m), emblanquinada a trossos"
+
+"0032945-nord":
+  parcel: "0032945TM6503S"
+  near: [259995.1, 4653068.9]
+  length_m: 6.0
+  height_m: 0.8
+  thick_m: 0.45
+  material: drystone
+  color: [150, 142, 128]
+  photo: "SV hlZf… rumb 15: el mur de pedra seca gira cap a l'oest a la cantonada del camí"
+
+# Àrea de les taules (sense parcel·la, entre el noguerar i 0032953): plataforma enrajolada un pèl
+# per damunt del carrer, amb vorada de formigó. A l'oest hi queda la rampa d'entrada.
+"placeta-calzada-vorada":
+  line:
+    - [260001.5, 4653070.1]
+    - [260016.7, 4653069.8]
+  height_m: 0.38
+  thick_m: 0.25
+  material: block
+  color: [198, 194, 184]
+  photo: "SV hlZf… rumbs 15 i 39, 2XAV… rumb 257: vorada de formigó ~0,35–0,4 m davant les taules"
+
+# Hort tancat de 0032953: pedra a baix i arrebossat de fang, amb una filada de maó de remat. A
+# l'est, el portal de fusta vella amb el pilar de maó foradat i el teuladí de teula.
+"0032953-carrer":
+  parcel: "0032953TM6503S"
+  near:
+    - [260026.7, 4653070.0]
+    - [260039.6, 4653071.2]
+    - [260050.5, 4653074.6]
+  height_m: 1.75
+  thick_m: 0.4
+  material: adobe
+  color: [150, 134, 114]
+  plinth: {material: stone, color: [132, 112, 92], height_m: 0.55}
+  cap: [156, 94, 74]
+  gates:
+    - {near: [260056.4, 4653076.6], w: 2.3, h: 2.45, color: [104, 80, 60], leaves: 2,
+       canopy: {color: [170, 98, 72], lift_m: 0.25, side_m: 0.12, over_m: 0.2, height_m: 0.24}}
+  pillars:
+    - {near: [260054.9, 4653076.1], w: 0.42, h: 2.7, color: [196, 106, 76], material: brick, cap: none}
+  photo: "SV 2XAV… rumbs 295 i 345, 7CpB… rumb 340, ZyVG… rumb 330: ~1,75 m comparat amb el contenidor (~1,4 m); portal de fusta ~2,4 m"
+
+# Hort de 0233152: muret de formigó d'~0,6 m sense tanca. A l'extrem est, la porteta verda
+# entre dos pilars de formigó vells.
+"0233152-carrer":
+  parcel: "0233152TM6503S"
+  near: [260088.2, 4653095.4]
+  height_m: 0.6
+  thick_m: 0.22
+  material: block
+  color: [176, 172, 162]
+  gates:
+    - {near: [260093.8, 4653098.3], w: 1.0, h: 1.15, color: [62, 118, 72], leaves: 1, solid_m: 0.08}
+  pillars: {w: 0.3, h: 1.45, color: [178, 174, 164], cap: none, ends: false}
+  photo: "SV 1gtl… rumbs 62 i 332: muret de formigó ~0,6 m; porteta verde de reixa ~1,1 m entre pilars de ~1,45 m"
+
+# Hort de 0233151: vorada de formigó baixa amb tanca de malla de pals galvanitzats (part de la
+# malla tapada per una parra). A l'est, el portal de reixa negre de dues fulles.
+"0233151-carrer":
+  parcel: "0233151TM6503S"
+  near: [260106.6, 4653106.5]
+  height_m: 0.3
+  thick_m: 0.2
+  material: block
+  color: [184, 180, 170]
+  rail_m: 1.3
+  rail_style: mesh
+  rail: [150, 156, 152]
+  gates:
+    - {near: [260116.3, 4653112.75], w: 2.3, h: 1.5, color: [34, 34, 36], leaves: 2, solid_m: 0.3}
+  pillars: {w: 0.35, h: 1.6, color: [190, 186, 176], cap: none, ends: false}
+  photo: "SV Dfw0… rumb 332 i E8u3… rumb 330: vorada ~0,3 m i malla ~1,3 m; portal negre ~2,3 m"
+
+# 0233150: mur de bloc gris d'~1,15 m amb la porteta negra de dalt ondulat (al costat del portal
+# de 0233151, separada per un pilar de bloc).
+"0233150-carrer":
+  parcel: "0233150TM6503S"
+  near: [260123.0, 4653118.2]
+  height_m: 1.15
+  thick_m: 0.2
+  material: block
+  color: [182, 180, 172]
+  cap: [196, 194, 186]
+  gates:
+    - {near: [260121.6, 4653116.9], w: 0.95, h: 1.6, color: [30, 30, 32], leaves: 1, solid_m: 0.35}
+  pillars:
+    - {near: [260120.6, 4653116.0], w: 0.45, h: 1.3, color: [176, 174, 166], cap: none}
+  photo: "SV VboH… rumb 320: bloc ~1,15 m (una filada ~0,2 m); porteta negra ~1,6 m"
+
+# Casa nova de 0233149: mur de bloc d'arenisca groc amb pilars, entrada de vianants i, a l'est,
+# l'entrada del cotxe oberta, fins a La Fragua.
+"0233149-carrer":
+  parcel: "0233149TM6503S"
+  near:
+    - [260130.6, 4653125.2]
+    - [260141.4, 4653133.0]
+  height_m: 1.0
+  thick_m: 0.25
+  material: block
+  color: [212, 184, 132]
+  cap: [228, 206, 158]
+  gates:
+    - {near: [260137.1, 4653130.5], w: 1.2, open: true}
+    - {near: [260145.5, 4653135.3], w: 4.0, open: true}
+  pillars:
+    - {w: 0.42, h: 1.45, color: [214, 186, 134], cap: [228, 206, 158], cap_h: 0.06}
+    - {near: [[260141.4, 4653132.9], [260131.4, 4653126.0]], w: 0.42, h: 1.45, color: [214, 186, 134], cap: [228, 206, 158], cap_h: 0.06}
+  photo: "SV anJF… rumb 322 i kgTe… rumb 335: bloc d'arenisca ~1,0 m, pilars ~1,45 m; entrada de vianants i del cotxe oberta"
+
+# --- C. Calzada, banda dreta entrant per la C. Santibáñez (2026-12-09) ---------------------------
+
+# Hort de 0132946: vorada de formigó baixa amb una tanca de malla vella sobre pals prims, de la
+# cantonada fins a la porteta de tub i malla del costat del mur de bloc de 0132947.
+"0132946-calzada":
+  parcel: "0132946TM6503S"
+  near:
+    - [259997.2, 4653047.7]
+    - [260000.1, 4653052.0]
+    - [260005.1, 4653056.0]
+    - [260012.7, 4653059.3]
+    - [260022.0, 4653061.5]
+  height_m: 0.15
+  thick_m: 0.15
+  material: block
+  color: [170, 166, 156]
+  rail_m: 0.95
+  rail_style: mesh
+  rail: [128, 124, 114]
+  gates:
+    - {near: [260023.9, 4653061.9], w: 1.0, h: 1.1, color: [112, 110, 102], leaves: 1, solid_m: 0.05}
+  photo: "SV hlZf… rumb 140, 2XAV… rumbs 170 i 225: vorada ~0,15 m i malla ~1 m; porteta de tub ~1,0 × 1,1 m"
+
+# Solar de 0132947: mur de bloc beix d'~1,0 m (cinc filades), de la porteta fins a l'entrada oberta
+# de terra que arriba a la casa del garatge verd (0232109).
+"0132947-carrer":
+  parcel: "0132947TM6503S"
+  near:
+    - [260031.1, 4653062.6]
+    - [260040.4, 4653064.4]
+    - [260050.0, 4653067.3]
+  height_m: 1.0
+  thick_m: 0.2
+  material: block
+  color: [190, 182, 158]
+  gates:
+    - {near: [260055.9, 4653069.7], w: 8.7, open: true}
+  photo: "SV 2XAV… rumb 170, fjEX… rumb 190, 7CpB… rumb 175, ZyVG… rumb 205: bloc ~1,0 m (5 filades de ~0,2 m); entrada oberta fins a 0232109"
+
+# Paret de maó vermell d'~1,8 m entre el solar de 0132947 i el pati de 0232109, del racó de darrere
+# la casa cap al sud: es veu des del carrer per l'entrada oberta, darrere els cotxes.
+"0132947-mitgera":
+  parcel: "0132947TM6503S"
+  near: [260054.0, 4653048.2]
+  height_m: 1.8
+  thick_m: 0.25
+  material: brick
+  color: [172, 92, 70]
+  photo: "SV ZyVG… rumbs 150 i 205: maó ~1,8 m (comparat amb el cotxe, ~1,45 m)"
+
 # El 10 de la C. Santiago: mur blanc, sòcol de pedra, arc de teula i reixa.
 "0432805-carrer":
   parcel: "0432805TM6503S"
@@ -713,3 +920,47 @@
   gates:
     - {near: [260245.1, 4652928.6], w: 2.4, h: 2.15, color: [178, 180, 178], leaves: 2}
   photo: "SV set. 2024, 6 Calle El Cristo rumb 230: portal de planxa gris ~2,4 × 2,15 m sota un teuladí, entre les dues cases"
+
+# Solar tancat de 0332701 + 0332702 (sense edificis), al carreró de la C. de la Iglesia: no hi ha
+# Street View. Ho descriu l'usuari (2026-12-09): perímetre rectangular de maó de ciment (gris) d'1,5 m i, per
+# damunt, malla metàl·lica aguantada per pals verticals fins a ~3,7 m. A dins, matolls i herbassar
+# (vegetation_map.json). Traçat pel contorn de les dues parcel·les (sentit antihorari: el gruix
+# queda a dins).
+"0332701-solar":
+  line:
+    - [260145.1, 4653005.9]
+    - [260161.5, 4653002.5]
+    - [260163.5, 4653007.5]
+    - [260162.5, 4653016.8]
+    - [260148.7, 4653020.7]
+    - [260145.1, 4653005.9]
+  height_m: 1.5
+  thick_m: 0.2
+  material: brick
+  color: [172, 168, 160]
+  rail_m: 2.2
+  rail_style: mesh
+  rail: [168, 172, 172]
+  post_m: 2.5
+  grid_m: 0.15
+  photo: "Descripció de l'usuari (sense Street View): mur de maó d'1,5 m i malla metàl·lica amb pals per damunt"
+
+# Pati de 0432842 a la placeta del bar Llamas (C. el Cristo): mur emblanquinat de gra gruixut amb
+# sòcol vermellós i albardilla de teula, a les vores oest i sud de la parcel·la. A tocar de la testa
+# del bar, un pilar blanc amb la bústia i el portal de fusta (porta de vianants i corredissa).
+"0432842-placeta":
+  parcel: "0432842TM6503S"
+  near:
+    - [260250.6, 4652989.9]        # vora oest, del bar cap al sud
+    - [260252.3, 4652984.0]        # el xamfrà
+    - [260256.0, 4652982.6]        # vora sud
+    - [260260.0, 4652983.0]
+  height_m: 2.2
+  thick_m: 0.25
+  material: block
+  color: [234, 232, 226]
+  plinth: {material: block, color: [172, 112, 96], height_m: 0.5}
+  tiles: {color: [178, 104, 80], height_m: 0.18, over_m: 0.08}
+  gates:
+    - {near: [260250.38, 4652990.61], w: 4.8, h: 2.2, color: [150, 98, 64], leaves: 2}
+  photo: "SV set. 2024, 7 C. el Cristo rumb 40 i 90, i placeta rumb 345: mur blanc ~2,2 m (el portal de fusta, ~2,2 m, de referència)"

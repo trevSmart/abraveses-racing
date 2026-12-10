@@ -46,3 +46,53 @@
   length_m: 4.2
   depth_m: 1.6
   height_m: 2.35
+
+# Àrea de descans de la C. Calzada (sense parcel·la, entre el noguerar i l'hort de 0032953): dues
+# taules de fusta sota els plàtans, darrere la vorada (SV 2XAV…, rumb 257, i hlZf…, rumb 39, set. 2024).
+- kind: picnic
+  at: [260004.5, 4653074.8]
+  heading: 80
+- kind: picnic
+  at: [260010.5, 4653076.2]
+  heading: 80
+
+# Passeig de llamborda vermella de la C. el Cristo (entrada des de Micereces): un banc de fusta cada
+# ~31 m a la franja de formigó del darrere, mirant la carretera. Situats triangulant les captures de
+# Street View del passeig (set. 2024, panos 4Jew…–RMzo…, rumb 117–119).
+- kind: bench
+  at: [260431.2, 4652774.4]
+  facing: 28
+- kind: bench
+  at: [260457.7, 4652760.4]
+  facing: 28
+- kind: bench
+  at: [260483.4, 4652746.9]
+  facing: 28
+- kind: bench
+  at: [260510.8, 4652732.4]
+  facing: 28
+- kind: bench
+  at: [260541.8, 4652716.1]
+  facing: 28
+
+# Hort de 0132946 (C. Calzada, banda dreta entrant per la Santibáñez): el dipòsit de 1000 l de regar,
+# darrere la tanca, a tocar de la porteta. Situat amb l'ortofoto (taca blanca) i SV 2XAV… rumbs 170 i 200.
+- kind: ibc
+  at: [260024.4, 4653058.8]
+  heading: 95
+
+# Contenidor d'escombraries verd de la C. Santibáñez, a la vorera sud, arrambat al mur del camp
+# entre el portal marró i el blau (correcció de l'usuari 2026-12-10; SV sfabp0SFC… rumbs 196 i 102,
+# 893Zgb0I… rumb 102). Mida de ~800 l i tocant al mur, per no acostar-lo a la calçada.
+- kind: bin
+  at: [260102.95, 4652992.34]
+  heading: 97
+
+# Mirall doble de cruïlla, al costat oest del contenidor, davant el pilar del portal marró: els que
+# surten de la C. Rinconada de Santibáñez (que hi desemboca just al davant) hi veuen la C. Santibáñez
+# cap a totes dues bandes (correcció de l'usuari 2026-12-10; SV sfabp0SFC… rumb 196).
+- kind: mirror
+  at: [260102.2, 4652992.15]
+  facing: [328, 32]
+  height_m: 2.45
+  diameter_m: 0.6

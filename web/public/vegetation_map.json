@@ -33,8 +33,8 @@
     {
       "name": "Santibáñez nord, hort d'arbres",
       "from": [
-        259993,
-        4653037
+        260036.0,
+        4653019.0
       ],
       "to": [
         260055,
@@ -3255,19 +3255,103 @@
       "depth": 3
     },
     {
-      "name": "Carrer · Calle Calzada",
+      "name": "C. Calzada nord, cases de 0233702 i 0233701",
       "from": [
-        259986.4,
-        4653036.7
-      ],
-      "to": [
         260048.3,
         4653071.8
+      ],
+      "to": [
+        260079.5,
+        4653088.5
       ],
       "side": "L",
       "kind": "cap",
       "offset": 5,
       "depth": 3
+    },
+    {
+      "name": "C. Calzada oest, noguerar de la cantonada",
+      "from": [
+        259990.5,
+        4653047.0
+      ],
+      "to": [
+        259997.5,
+        4653054.7
+      ],
+      "side": "L",
+      "kind": "frondosa",
+      "offset": 5.5,
+      "spacing": 6,
+      "depth": 7,
+      "rowGap": 3.5,
+      "scale": 1.05
+    },
+    {
+      "name": "C. Calzada nord, hort tancat de 0032953 (fruiters arran del mur)",
+      "from": [
+        260018.0,
+        4653065.0
+      ],
+      "to": [
+        260050.0,
+        4653072.2
+      ],
+      "side": "L",
+      "kind": "fruiter",
+      "offset": 5.8,
+      "spacing": 5.5,
+      "scale": 1.1
+    },
+    {
+      "name": "C. Calzada nord, hort tancat de 0032953 (arbres grans)",
+      "from": [
+        260018.0,
+        4653065.0
+      ],
+      "to": [
+        260050.0,
+        4653072.2
+      ],
+      "side": "L",
+      "kind": "frondosa",
+      "offset": 9,
+      "spacing": 6,
+      "depth": 8,
+      "rowGap": 4,
+      "scale": 1.25
+    },
+    {
+      "name": "C. Calzada nord, hort de 0233152",
+      "from": [
+        260080.0,
+        4653088.8
+      ],
+      "to": [
+        260094.0,
+        4653096.4
+      ],
+      "side": "L",
+      "kind": "fruiter",
+      "offset": 6.5,
+      "spacing": 5,
+      "depth": 6,
+      "rowGap": 6,
+      "scale": 0.85
+    },
+    {
+      "name": "C. Calzada nord, parra sobre la malla de 0233151",
+      "from": [
+        260108.7,
+        4653104.3
+      ],
+      "to": [
+        260116.6,
+        4653108.6
+      ],
+      "side": "L",
+      "kind": "enfiladissa",
+      "offset": 3.3
     },
     {
       "name": "Carrer · Calle Calzada",
@@ -3280,21 +3364,6 @@
         4653071.8
       ],
       "side": "R",
-      "kind": "cap",
-      "offset": 5,
-      "depth": 3
-    },
-    {
-      "name": "Carrer · Calle Calzada",
-      "from": [
-        260048.3,
-        4653071.8
-      ],
-      "to": [
-        260118.8,
-        4653109.9
-      ],
-      "side": "L",
       "kind": "cap",
       "offset": 5,
       "depth": 3
@@ -3855,38 +3924,355 @@
       "spacing": 6
     },
     {
-      "name": "C. el Cristo, sortida sud, herbassar",
+      "name": "Solar tancat de 0332701/0332702, arbustos",
       "from": [
-        260407.4,
-        4652794.4
+        260149.9,
+        4653020.0
       ],
       "to": [
-        260556.2,
-        4652715.9
+        260161.3,
+        4653017.0
       ],
-      "side": "L",
-      "kind": "herbassar",
-      "offset": 5.5,
-      "depth": 2.2,
-      "spacing": 2.6,
-      "rowGap": 2.2
+      "side": "R",
+      "kind": "arbust",
+      "offset": 1.2,
+      "depth": 11.5,
+      "spacing": 1.9,
+      "rowGap": 1.9,
+      "scale": 1.2,
+      "vary": 0.45,
+      "scatter": 0.75,
+      "gaps": 0.12,
+      "height": 1.6
     },
     {
-      "name": "C. el Cristo, sortida sud, herbassar",
+      "name": "Solar tancat de 0332701/0332702, herbassar",
       "from": [
-        260407.4,
-        4652794.4
+        260149.9,
+        4653020.0
       ],
       "to": [
-        260556.2,
-        4652715.9
+        260161.3,
+        4653017.0
       ],
       "side": "R",
       "kind": "herbassar",
-      "offset": 5.5,
-      "depth": 2.2,
-      "spacing": 2.6,
-      "rowGap": 2.2
+      "offset": 1.0,
+      "depth": 12.0,
+      "spacing": 0.9,
+      "vary": 0.5,
+      "scatter": 0.7,
+      "gaps": 0.2
+    },
+    {
+      "name": "C. Calzada dreta, rosers de l'hort de 0132946",
+      "from": [
+        260019.0,
+        4653065.3
+      ],
+      "to": [
+        260027.0,
+        4653067.1
+      ],
+      "side": "R",
+      "kind": "matoll",
+      "offset": 4.8,
+      "spacing": 2.4,
+      "scale": 0.6
+    },
+    {
+      "name": "C. Calzada dreta, herba seca del solar de 0132947",
+      "from": [
+        260036.5,
+        4653069.2
+      ],
+      "to": [
+        260048.3,
+        4653071.8
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 6.5,
+      "depth": 7,
+      "spacing": 1.6,
+      "rowGap": 1.6,
+      "vary": 0.4,
+      "height": 1.6
+    },
+    {
+      "name": "C. Calzada dreta, herba seca del solar de 0132947",
+      "from": [
+        260048.3,
+        4653071.8
+      ],
+      "to": [
+        260053.0,
+        4653073.8
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 6.5,
+      "depth": 5,
+      "spacing": 1.6,
+      "rowGap": 1.6,
+      "vary": 0.4,
+      "height": 1.6
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: feixa gran de patateres",
+      "from": [
+        260001.0,
+        4653052.4
+      ],
+      "to": [
+        260027.0,
+        4653041.5
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 0.6,
+      "depth": 8.5,
+      "spacing": 0.55,
+      "rowGap": 0.75,
+      "scatter": 0.2,
+      "vary": 0.25,
+      "gaps": 0.04,
+      "scale": 1.25
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: files de la part de la tanca",
+      "from": [
+        260008.0,
+        4653056.6
+      ],
+      "to": [
+        260016.0,
+        4653059.4
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 1.6,
+      "depth": 2.4,
+      "spacing": 0.6,
+      "rowGap": 0.8,
+      "scatter": 0.25,
+      "vary": 0.3,
+      "gaps": 0.35
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: files de la part de la tanca",
+      "from": [
+        260016.0,
+        4653059.4
+      ],
+      "to": [
+        260026.0,
+        4653060.6
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 4.2,
+      "depth": 8.5,
+      "spacing": 0.6,
+      "rowGap": 1.0,
+      "scatter": 0.25,
+      "vary": 0.3,
+      "gaps": 0.4,
+      "scale": 0.9
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: tomaqueres amb canya",
+      "from": [
+        260018.5,
+        4653059.9
+      ],
+      "to": [
+        260023.0,
+        4653060.4
+      ],
+      "side": "R",
+      "kind": "tomaquera",
+      "offset": 2.0,
+      "depth": 1.8,
+      "spacing": 0.6,
+      "rowGap": 0.9,
+      "scatter": 0.08
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: herbots al peu de la tanca",
+      "from": [
+        259998.6,
+        4653050.3
+      ],
+      "to": [
+        260008.5,
+        4653058.0
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 0.6,
+      "spacing": 1.1,
+      "gaps": 0.25,
+      "vary": 0.4,
+      "height": 1.2
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: herbots al peu de la tanca",
+      "from": [
+        260008.5,
+        4653058.0
+      ],
+      "to": [
+        260017.5,
+        4653061.2
+      ],
+      "side": "R",
+      "kind": "herbassar",
+      "offset": 0.6,
+      "spacing": 1.1,
+      "gaps": 0.3,
+      "vary": 0.4,
+      "height": 1.2
+    },
+    {
+      "name": "C. Calzada dreta, feixa de la part oest del solar de 0132947",
+      "from": [
+        260028.5,
+        4653061.0
+      ],
+      "to": [
+        260036.0,
+        4653062.4
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 1.2,
+      "depth": 9,
+      "spacing": 0.6,
+      "rowGap": 0.8,
+      "scatter": 0.25,
+      "vary": 0.3,
+      "gaps": 0.12
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331127): tomaqueres amb canya",
+      "from": [
+        260102.8,
+        4652990.4
+      ],
+      "to": [
+        260101.67,
+        4652985.0
+      ],
+      "side": "R",
+      "kind": "tomaquera",
+      "offset": 0.9,
+      "depth": 4.6,
+      "spacing": 0.6,
+      "rowGap": 0.9,
+      "scatter": 0.08,
+      "gaps": 0.1
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331127): feixa de patateres",
+      "from": [
+        260101.46,
+        4652984.0
+      ],
+      "to": [
+        260096.03,
+        4652958.0
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 0.6,
+      "depth": 5.8,
+      "spacing": 0.55,
+      "rowGap": 0.75,
+      "scatter": 0.2,
+      "vary": 0.25,
+      "gaps": 0.04,
+      "scale": 1.25
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331126): files amb clarianes",
+      "from": [
+        260107.02,
+        4652990.4
+      ],
+      "to": [
+        260100.87,
+        4652958.0
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 0.5,
+      "depth": 3.0,
+      "spacing": 0.6,
+      "rowGap": 0.8,
+      "scatter": 0.25,
+      "vary": 0.3,
+      "gaps": 0.35
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331125): feixa de patateres",
+      "from": [
+        260117.99,
+        4652990.0
+      ],
+      "to": [
+        260114.05,
+        4652970.0
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 0.8,
+      "depth": 8.0,
+      "spacing": 0.55,
+      "rowGap": 0.75,
+      "scatter": 0.2,
+      "vary": 0.25,
+      "gaps": 0.05,
+      "scale": 1.2
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331125): files del fons",
+      "from": [
+        260113.76,
+        4652968.5
+      ],
+      "to": [
+        260110.51,
+        4652952.0
+      ],
+      "side": "R",
+      "kind": "hortalissa",
+      "offset": 1.2,
+      "depth": 7.0,
+      "spacing": 0.6,
+      "rowGap": 1.0,
+      "scatter": 0.25,
+      "vary": 0.3,
+      "gaps": 0.4,
+      "scale": 0.9
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals: herbots al peu del mur",
+      "from": [
+        260118.0,
+        4652991.0
+      ],
+      "to": [
+        260097.0,
+        4652992.0
+      ],
+      "side": "L",
+      "kind": "herbassar",
+      "offset": 0.5,
+      "spacing": 1.1,
+      "gaps": 0.3,
+      "vary": 0.4,
+      "height": 1.1
     }
   ],
   "spots": [
@@ -3986,6 +4372,125 @@
       "kind": "matoll",
       "cover": 3.5,
       "scale": 0.85
+    },
+    {
+      "name": "C. Calzada, plàtan de l'àrea de les taules",
+      "at": [
+        259996.0,
+        4653076.0
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 1.35
+    },
+    {
+      "name": "C. Calzada, plàtan de l'àrea de les taules",
+      "at": [
+        260006.0,
+        4653080.5
+      ],
+      "kind": "frondosa",
+      "cover": 6,
+      "scale": 1.4
+    },
+    {
+      "name": "C. Calzada, plàtan de l'àrea de les taules",
+      "at": [
+        260013.5,
+        4653078.0
+      ],
+      "kind": "frondosa",
+      "cover": 5,
+      "scale": 1.2
+    },
+    {
+      "name": "C. Calzada, llorer arran del mur de 0233152",
+      "at": [
+        260090.0,
+        4653098.0
+      ],
+      "kind": "matoll",
+      "cover": 2.5,
+      "scale": 1.2
+    },
+    {
+      "name": "C. Calzada, pomera de l'hort de 0233151",
+      "at": [
+        260103.4,
+        4653111.8
+      ],
+      "kind": "fruiter",
+      "cover": 4,
+      "scale": 0.9
+    },
+    {
+      "name": "C. Calzada, pomera darrere el mur de 0233150",
+      "at": [
+        260121.5,
+        4653123.0
+      ],
+      "kind": "fruiter",
+      "cover": 3.5,
+      "scale": 0.85
+    },
+    {
+      "name": "C. Calzada dreta, arbust alt de la cantonada (0132946)",
+      "at": [
+        259997.0,
+        4653044.5
+      ],
+      "kind": "frondosa",
+      "cover": 3,
+      "scale": 0.6
+    },
+    {
+      "name": "C. Calzada oest, figuera gran del racó del noguerar (0032945)",
+      "at": [
+        259999.0,
+        4653063.0
+      ],
+      "kind": "figuera",
+      "cover": 5
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: arbre jove a tocar de la tanca",
+      "at": [
+        260019.0,
+        4653058.4
+      ],
+      "kind": "fruiter",
+      "cover": 2,
+      "scale": 0.9
+    },
+    {
+      "name": "C. Calzada dreta, hort de 0132946: arbre del fons",
+      "at": [
+        260026.0,
+        4653050.0
+      ],
+      "kind": "fruiter",
+      "cover": 2.5,
+      "scale": 1.1
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331125): fruiter del fons",
+      "at": [
+        260106.6,
+        4652955.0
+      ],
+      "kind": "fruiter",
+      "cover": 2.5,
+      "scale": 1.0
+    },
+    {
+      "name": "C. Santibáñez sud, hort de darrere els portals (0331127): fruiter del fons",
+      "at": [
+        260091.48,
+        4652953.0
+      ],
+      "kind": "fruiter",
+      "cover": 2.5,
+      "scale": 0.9
     }
   ]
 }

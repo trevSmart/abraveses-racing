@@ -2375,7 +2375,7 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
     """Tàpies al llarg de les línies. Sense fitxa, cada mur té alçada, gruix i color a l'atzar,
     amb cantonades esbotzades. Amb fitxa (`specs[k]`), l'alçada, el color i el material són els
     de la foto. Torna (murs, detalls); els detalls no tenen col·lisió ni textura de totxo.
-    El material queda a `metadata['wall_mat']`: brick, stone, block o adobe."""
+    El material queda a `metadata['wall_mat']`: brick, stone, drystone, block o adobe."""
     import trimesh
     from shapely.geometry.polygon import orient
 
@@ -2453,6 +2453,14 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                 # Una fitxa és una vora recta: les juntes de dins no fan angle i, solapades, parpellegen.
                 e0, e1 = (0.15 if i == 0 else 0.0), (0.15 if i == n - 1 else 0.0)
             profile = _tapia_block(rng, seg, e0, e1, za, zb, z_bot, damage)
+            if mat == "drystone":
+                # Pedra seca: el capdamunt són les pedres de dalt, cadascuna a la seva alçada.
+                us = np.arange(-e0, seg + e1 + 0.2, 0.2)
+                us[-1] = seg + e1
+                tops = za + (zb - za) * (us / seg) + rng.uniform(-0.07, 0.04, len(us))
+                outline = [(-e0 - 0.01, z_bot - 1.0), (seg + e1 + 0.01, z_bot - 1.0)]
+                outline += [(float(u), float(t)) for u, t in zip(us[::-1], tops[::-1])]
+                profile = profile.intersection(Polygon(outline))
             # Trams sense portal (coordenades del bloc) i forat de cada portal al perfil.
             spans = [(-e0, seg + e1)]
             for g0, g1, gtop, _ in gates:
@@ -2495,7 +2503,34 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                 for u0, u1 in spans:
                     caps.append(_tile_ridge(a, ang, u0, u1, top(u0), thick + 2 * float(tl.get("over_m", 0.1)),
                                             float(tl.get("height_m", 0.2)), _lin(tl.get("color", (176, 110, 82))), k=(zb - za) / seg))
-            if spec and spec.get("rail_m"):
+            if spec and spec.get("rail_m") and spec.get("rail_style") == "mesh":
+                # Tanca de malla per damunt del mur (horts): pals galvanitzats cada `post_m`,
+                # filferro de dalt i de baix i malla en quadrícula de `grid_m`. Sense col·lisió.
+                rh = float(spec["rail_m"])
+                rc = _srgb_to_linear(spec.get("rail", [150, 154, 152]))[:3]
+                post_m = float(spec.get("post_m", 2.5))
+                grid = float(spec.get("grid_m", 0.2))
+                k = (zb - za) / seg
+                for u0, u1 in spans:
+                    u0, u1 = max(u0, 0.0), min(u1, seg)
+                    if u1 - u0 < 0.2:
+                        continue
+                    npost = max(1, int(round((u1 - u0) / post_m)))
+                    for j in range(npost + 1):
+                        u = u0 + (u1 - u0) * j / npost
+                        u = min(max(u, u0 + 0.03), u1 - 0.03)
+                        caps.append(_tapia_box(a, ang, u - 0.025, u + 0.025, top(u) - 0.05, top(u) + rh + 0.05, -0.025, 0.025, rc))
+                    for zz in (0.06, rh - 0.01):
+                        caps.append(_tapia_box(a, ang, u0, u1, top(u0) + zz - 0.006, top(u0) + zz + 0.006, -0.006, 0.006, rc,
+                                               k=k, u_ref=u0))
+                    for j in range(1, int((u1 - u0) / grid)):
+                        u = u0 + j * grid
+                        caps.append(_tapia_box(a, ang, u - 0.005, u + 0.005, top(u) + 0.06, top(u) + rh - 0.01, 0.01, 0.02, rc))
+                    for j in range(1, int(rh / grid)):
+                        zz = j * grid
+                        caps.append(_tapia_box(a, ang, u0, u1, top(u0) + zz - 0.005, top(u0) + zz + 0.005, 0.01, 0.02, rc,
+                                               k=k, u_ref=u0))
+            elif spec and spec.get("rail_m"):
                 # Reixa per damunt del mur: barrots i un travesser, sense col·lisió.
                 rh = float(spec["rail_m"])
                 rc = _srgb_to_linear(spec.get("rail", [36, 36, 38]))
@@ -2675,11 +2710,21 @@ def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float,
             details.append(_tapia_box(a, ang, g0 + 0.04, g1 - 0.04, zr, zr + 0.1, d0, d0 + 0.02, dark))
     if solid_m is not None:
         # Barrots i travesser de dalt: detalls, sense col·lisió (la planxa ja tanca el pas).
+        # `peak_m`: el capdamunt puja en punta cap al mig del portal (fulles amb la vora de dalt
+        # triangular).
+        peak = float(gt.get("peak_m", 0.0))
+        mid = (g0 + g1) / 2
+        rise = lambda u: peak * (1.0 - abs(u - mid) / max((g1 - g0) / 2, 1e-6))
         nb = max(2, int((g1 - g0) / 0.12))
         for j in range(nb):
             u = g0 + (g1 - g0) * (j + 0.5) / nb
-            details.append(_tapia_box(a, ang, u - 0.012, u + 0.012, z_plate, gtop, -0.012, 0.012, leaf))
-        details.append(_tapia_box(a, ang, g0, g1, gtop - 0.05, gtop, -0.025, 0.025, leaf))
+            details.append(_tapia_box(a, ang, u - 0.012, u + 0.012, z_plate, gtop + rise(u), -0.012, 0.012, leaf))
+        if peak > 0:
+            k = peak / max(mid - g0, 1e-6)
+            details.append(_tapia_box(a, ang, g0, mid, gtop - 0.05, gtop, -0.025, 0.025, leaf, k=k, u_ref=g0))
+            details.append(_tapia_box(a, ang, mid, g1, gtop - 0.05 + peak, gtop + peak, -0.025, 0.025, leaf, k=-k, u_ref=mid))
+        else:
+            details.append(_tapia_box(a, ang, g0, g1, gtop - 0.05, gtop, -0.025, 0.025, leaf))
         details.append(_tapia_box(a, ang, g0, g1, (z_plate + gtop) / 2 - 0.02, (z_plate + gtop) / 2 + 0.02, -0.02, 0.02, leaf))
     cp = gt.get("canopy")
     if cp:
@@ -3134,6 +3179,10 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
             spec_parts.update(sub["localId"])
             footprint = unary_union(list(sub.geometry))
             footprint = max(getattr(footprint, "geoms", [footprint]), key=lambda g: g.area)
+            if sp.get("outline"):
+                # Contorn propi (UTM) en lloc de la planta del Cadastre: quan la part hi surt girada
+                # o desplaçada (p. ex. dues façanes que són una sola línia recta al carrer).
+                footprint = Polygon([(float(e) - ox, float(n) - oy) for e, n in sp["outline"]])
             if sp.get("footprint") == "rect":
                 footprint = footprint.minimum_rotated_rectangle
             if sp.get("join"):
@@ -3295,23 +3344,27 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
             if isinstance(g, LineString) and g.length > 0.8:
                 cut_specs.append((g, spec))
     if cut_specs:
-        # 3,2 m: un mur enretirat de la calçada (el camp del sud de Santibáñez, 2–3 m) ha de
-        # tapar també la tàpia generada que es queda a la vora de davant.
-        ban = unary_union([ln.buffer(3.2) for ln, _ in cut_specs])
-        kept = []
-        for ln in tapia_lines:
-            rest = ln.difference(ban)
-            kept += [g for g in getattr(rest, "geoms", [rest]) if isinstance(g, LineString) and g.length > 1.0]
+        # Un mur enretirat de la calçada (el camp del sud de Santibáñez, 2–3 m) ha de tapar també
+        # la tàpia generada que es queda a la vora de davant; la que hi arriba de través s'hi uneix.
+        from walls import cut_generic_near_specs
+
+        tapia_lines = cut_generic_near_specs(tapia_lines, [ln for ln, _ in cut_specs])
         print(f"Village: {len(cut_specs)} trams de tàpia amb fitxa ({sum(ln.length for ln, _ in cut_specs):.0f} m)")
-        tapia_lines = kept
-    tapias, tapia_caps = tapia_meshes(tapia_lines, ground)
     # `material: none`: a la foto no hi ha mur; la fitxa només treu la tàpia genèrica.
     built = [(ln, s) for ln, s in cut_specs if str(s.get("material")) != "none"]
+    # Els murs es resolen cadascun pel seu compte: les puntes s'ajusten perquè encaixin.
+    from walls import join_wall_ends
+
+    joined = join_wall_ends([*tapia_lines, *(ln for ln, _ in built)])
+    tapia_lines = joined[: len(tapia_lines)]
+    built = [(ln, s) for ln, (_, s) in zip(joined[len(tapia_lines):], built)]
+    tapias, tapia_caps = tapia_meshes(tapia_lines, ground)
     spec_lines = [ln for ln, _ in built]
     spec_meshes, spec_caps = tapia_meshes(spec_lines, ground, [s for _, s in built]) if spec_lines else ([], [])
     details += tapia_caps + spec_caps
     spec_brick = [m for m in spec_meshes if m.metadata.get("wall_mat") == "brick"]
     spec_stone = [m for m in spec_meshes if m.metadata.get("wall_mat") == "stone"]
+    spec_drystone = [m for m in spec_meshes if m.metadata.get("wall_mat") == "drystone"]
     spec_block = [m for m in spec_meshes if m.metadata.get("wall_mat") == "block"]
     spec_adobe = [m for m in spec_meshes if m.metadata.get("wall_mat") == "adobe"]
     tapias = [*tapias, *spec_brick]
@@ -3351,6 +3404,9 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
         meshes.append(("building_walls_stone", concat_tagged(spec_stone)))
     if spec_block:
         meshes.append(("building_walls_block", concat_tagged(spec_block)))
+    # Pedra seca (els horts): material propi al joc (`drystone` al nom), sense morter.
+    if spec_drystone:
+        meshes.append(("building_walls_drystone", concat_tagged(spec_drystone)))
     # Tova (adob): material propi al joc (`adobe` al nom), amb el fang i les peces de sota.
     if spec_adobe:
         meshes.append(("building_walls_adobe", concat_tagged(spec_adobe)))

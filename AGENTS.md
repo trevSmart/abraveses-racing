@@ -18,8 +18,9 @@ Zamora). El món surt de dades obertes: OpenStreetMap, MDT de l'IGN, ortofoto PN
 - **Materials del joc**: es trien pel nom de la malla, a `tintWorld()` de `web/src/main.ts`:
   - `building*` és sòlid i té col·lisió;
   - si el nom conté `adobe`, fa servir la textura de tova (fang amb clots i palla, i les peces
-    de tova on el fang ha caigut); si conté `tapia` o `brick`, la de maó; si conté `stone`, la de
-    pedra; si no, la d'arrebossat;
+    de tova on el fang ha caigut); si conté `tapia` o `brick`, la de maó; si conté `drystone`, la
+    de pedra seca (pedres soltes sense morter); si conté `stone`, la de pedra; si no, la
+    d'arrebossat;
   - `roof*` porta el color mitjà de teula de l'ortofoto al color de vèrtex (sense projectar la
     foto, amb el contrast ampliat per `_grade_tile`) i un detall de teula alineat segons la normal
     de cada vessant; `roofs_fibro` i `roofs_metal` porten planxa ondulada en lloc de teula;
@@ -59,7 +60,7 @@ necessita.
 
 | Camí | Què hi ha |
 |---|---|
-| `tools/mapgen/config.yaml` | bbox, origen, zona de detall, camins de sortida |
+| `tools/mapgen/config.yaml` | bbox, origen, zona de detall, camins de sortida, i `street_names` (nom real dels carrers que l'OSM diu d'una altra manera; només el que es veu al joc) |
 | `tools/mapgen/build_world.py` | orquestra el món: terreny, carrers, aigua, poble i export a GLB (`data/processed/world.glb`, per obrir-lo amb altres eines) |
 | `web/scripts/compress-world.mjs` | comprimeix el GLB per al joc (Meshopt i gzip): manté els atributs propis, els `Float32` i els noms de malla |
 | `tools/mapgen/village.py` | poble en 3D: cases (Cadastre), tàpies, arbres, parcel·les, fitxes de casa |
@@ -251,6 +252,7 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
       # o terrat: {type: flat, parapet_m: 1.0, cap: [r, g, b], floor_color: [r, g, b]}
       # o ruïna / solar amb murets: {type: none}   (parets fins a `eave_m`, sense teulada)
       join: [part2]          # opcional: la part arriba fins a una altra (omple el buit del Cadastre)
+      outline: [[E, N], [E, N], [E, N], [E, N]]   # opcional: contorn UTM en lloc de la planta del Cadastre
       windows: {frame: [r, g, b], frame_w: 0.14, roller: [r, g, b]}      # estil de tota la casa
       openings:              # només a la façana `facade`; [] = cap obertura
         - {kind: window, t: 0.3, w: 1.2, h: 1.3, sill_m: 1.0, roller: 0.4, floor: 0, fill: [r, g, b]}
@@ -327,6 +329,9 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
   lògies d'una part són a la mateixa planta.
 - `join: [part2]`: el Cadastre de vegades deixa un buit entre dues parts que a la foto estan
   unides. La part s'allarga fins a l'aresta més propera de l'altra.
+- `outline` a una part: contorn propi (UTM) en lloc de la planta del Cadastre, quan la part hi
+  surt girada o desplaçada. A `0132102` les façanes del carrer del cos baix i del cos alt fan colze
+  al Cadastre i a la realitat són una sola línia recta.
 - `type: flat` és un terrat: coberta plana a `eave_m`, amb ampit (`parapet_m`) a les vores que
   no toquen la part unida. Amb `floor_color`, és un terra enrajolat i no porta textura de teula.
 - `extra_parts`: una nau o un cobert que es veu a les fotos però no és cap `BuildingPart`. El
@@ -367,20 +372,32 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
 3. **L'alçada es mesura a la foto**, comparant amb una referència: una porta fa ~2,1 m i una
    planta ~2,9 m. Anota el valor i d'on surt a `notes.md` de la casa de l'expedient, i a
    `photo` de la fitxa.
-4. **Material i color de la foto.** `brick` (totxo), `stone` (pedra), `block` (formigó, sense
+4. **Material i color de la foto.** `brick` (totxo), `stone` (pedra), `drystone` (pedra seca:
+   còdols i lloses de mides diferents sense morter, amb la junta fosca i fonda i el capdamunt
+   desigual, com els murs dels horts), `block` (formigó, sense
    junta de totxo) o `adobe` (tova amb l'arrebossat de fang: el color és el del fang), o `none` si
    a la foto no n'hi ha (només treu la tàpia generada). `cap` és l'albardilla; `rail_m` és una reixa per damunt del mur, sense
    col·lisió. `plinth` és un sòcol (pedra) a les dues cares i `tiles`, una albardilla de teula
    àrab. Els portals van a `gates`, amb el punt UTM del centre (`near`), les fulles i un teuladí
-   opcional (`canopy`); amb `solid_m`, són de reixa (planxa plena fins a `solid_m` i barrots).
+   opcional (`canopy`); amb `solid_m`, són de reixa (planxa plena fins a `solid_m` i barrots), i amb
+   `peak_m` el capdamunt de la reixa puja en punta cap al mig aquests metres.
    També hi van les portes de vianants. Amb `open: true`, el portal és una entrada sense porta (només el forat), i amb `mesh` hi
    queden panells de malla recolzats, sense col·lisió. `pillars` posa pilars (amb capitell en punta) als
    extrems de cada tram i a banda i banda de cada portal. Pot ser una llista; un pilar amb `near`
    (punts UTM) només va en aquests punts, `material` en canvia el del mur i `cap: none` el deixa
-   sense capitell.
+   sense capitell. `rail_style: mesh` fa de la reixa (`rail_m`) una tanca de malla d'hort: pals
+   galvanitzats cada `post_m` (2,5 m) i malla en quadrícula de `grid_m` (0,2 m), sense col·lisió.
+   Un mur que no és la vora de cap parcel·la (la vorada d'una placeta) porta `line` (punts UTM) en
+   lloc de `parcel`: la cara de fora és la línia i el gruix va a l'esquerra del sentit.
+   Cada mur es resol pel seu compte, i després `join_wall_ends` (`walls.py`) en fa encaixar les
+   puntes a tot el mapa: dos murs seguits amb un graó (fitxes veïnes enretirades de la calçada
+   una distància diferent) s'uneixen, les cantonades es tanquen i la tàpia genèrica que arriba de
+   través a un mur s'hi allarga. Un forat de més de 0,6 m es considera una entrada i es deixa obert.
+   Les vores curtes (< 2,5 m) que continuen recta una façana del Cadastre s'enganxen a la vora del costat.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
-   `building_walls_stone`, el bloc `building_walls_block` i la tova `building_walls_adobe`.
+   `building_walls_stone`, la pedra seca `building_walls_drystone`, el bloc `building_walls_block` i
+   la tova `building_walls_adobe`.
 
 ```yaml
 <id>:
@@ -391,7 +408,7 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
   length_m: 6.0          # opcional; si no hi és, tota la vora
   height_m: 1.2
   thick_m: 0.28
-  material: block        # brick (totxo) | stone (pedra) | block (formigó, sense junta) | adobe (tova)
+  material: block        # brick | stone | drystone (pedra seca) | block (formigó, sense junta) | adobe (tova)
   color: [186, 178, 166] # sRGB
   cap: [146, 124, 98]    # opcional: albardilla
   rail_m: 0.6            # opcional: reixa per damunt del mur (sense col·lisió)
@@ -408,6 +425,11 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
   # entrada oberta amb panells de malla recolzats:
   # gates: [{near: [E, N], w: 3.7, open: true, mesh: {panels: 2, h_m: 1.7, lean_deg: 14, color: [r, g, b]}}]
   photo: "d'on surt l'alçada"
+  # tanca de malla d'hort damunt d'una vorada baixa:
+  # rail_m: 1.3
+  # rail_style: mesh
+  # sense parcel·la, amb traçat propi:
+  # line: [[E, N], [E, N]]
 ```
 
 ### Teulades vistes des de dalt (`roofs.yaml`)
@@ -503,9 +525,9 @@ Calle Santibáñez:
   l'OSM, sobre l'eix, fora d'aquest tram (la carretera fora del poble). `ref` la limita a les
   peces d'aquesta referència (el tram de la ZA-P-2547 dins la C. el Cristo, sense els ramals).
   `place: axis` la posa sempre sobre l'eix. S'interromp a les cruïlles amb altres carrers i als
-  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta al shader
-  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera, amb
-  vores mossegades i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
+  passos de vianants. Al joc és `prop_centerline`. La pintura es gasta poc al shader
+  (`centerlineMaterial`), menys que la dels passos de zebra: la ratlla es llegeix sencera i
+  clara, amb la vora una mica tova i alguna clapa. `sidewalks: false` és una via que només porta la ratlla.
 - El poble (`village.py`) només veu la calçada de l'OSM, no l'afegida: si no, trauria les tàpies que
   hi toquen com si fossin dins la carretera.
 - Per revisar la planta abans de regenerar el món: `python tools/mapgen/preview_sidewalks.py` dibuixa les voreres
@@ -569,7 +591,7 @@ Sèquia del camí de l'ermita:
 
 ## Arbres d'ez-tree
 
-Els frondosos, els fruiters i els chopos (pollancres) es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
+Els frondosos, els fruiters, les figueres, els chopos (pollancres), els arbustos dels solars i l'herbassar es fan amb [ez-tree](https://github.com/dgreenheck/ez-tree)
 (MIT): tronc i branques de debò, i fulles en rams. La resta d'arbres (encines, palmeres, xiprers)
 continuen sent els models fets a mà.
 
@@ -582,6 +604,10 @@ continuen sent els models fets a mà.
   servir l'esquema nou: `bark.type` de la llista `Bark001`…, `bark.maps` i el `trellis` sencer; el
   paquet del script vol `bark.type` = `birch | oak | pine | willow`. La còpia per a la web és al costat
   (`<espècie>.eztree-dev.json`).
+- **Figuera** (`figuera`): preset propi `eztree-presets/figuera.json` (la còpia per a la web,
+  `figuera.eztree-dev.json`), fet al simulador mirant la del racó del noguerar de la C. Calzada: tronc gris,
+  curt i gruixut, que es parteix a ~1 m en tres branques sinuoses que s'obren, i copa ampla i baixa (~6 m d'alt
+  i ~9 m d'ample). Al mapa de vegetació és el tipus `figuera` (un spot per figuera).
 - **Rams de fulles**: cada quad de fulla d'ez-tree és un ram sencer, amb la textura de canvas de
   `ezTrees.ts` (grisa; el color el posa cada instància). Amb una fulla per quad, la copa quedava clara.
 - **On es fan servir**:
@@ -590,6 +616,19 @@ continuen sent els models fets a mà.
   - arbres de l'ortofoto (`main.ts`): `frondos` i `fruiter`, només a menys de 150 m de la càmera (70 m
     al mòbil), en cel·les de 40 m. Més enllà, la copa de cartró; mentre la cel·la d'ez-tree hi és,
     la instància de cartró del mateix arbre s'amaga (escala 0);
+  - `arbust` (Bush 1 i Bush 2, mata d'~1,3 m): tipus propi del mapa de vegetació, per als solars i
+    horts tancats (el `matoll` de sempre es queda als altres llocs). `node scripts/gen-eztree.mjs arbust`
+    regenera només aquesta espècie i deixa les altres com són a `trees.json`;
+  - `herba` (preset propi `eztree-presets/herba.json`, de Bush 2): mates de tiges seques que s'obren en
+    ventall, sense fulles (els rams d'el·lipses hi semblaven fulles seques). És l'`herbassar` del mapa de
+    vegetació, a tot arreu. Com els arbres de l'ortofoto, només en 3D a prop: cel·les de 40 m fins a 60 m
+    de la càmera (`EZ_NEAR_HERBASSAR_M`, o menys si l'opció «Arbres detallats» és més curta), i més
+    enllà els brins plans de sempre, amagats planta a planta on la cel·la d'ez-tree hi és
+    (`NEAR_ONLY` de `vegetation.ts`, `registerNearVegetation` de `main.ts`);
+  - un tram del mapa de vegetació pot portar `vary` (0–1: clapes de ~3,5 m més altes i més baixes, i
+    alçades diferents per planta), `scatter` (desplaçament de cada planta, en fraccions de l'espaiat;
+    0,35 per defecte), `gaps` (fracció de plantes que no es planten) i `height` (alçada sense
+    eixamplar-les): així no surt en fileres;
   - `chopo`: en 3D només a menys de 45 m (`EZ_NEAR_BY_KIND`), i fins a 450 m, **impostors**
     (`impostors.ts`). La copa és un 35% més ampla que la de cartró (`EZ_WIDEN`).
 - **Impostors**: en carregar, `bakeImpostors` fa la «foto» de cada variant des de 16 bandes (color sense
@@ -606,10 +645,12 @@ continuen sent els models fets a mà.
 
 ## Peces de carrer (`street_props.yaml`)
 
-Barreres, rètols, passos de vianants i marquesines, en un sol fitxer. `village.py` el llegeix i
+Barreres, rètols, passos de vianants, marquesines, taules de pícnic, bancs, dipòsits d'hort, contenidors d'escombraries i miralls de cruïlla, en un sol fitxer. `village.py` el llegeix i
 fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la resta del món:
-`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk` i
-`prop_shelter` no en tenen. Les coordenades són UTM (EPSG:25830).
+`building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk`,
+`prop_shelter`, `prop_picnic`, `prop_bench`, `prop_ibc`, `prop_bin` i `prop_mirror` no en tenen. Al joc, `prop_bin` porta plàstic
+satinat amb ratllades (`plasticDetail`) i la cara dels miralls és `prop_mirror_glass`, metall polit amb reflex d'entorn
+(una peça hi posa malles a part amb `metadata["mesh_name"]`). Les coordenades són UTM (EPSG:25830).
 
 ```yaml
 - kind: guardrail          # barrera metàl·lica; pals cada ~2 m i una biga
@@ -629,6 +670,23 @@ fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la res
   length_m: 4.2
   depth_m: 1.6
   height_m: 2.35
+- kind: picnic             # taula de fusta amb dos bancs
+  at: [E, N]
+  heading: 80              # rumb del llarg de la taula
+- kind: bench              # banc de fusta amb respatller i potes de ferro
+  at: [E, N]
+  facing: 28               # rumb cap on mira qui s'hi asseu
+- kind: ibc                # dipòsit de 1000 l d'hort: bidó blanc, gàbia galvanitzada i palet
+  at: [E, N]
+  heading: 95              # rumb del costat llarg (1,2 m)
+- kind: bin                # contenidor d'escombraries de rodes, de ~800 l (verd per defecte, `color`)
+  at: [E, N]
+  heading: 95              # rumb del costat llarg (1,24 m; `length_m`, `width_m`, `height_m`)
+- kind: mirror             # mirall convex de cruïlla: pal blanc i un mirall rodó per rumb
+  at: [E, N]
+  facing: [328, 32]        # rumb cap on mira cada mirall
+  height_m: 2.45           # centre dels miralls
+  diameter_m: 0.6          # amb dos miralls, el pal es bifurca en Y (`gap_m`: separació entre miralls)
 ```
 
 - El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
@@ -792,6 +850,15 @@ Tàpies amb fitxa (vegeu `walls.yaml`):
 - Calle Santibáñez, tàpies de banda i banda: 17 fitxes més del recorregut de Street View (vegeu
   `data/carrers/santibanez/notes.md`).
 
+- C. Calzada, banda esquerra entrant per la C. Santibáñez (horts, 2026-12-09): `0032945-pedra`,
+  `0032945-nord`, `placeta-calzada-vorada`, `0032953-carrer`, `0233152-carrer`, `0233151-carrer`,
+  `0233150-carrer` i `0233149-carrer`, i la porteta de `0032944-carrer`. Recorregut, vegetació i
+  taules de l'àrea de descans a `data/carrers/calzada/notes.md`.
+
+- C. Calzada, banda dreta entrant per la C. Santibáñez (2026-12-09): `0132946-calzada` (vorada i
+  malla de l'hort, amb porteta), `0132947-carrer` (mur de bloc i entrada oberta) i `0132947-mitgera`
+  (maó). S'hi ha tret el cobert fals de 0132947 a `cases.yaml`. Notes a `data/carrers/calzada/notes.md`.
+
 - `0530101-reixa`, `0530106-tanca`, `0530103-balustres`, `0530501-bloc`, `0530112-portal`:
   tancaments del tram sud de la C. el Cristo (reixa del 26, tanca de Casa Gracia, balustres,
   mur de bloc i portal de planxa).
@@ -828,6 +895,8 @@ Taburete, la Iglesia i Santibáñez):
 - C. Santiago / Iglesia: `0333601TM6503S` (blanca) i `0333602TM6503S` (rosa).
 - Nau de bloc: `0331111TM6503S`. C. Calzada: `0232106TM6503S` (portal de fusta i balcó).
 
+- `0432842-placeta`: mur blanc amb sòcol vermellós i portal de fusta a tocar del bar Llamas
+  (`0432819`, refet el 2026-12-09: la façana del rètol és la cara oest, no la SE).
 - `0331103-tanca`, `0432832-carrer`, `0432836-mur`, `0432833-mur`, `0432837-mur`, `0531998-portal`:
   tancaments d'aquesta tanda (gelosia del bungalou, mur de la casa salmó, portal verd, mur groc,
   mur de l'arc i portal de la casa de 2016).

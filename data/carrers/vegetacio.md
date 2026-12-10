@@ -42,8 +42,11 @@ mirant portal endins o la vista de satèl·lit.
 | `gespa` | Prat curt darrere una tanca. |
 | `fruiter` | Arbre baix o mitjà, de copa oberta, sol o en hort. L'espècie, només si es distingeix. |
 | `frondosa` | Arbre gran de fulla ampla; la copa entra al carrer. |
+| `figuera` | Figuera: tronc gris partit arran de terra, copa ampla i baixa, verd clar (ez-tree, `figuera`). |
 | `filera` | Arbres alineats darrere un mur o a la vora d'un camí. |
 | `panis` | Blat de moro (al setembre, més alt que la tàpia). |
+| `hortalissa` | Feixa d'hort: mates baixes de fulla ampla (~0,4 m), en files a ~0,6 m. |
+| `tomaquera` | Tomaquera lligada a una canya (~1,2–1,6 m), en files. |
 | `palmera` | Palmera. |
 | `conifera` | Conífera fosca, de columna. |
 | `vega` | Massa o filera alta al fons, fora del carrer (chopos i bosc de ribera). Es confirma tram a tram. |
@@ -77,7 +80,7 @@ carrer s'obre al camp.
 | ZA-P-2547, de l'oest fins al rètol (E 259394–259885) | Nord: blat de moro fins a E ~259582, després rostoll. Sud: voral sec i naus. Del E 259743 al rètol, chopera de pollancres arran del sud (dues fileres), que substitueix els arbres de l'ortofoto. |
 | C. Santibáñez, del rètol a la plaça | Anotat a `santibanez/vegetacio.md` (hort, túnel de frondoses, blat). De E 260115 cap a la plaça, façanes. |
 | C. Santiago | Façanes. Al tram nord (E 260256–260329) hort de fruiters a la dreta, anant al nord-est, i camp sec. Al final, la chopera: no es tapa. |
-| C. Calzada | Murs. Una frondosa entra pel sud a E 260077. Gespa darrere la tanca de pilars. Un matoll a E 260186. |
+| C. Calzada | Murs. Una frondosa entra pel sud a E 260077. Gespa darrere la tanca de pilars. Un matoll a E 260186. La banda esquerra entrant per la Santibáñez són horts: noguerar, plàtans de l'àrea de les taules, fruiters i una parra (`calzada/notes.md`, 2026-12-09). |
 | C. el Cristo | Façanes fins a la sortida. Palmera, conífera i enfiladissa al centre mèdic. Una frondosa de pati (E 260392, esquerra) i una al passeig (E 260460, dreta). Matolls a E 260335. Del E 260407 cap al sud-est, herbassar als dos vorals i chopos al fons. |
 | Rinconada, Iglesia, Taburete, Viriato | Façanes. A la Rinconada, un arbre de pati. A la Iglesia es veu la chopera al fons del carrer, no a la calçada. |
 | Sitrama (C. Real, Larga, Caño, Paneras, Álamo, Bodegas, Valdelatorre, Iglesia, travessies) | Sense captures. El carrer es tracta com els d'Abraveses: façana fins a uns 13 m de l'eix. La N-525 no es toca. |

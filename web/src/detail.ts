@@ -51,7 +51,7 @@ export type DetailOptions = {
   bump?: number;
 };
 
-export type WeatherKind = "plaster" | "brick" | "stone" | "adobe" | "roof";
+export type WeatherKind = "plaster" | "brick" | "stone" | "drystone" | "adobe" | "roof";
 
 const WEAR_TEXELS = 2048;
 /** Desgast dels murs sense casa (houseId 0): tàpies i tancaments. */
@@ -263,6 +263,15 @@ const WEATHER: Record<WeatherKind, string> = {
     // Liquen clar i groguenc a les pedres, a clapes.
     float wLichen = smoothstep(0.66, 0.72, wFine.r * 0.55 + wFine.g * 0.45) * smoothstep(0.4, 0.6, wBig.g);
     wc = mix(wc, vec3(0.56, 0.53, 0.33), wLichen * (0.2 + 0.35 * wear));`,
+  drystone: `${WEATHER_WALL}
+    // Pedra seca: cada pedra és de la seva família (canal A de la textura): granit gris, gres ocre,
+    // pedra rogenca d'òxid i alguna de blavosa. La junta, fosca, no es tenyeix.
+    vec3 wDsTint = gDetHue < 0.5 ? vec3(0.93, 0.95, 0.98) : gDetHue < 0.76 ? vec3(1.04, 0.99, 0.9)
+      : gDetHue < 0.9 ? vec3(1.07, 0.95, 0.86) : vec3(0.86, 0.88, 0.9);
+    wc *= mix(vec3(1.0), wDsTint, 1.0 - gDetMortar);
+    // Liquen clar i groguenc a les cares de les pedres, a clapes.
+    float wLichen = smoothstep(0.64, 0.7, wFine.r * 0.55 + wFine.g * 0.45) * smoothstep(0.4, 0.6, wBig.g);
+    wc = mix(wc, vec3(0.6, 0.57, 0.38), wLichen * (0.25 + 0.4 * wear) * (1.0 - gDetMortar));`,
   adobe: `${WEATHER_WALL}
     // Tova: on el fang de l'arrebossat ha caigut es veuen les peces (canal G de la textura), més
     // rogenques. Cau més a baix, on l'aigua que salta de terra el desfà, i a les tàpies velles.
@@ -401,6 +410,7 @@ ${ridge ? "varying vec2 vDetRidge;" : ""}
 ${wall ? "varying vec2 vDetWall;\nfloat gDetH = 0.5;\nfloat gDetCut = 0.0;\nfloat gDetMortar = 0.0;" : ""}
 ${weather === "brick" ? "float detBrickTint = 0.0;" : ""}
 ${weather === "adobe" ? "float gDetAdobe = 0.5;" : ""}
+${weather === "drystone" ? "float gDetHue = 0.5;" : ""}
 ${weather ? "uniform sampler2D uWeatherMap;\nvarying float vDetGroundH;\nvarying float vDetWear;" : ""}
 ${bump ? "uniform float uDetBump;" : ""}
 ${opts.grid ? `uniform float uDetRows;${pieceFn(opts.grid)}` : ""}
@@ -434,6 +444,7 @@ ${surface ? ASPHALT_FNS : ""}`,
     ${antiTile ? WALL_VARIED : SAMPLE[opts.mode]}
     ${pieceTone}
     ${weather === "adobe" && wall ? "gDetAdobe = mix(0.5, detMortar, detFade);" : ""}
+    ${weather === "drystone" && wall ? "gDetHue = texture2D(uDetMap, detUv).a;" : ""}
     diffuseColor.rgb *= mix(1.0, det * 2.0, uDetStrength * detFade);
     ${mortar ? `diffuseColor.rgb = mix(diffuseColor.rgb, uDetMortar * mix(1.0, det * 2.0, 0.5), detMortar * detFade);
     gDetMortar = detMortar * detFade;` : ""}

@@ -1,6 +1,6 @@
 # Estat de les cases del poble
 
-Generat per `tools/mapgen/cases_status.py` el 2026-12-08; **no l'editis a mà**.
+Generat per `tools/mapgen/cases_status.py` el 2026-12-10; **no l'editis a mà**.
 Les cases són les del joc (referències cadastrals de `web/public/village.json`). Per fer una
 casa, vegeu la skill `casa-a-mida` (`.claude/skills/casa-a-mida/SKILL.md`).
 
@@ -8,10 +8,10 @@ casa, vegeu la skill `casa-a-mida` (`.claude/skills/casa-a-mida/SKILL.md`).
 
 | model | cases | % |
 |---|---:|---:|
-| **Genèric** (sense fitxa) | 271 | 64.5 % |
-| **Propi bàsic** (fitxa sense anàlisi detallada, o model per script) | 7 | 1.7 % |
-| **Propi refinat** (anàlisi detallada feta) | 142 | 33.8 % |
-| Total al joc | 420 | 100 % |
+| **Genèric** (sense fitxa) | 271 | 64.7 % |
+| **Propi bàsic** (fitxa sense anàlisi detallada, o model per script) | 6 | 1.4 % |
+| **Propi refinat** (anàlisi detallada feta) | 142 | 33.9 % |
+| Total al joc | 419 | 100 % |
 
 L'evolució és a `data/cases/historial.csv` (una fila per dia).
 
@@ -19,14 +19,14 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 
 | | cases | % |
 |---|---:|---:|
-| **Total al joc** | 420 | 100 % |
-| Amb model propi (fitxa o script) | 149 | 35.5 % |
-| — amb anàlisi detallada feta | 142 | 33.8 % |
-| — amb fitxa, pendents d'anàlisi detallada | 5 | 1.2 % |
+| **Total al joc** | 419 | 100 % |
+| Amb model propi (fitxa o script) | 148 | 35.3 % |
+| — amb anàlisi detallada feta | 142 | 33.9 % |
+| — amb fitxa, pendents d'anàlisi detallada | 4 | 1.0 % |
 | — model propi per script (església, ermita) | 2 | 0.5 % |
 | Amb expedient però sense fitxa | 0 | 0.0 % |
-| Genèriques, sense res | 271 | 64.5 % |
-| **Pendents d'anàlisi detallada** (tot el que no és `detall` ni `propi`) | 276 | 65.7 % |
+| Genèriques, sense res | 271 | 64.7 % |
+| **Pendents d'anàlisi detallada** (tot el que no és `detall` ni `propi`) | 275 | 65.6 % |
 
 ### Per ús (Cadastre)
 
@@ -37,7 +37,6 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | agrari | 23 | 0 | 0 | 0 | 0 | 23 |
 | servei públic | 11 | 3 | 0 | 2 | 0 | 6 |
 | comerç | 2 | 1 | 0 | 0 | 0 | 1 |
-| — | 1 | 0 | 1 | 0 | 0 | 0 |
 | oficines | 1 | 0 | 0 | 0 | 0 | 1 |
 
 ### Per carrer
@@ -65,7 +64,6 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | Calle Caño | 6 | 0 | 0 | 0 | 0 | 6 |
 | Travesía Alta | 5 | 0 | 0 | 0 | 0 | 5 |
 | Calle La Rinconada | 4 | 3 | 0 | 0 | 0 | 1 |
-| — | 1 | 0 | 1 | 0 | 0 | 0 |
 
 ## Anàlisi detallada feta (142)
 
@@ -122,7 +120,7 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `49130A50107682` | Calle Santiago | habitatge | 2009 | 46 | 2 | 2 | sí | 1 | 2026-10-10 | — |
 | `0032901TM6503S` | Calle Santibáñez | habitatge | 1985 | 364 | 3 | 5 | sí | 1 | 2026-10-09 | — |
 | `0032941TM6503S` | Calle Santibáñez | habitatge | 1994 | 439 | 2 | 5 | sí | 3 | 2026-10-09 | — |
-| `0132102TM6503S` | Calle Santibáñez | habitatge | 1965 | 211 | 2 | 5 | sí | 2 | 2026-10-09 | — |
+| `0132102TM6503S` | Calle Santibáñez | habitatge | 1965 | 211 | 2 | 5 | sí | 3 | 2026-10-09 | — |
 | `0132103TM6503S` | Calle Santibáñez | habitatge | 1995 | 180 | 2 | 6 | sí | 3 | 2026-10-09 | — |
 | `0132131TM6503S` | Calle Santibáñez | habitatge | 2007 | 327 | 6 | 0 | sí | 1 | 2026-10-09 | Street View (0) |
 | `0132135TM6503S` | Calle Santibáñez | habitatge | 1985 | 285 | 3 | 10 | sí | 3 | 2026-10-09 | — |
@@ -173,15 +171,15 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `0332508TM6503S` | Calle el Cristo | habitatge | 1900 | 290 | 2 | 3 | sí | 1 | 2026-10-09 | — |
 | `0429498TM6502N` | Calle el Cristo | habitatge | 2005 | 281 | 6 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `0431501TM6503S` | Calle el Cristo | habitatge | 1900 | 173 | 3 | 2 | sí | 2 | 2026-10-09 | — |
-| `0431701TM6503S` | Calle el Cristo | habitatge | 1995 | 102 | 2 | 2 | sí | 1 | 2026-10-09 | — |
-| `0431702TM6503S` | Calle el Cristo | habitatge | 1939 | 367 | 3 | 3 | sí | 1 | 2026-10-09 | — |
-| `0431703TM6503S` | Calle el Cristo | habitatge | 1900 | 344 | 3 | 2 | sí | 1 | 2026-10-09 | — |
+| `0431701TM6503S` | Calle el Cristo | habitatge | 1995 | 102 | 2 | 2 | sí | 1 | 2026-12-08 | — |
+| `0431702TM6503S` | Calle el Cristo | habitatge | 1939 | 367 | 3 | 3 | sí | 1 | 2026-12-08 | — |
+| `0431703TM6503S` | Calle el Cristo | habitatge | 1900 | 344 | 3 | 2 | sí | 1 | 2026-12-08 | — |
 | `0431704TM6503S` | Calle el Cristo | habitatge | 1900 | 226 | 2 | 2 | sí | 1 | 2026-10-09 | — |
 | `0431705TM6503S` | Calle el Cristo | habitatge | 1995 | 146 | 2 | 4 | sí | 1 | 2026-10-09 | — |
 | `0431706TM6503S` | Calle el Cristo | habitatge | 1900 | 269 | 3 | 2 | sí | 1 | 2026-10-09 | — |
 | `0432384TM6503S` | Calle el Cristo | habitatge | 2026 | 165 | 2 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `0432601TM6503S` | Calle el Cristo | servei públic | 1978 | 82 | 1 | 4 | sí | 1 | 2026-12-08 | — |
-| `0432819TM6503S` | Calle el Cristo | comerç | 1933 | 93 | 1 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
+| `0432819TM6503S` | Calle el Cristo | comerç | 1933 | 93 | 1 | 2 | no | 1 | 2026-12-09 | satèl·lit |
 | `0432821TM6503S` | Calle el Cristo | habitatge | 1973 | 437 | 3 | 2 | sí | 1 | 2026-10-09 | — |
 | `0432822TM6503S` | Calle el Cristo | habitatge | 1900 | 272 | 2 | 2 | sí | 2 | 2026-10-09 | — |
 | `0432824TM6503S` | Calle el Cristo | habitatge | 1900 | 337 | 2 | 2 | sí | 2 | 2026-10-09 | — |
@@ -214,7 +212,7 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `0630506TM6502N` | Calle el Cristo | habitatge | 2003 | 164 | 3 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `49130A50100371` | Calle el Cristo | habitatge | 2005 | 506 | 4 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 
-## Model propi, pendents d'anàlisi detallada (5)
+## Model propi, pendents d'anàlisi detallada (4)
 
 | referència | carrer (OSM) | ús | any | m² | parts | Street View | satèl·lit | joc | revisió | falta |
 |---|---|---|---:|---:|---:|---:|:---:|---:|---|---|
@@ -222,7 +220,6 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `0432842TM6503S` | (fora de carrer) | habitatge | 2014 | 139 | 4 | 0 | no | 0 | — | expedient.txt, Street View (0), satèl·lit, captures del joc |
 | `0333206TM6503S` | Calle Santiago | habitatge | 1900 | 192 | 1 | 0 | no | 0 | — | expedient.txt, Street View (0), satèl·lit, captures del joc |
 | `0334204TM6503S` | Calle Santiago | industrial | 1985 | 135 | 2 | 0 | no | 0 | — | expedient.txt, Street View (0), satèl·lit, captures del joc |
-| `0132947TM6503S` | — | — | — | 0 | 0 | 0 | no | 0 | — | expedient.txt, Street View (0), satèl·lit, captures del joc |
 
 ## Model propi per script (2)
 

@@ -22,7 +22,7 @@ l'est, cap a la plaça, encara no.
 |---|---|---|---|
 | E 259889 N 4653025 | E 259930 N 4653023 | `frondosa` + `erm` | Un arbre gran darrere el mur i herba seca. A E 259899 el pati és sec, amb un matoll a la porta. |
 | E 259930 N 4653023 | E 259949 N 4653025 | `matoll`, després `cap` | Bardissa per damunt del mur baix i una copa darrere la casa; tot seguit, el mur de bloc cec. |
-| E 259993 N 4653037 | E 260055 N 4653010 | `frondosa` | Arbres grossos i alts darrere el mur, copa tancada: dues fileres a 8,5–13,5 m de l'eix, `scale` 1,6 (a 5,6 m quedaven fora del mur; correcció de l'usuari 2026-12-08). Amb la filera del nord fan un túnel sobre el carrer (E 260013–260051). |
+| E 259993 N 4653037 | E 260055 N 4653010 | `frondosa` | Arbres grossos i alts darrere el mur, copa tancada: dues fileres a 8,5–13,5 m de l'eix, `scale` 1,6 (a 5,6 m quedaven fora del mur; correcció de l'usuari 2026-12-08). Amb la filera del nord fan un túnel sobre el carrer (E 260036–260051; davant l'hort de 0132946 no hi ha arbres, correcció del 2026-12-09). |
 | E 260060 N 4653007 | E 260080 N 4653000 | `panis` | Blat de moro arran del mur de bloc (offset 4,5 m), més alt que el mur. A E 260060 encara entra una frondosa en primer terme. Al fons, `vega`. |
 
 El blat és el que les fitxes de tàpia ja diuen al sud de la p08 (`0132129`, `0331128`,

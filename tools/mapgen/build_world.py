@@ -564,6 +564,7 @@ def _write_streets(cfg: dict, gdf: gpd.GeoDataFrame, ox: float, oy: float, half:
     `roads` (graf de l'autopilot) i `waterways` (cursos d'aigua)."""
     streets: list[dict] = []
     roads: list[list[list[float]]] = []
+    renames = cfg.get("street_names") or {}
     if "highway" in gdf.columns:
         for _, row in gdf[gdf["highway"].notna()].iterrows():
             geom = row.geometry
@@ -571,6 +572,7 @@ def _write_streets(cfg: dict, gdf: gpd.GeoDataFrame, ox: float, oy: float, half:
                 continue
             lines = [geom] if isinstance(geom, LineString) else list(getattr(geom, "geoms", []))
             name = row.get("name")
+            name = renames.get(name, name) if isinstance(name, str) else name
             for line in lines:
                 if not isinstance(line, LineString) or line.length < 0.5:
                     continue
