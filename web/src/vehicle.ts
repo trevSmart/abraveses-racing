@@ -62,7 +62,7 @@ const GEAR_ACCEL = [6.4, 5.0, 4.1, 3.2];
 const DRIVE_LOSS = 0.0009;
 /** Velocitat (m/s) de la marxa més llarga al límit de voltes. */
 const TOP_GEAR_SPEED = 37;
-export const GEAR_COUNT = GEAR_RATIOS.length;
+const GEAR_COUNT = GEAR_RATIOS.length;
 export const IDLE_RPM = 850;
 export const REDLINE_RPM = 6000;
 /** Voltes a partir de les quals el comptavoltes avisa que toca canviar (manual). */
