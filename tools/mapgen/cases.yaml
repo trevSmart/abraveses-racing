@@ -499,12 +499,13 @@
 # terrassa estreta en L al racó del pati, sota el ràfec (porxo). La tàpia del pati, amb el portal
 # de fusta, és a walls.yaml (0232302-carrer). part1 és el garatge del pati, amb terrat.
 0232302TM6503S:
-  review: {level: full, date: "2026-10-08"}   # anàlisi detallada (skill casa-a-mida)
-  photo: "Foto de façana del Cadastre i Street View set. 2024, 12, 13 i 14 C. Santibáñez (només referència)"
+  review: {level: full, date: "2026-12-10"}   # anàlisi detallada (skill casa-a-mida)
+  photo: "Foto de façana del Cadastre i Street View set. 2024, 12, 13 i 14 C. Santibáñez (només referència); façana S refeta el 2026-12-10"
   facade: S
   extra_roofs: false         # l'ortofoto hi veia un cobert al pati (l'ombra de la tàpia i l'arbret)
   wall: [222, 212, 192]
-  cladding: {material: stone, color: [176, 146, 104], height_m: 0.85}
+  # Aplacat de lloses irregulars (gres ocre, pedra rovellada i pissarra), amb junta clara.
+  cladding: {material: flagstone, color: [184, 150, 112], height_m: 0.8}
   windows:
     frame: [228, 224, 214]
     roller: [226, 222, 212]
@@ -514,17 +515,20 @@
       eave_m: 5.9
       # Teulada a quatre aigües per ales: carener N-S al cos del carrer, ala de l'oest E-O.
       roof: {type: hip, ridge: across, wings: true, pitch_deg: 22, overhang_m: 0.8, fascia: [226, 220, 206]}
+      # Porta de fusta clara de plafons, a tocar de la tàpia, sobre un graó de pedra; finestra
+      # alta amb reixa de ferro; a dalt, finestra amb la persiana gairebé baixada.
       openings:
-        - {kind: door, t: 0.22, w: 0.9, h: 2.1, bottom_m: 0.05, color: [150, 100, 52]}
-        - {kind: window, t: 0.74, w: 0.75, h: 1.1, sill_m: 1.0, roller: 0.9}
-        - {kind: window, floor: 1, t: 0.47, w: 0.75, h: 1.0, sill_m: 0.9, roller: 0.85}
+        - {kind: door, t: 0.13, w: 0.9, h: 2.1, bottom_m: 0.15, color: [178, 122, 66], steps: 1, step_color: [176, 156, 128],
+           panels: {cols: 2, rows: [2.2, 1, 1, 1], tone: 1.1}, handle: left, frame: [206, 196, 178]}
+        - {kind: window, t: 0.67, w: 0.95, h: 1.5, sill_m: 1.15, roller: 0.0, grille: [38, 36, 34]}
+        - {kind: window, floor: 1, t: 0.40, w: 0.75, h: 1.25, sill_m: 1.1, roller: 0.85}
       chimneys:
         - {t: 0.2, depth_m: 4.5, size_m: 0.6, above_m: 1.2, color: [214, 204, 186], cap: [180, 90, 70]}
       facades:
         # Testera del passatge est: finestreta enreixada a la cantonada i una de dalt.
         - facade: E
           openings:
-            - {kind: window, t: 0.12, w: 0.5, h: 0.6, sill_m: 1.4}
+            - {kind: window, t: 0.12, w: 0.5, h: 0.6, sill_m: 1.4, roller: 0.0, grille: [38, 36, 34]}
             - {kind: window, floor: 1, t: 0.45, w: 0.6, h: 0.9, sill_m: 0.9, roller: 0.9}
         # Façana del pati de l'ala oest (la segona S). Dalt, la terrassa amb finestra i porta.
         - facade: S
@@ -556,20 +560,20 @@
             floor: 1
             openings:
               - {kind: window, floor: 1, t: 0.55, w: 1.0, h: 1.1, sill_m: 0.9, roller: 0.85}
-    # Garatge del pati: d'una planta, unit a l'ala oest (el Cadastre hi deixa un buit de ~3,5 m)
-    # i amb terrat a l'altura del pis de dalt. La porta de garatge és davant del portal de la tàpia.
+    # Garatge del pati: d'una planta i amb terrat a l'altura del pis de dalt. La porta de garatge és
+    # davant del portal de la tàpia. Entre el garatge i l'ala oest hi ha pati (el buit del Cadastre,
+    # sense construcció: correcció de l'usuari del 2026-12-10; abans hi havia `join: [part2]`).
     part1:
       floors: 1
-      join: [part2]
       eave_m: 3.0
       facade: SO
       roof: {type: flat, parapet_m: 1.0, cap: [214, 206, 190], floor_color: [176, 150, 128]}
       openings:
         - {kind: garage, t: 0.45, w: 2.4, h: 2.4, color: [150, 100, 52], frame: [120, 82, 50], leaves: 2}
       facades:
-        - {facade: S, openings: []}
         - {facade: O, openings: []}
         - {facade: N, openings: []}
+        - {facade: E, openings: []}   # dona al pati, cega
 
 # Casa rosa del 1900 (13 C. Santibáñez): cos de dues plantes amb balconet i garatge (part3) i
 # cos baix a l'est amb ampit gris (part4), tots dos sota un teuladí corregut i amb sòcol enrajolat.

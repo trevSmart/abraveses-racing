@@ -903,7 +903,8 @@ def _add_window(
         details.append(box(tc - 0.035 / L, tc + 0.035 / L, z0, z1, 0.075, style.frame or FRAME_COLOR))
     if style.roller is not None:
         down = shape.roller if shape.roller is not None else ROLLER_DOWN
-        details.append(box(tc - hw, tc + hw, z1 - shape.h * down, z1, 0.08, style.roller))
+        if down > 0:  # `roller: 0`: persiana del tot pujada (o finestra sense)
+            details.append(box(tc - hw, tc + hw, z1 - shape.h * down, z1, 0.08, style.roller))
     if shutters:
         leaf = shape.w / 2 / L
         edge = hw + 0.08 / L
@@ -1260,8 +1261,33 @@ def _spec_openings(
                 details.append(box(m0, m1, z0, z0 + h, 0.045, frame))  # muntant entre porta i vidre
                 t0, t1 = min(t0, g0), max(t1, g1)
             _claim(taken, a, b, (t0 + t1) / 2, (t1 - t0) * L / 2 + 0.1, z0, z0 + h)
-            details.append(box(t0 - 0.08 / L, t1 + 0.08 / L, z0, z0 + h + 0.08, 0.03, frame))
-            details.append(box(tc - hw, tc + hw, z0, z0 + h, 0.06, _lin(op.get("color", DOOR_COLOR))))
+            # `frame` d'una porta mana sobre el de l'estil (p. ex. el del mur: porta sense marc vist).
+            details.append(box(t0 - 0.08 / L, t1 + 0.08 / L, z0, z0 + h + 0.08, 0.03, _lin(op["frame"]) if op.get("frame") else frame))
+            dcol = _lin(op.get("color", DOOR_COLOR))
+            details.append(box(tc - hw, tc + hw, z0, z0 + h, 0.06, dcol))
+            if op.get("panels"):
+                # Porta de fusta de plafons: `cols` columnes i files d'alçades relatives `rows` (de
+                # baix a dalt), amb els plafons en relleu i el bastiment una mica més fosc entre ells.
+                pn = op["panels"] if isinstance(op["panels"], dict) else {}
+                cols = int(pn.get("cols", 2))
+                rws = [float(x) for x in pn.get("rows", [2, 1, 1, 1])]
+                m_, rail = 0.08, 0.06
+                iw = w - 2 * m_ - (cols - 1) * rail
+                ih = h - 2 * m_ - (len(rws) - 1) * rail
+                pcol = tuple(int(min(255, c * float(pn.get("tone", 1.12)))) for c in dcol)
+                zz = z0 + m_
+                for rh in rws:
+                    ph_ = ih * rh / sum(rws)
+                    for c in range(cols):
+                        u0 = tc - hw + (m_ + c * (iw / cols + rail)) / L
+                        u1 = u0 + iw / cols / L
+                        details.append(box(u0 + 0.015 / L, u1 - 0.015 / L, zz + 0.015, zz + ph_ - 0.015, 0.078, pcol))
+                    zz += ph_ + rail
+            hd = op.get("handle")
+            if hd:
+                # Pany i baula de ferro al costat que s'obre.
+                th_ = tc - hw + 0.1 / L if hd == "left" else tc + hw - 0.1 / L
+                details.append(box(th_ - 0.03 / L, th_ + 0.03 / L, z0 + 0.95, z0 + 1.2, 0.08, IRON_COLOR))
             if op.get("glass"):
                 # Porta vidriada (alumini): `glass` vidres verticals separats per muntants del color de la porta.
                 ng, mw = int(op["glass"]), 0.09 / L
@@ -2051,6 +2077,11 @@ def house_meshes(
             for c in clads
         ]
         plinth_top = layers[-1][0]
+    # L'aplacat de pedra irregular (`flagstone`) sobresurt del mur i acaba amb el capdamunt de llosa
+    # en llosa: la capa de sobre comença una mica més avall, darrere seu.
+    JAG = 0.06
+    up_from = plinth_top - (JAG + 0.02 if layers[-1][2] == "flagstone" else 0.0)
+    clad_rng = np.random.default_rng(int(abs(ext[0][0]) * 100 + abs(ext[0][1]) * 100) % (2**32))
     for i in range(len(ring)):
         j = (i + 1) % len(ring)
         (ax, ay), (bx, by) = ring[i], ring[j]
@@ -2070,6 +2101,23 @@ def house_meshes(
         # Capes de la part baixa; una lògia de planta baixa (porxo d'entrada) també les travessa.
         z0 = base
         for z1, color, mat in layers:
+            if mat == "flagstone" and not (holes and lg_parapet < z1):
+                # Llosa de 2,5 cm davant del mur, allargada pels dos caps (tanca les cantonades).
+                ptop = _jagged_top(clad_rng, -0.025, seg + 0.025, lambda _s, z1=z1: z1, JAG)
+                prof = Polygon([(-0.025, z0), (seg + 0.025, z0), *ptop[::-1]])
+                ux_, uy_ = (bx - ax) / seg, (by - ay) / seg
+                nx_, ny_ = uy_, -ux_
+
+                def place(v, ax=ax, ay=ay, ux_=ux_, uy_=uy_, nx_=nx_, ny_=ny_):
+                    x = ax + v[:, 0] * ux_ + v[:, 2] * nx_
+                    y = ay + v[:, 0] * uy_ + v[:, 2] * ny_
+                    return np.column_stack([x, v[:, 1], -y])
+
+                low = _slab(prof, 0.0, 0.025, place, color)
+                low.metadata["mat"] = mat
+                walls.append(low)
+                z0 = z1 - JAG - 0.02
+                continue
             if holes and lg_parapet < z1:
                 lowf = Polygon([(0, z0), (seg, z0), (seg, z1), (0, z1)])
                 for s0, s1 in holes:
@@ -2092,7 +2140,7 @@ def house_meshes(
             up = _wall_face((ax, ay), (bx, by), face, seg_color, outward)
         else:
             up = _quad(
-                _w(ax, ay, plinth_top), _w(bx, by, plinth_top),
+                _w(ax, ay, up_from), _w(bx, by, up_from),
                 _w(bx, by, tops[j]), _w(ax, ay, tops[i]), seg_color, outward,
             )
         up.metadata["mat"] = seg_mat
@@ -2488,21 +2536,37 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                 return za + (zb - za) * (u / seg)
 
             if spec and spec.get("plinth"):
-                # Sòcol (pedra) a les dues cares, fins a `height_m` sobre el terra.
+                # Sòcol (pedra) a les dues cares, fins a `height_m` sobre el terra. L'aplacat de
+                # pedra irregular (`flagstone`, o `jagged_m`) acaba amb el capdamunt de llosa en llosa.
                 pl = spec["plinth"]
                 ph = float(pl.get("height_m", 0.8))
+                pmat = str(pl.get("material", "stone"))
+                jag = float(pl.get("jagged_m", 0.06 if pmat == "flagstone" else 0.0))
+                pcol = _lin(pl.get("color", (176, 146, 104)))
                 for u0, u1 in spans:
                     for d0 in (thick / 2, -thick / 2 - 0.03):
-                        sb = _tapia_box(a, ang, u0, u1, z_bot, top(u0) - height + ph, d0, d0 + 0.03, _lin(pl.get("color", (176, 146, 104))),
-                                        k=(zb - za) / seg, u_ref=u0)
-                        sb.metadata["wall_mat"] = str(pl.get("material", "stone"))
+                        if jag > 0:
+                            ptop = _jagged_top(rng, u0, u1, lambda u: top(u) - height + ph, jag)
+                            prof = Polygon([(u0, z_bot), (u1, z_bot), *ptop[::-1]])
+                            sb = _slab(prof, d0, d0 + 0.03, lambda v: _wall_frame(v, a, ang), pcol)
+                        else:
+                            sb = _tapia_box(a, ang, u0, u1, z_bot, top(u0) - height + ph, d0, d0 + 0.03, pcol,
+                                            k=(zb - za) / seg, u_ref=u0)
+                        sb.metadata["wall_mat"] = pmat
                         out.append(sb)
             if spec and spec.get("tiles"):
-                # Albardilla de teula: carener de teules àrabs al capdamunt.
+                # Albardilla de teula: carener de teules àrabs al capdamunt. Amb `style: arabic`, les
+                # teules d'una en una (cobertores de través i carener).
                 tl = spec["tiles"]
+                tw = thick + 2 * float(tl.get("over_m", 0.1))
+                th_ = float(tl.get("height_m", 0.2))
+                tcol = _lin(tl.get("color", (176, 110, 82)))
                 for u0, u1 in spans:
-                    caps.append(_tile_ridge(a, ang, u0, u1, top(u0), thick + 2 * float(tl.get("over_m", 0.1)),
-                                            float(tl.get("height_m", 0.2)), _lin(tl.get("color", (176, 110, 82))), k=(zb - za) / seg))
+                    if tl.get("style") == "arabic":
+                        caps += _arabic_coping(a, ang, u0, u1, top(u0), tw, th_, tcol, k=(zb - za) / seg,
+                                               seed=int(abs(a[0]) * 10 + abs(a[1]) * 10 + u0 * 100))
+                    else:
+                        caps.append(_tile_ridge(a, ang, u0, u1, top(u0), tw, th_, tcol, k=(zb - za) / seg))
             if spec and spec.get("rail_m") and spec.get("rail_style") == "mesh":
                 # Tanca de malla per damunt del mur (horts): pals galvanitzats cada `post_m`,
                 # filferro de dalt i de baix i malla en quadrícula de `grid_m`. Sense col·lisió.
@@ -2553,6 +2617,27 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                     rail = _tapia_box(a, ang, u0, u1, top(u0) + rh - 0.0125, top(u0) + rh + 0.0125, -0.015, 0.015, rc[:3],
                                       k=(zb - za) / seg, u_ref=u0)
                     caps.append(rail)
+            if spec and spec.get("cable"):
+                # Cable negre de la llum grapat a la cara de fora, sota l'albardilla, amb una mica de
+                # panxa entre grapes (cada ~1,5 m). Sense col·lisió.
+                cb = spec["cable"] if isinstance(spec["cable"], dict) else {}
+                below = float(cb.get("below_m", 0.1))
+                cc = _lin(cb.get("color", (24, 24, 26)))
+                dsg = float(spec.get("_out", 1.0))
+                dc = dsg * (thick / 2 + 0.015)
+                for u0, u1 in spans:
+                    u0, u1 = max(u0, 0.0), min(u1, seg)
+                    if u1 - u0 < 0.3:
+                        continue
+                    n_c = max(2, int((u1 - u0) / 0.2))
+                    us = np.linspace(u0, u1, n_c + 1)
+                    clip = 1.5
+                    for q0, q1 in zip(us[:-1], us[1:]):
+                        um = (q0 + q1) / 2
+                        ph_ = (um - u0) % clip / clip
+                        sag = float(cb.get("sag_m", 0.035)) * 4 * ph_ * (1 - ph_)
+                        zc = top(um) - below - sag
+                        caps.append(_tapia_box(a, ang, q0, q1, zc - 0.007, zc + 0.007, dc - 0.007, dc + 0.007, cc))
             if cap and not damage:
                 # Albardilla: llosa una mica més ampla que el mur, seguint el capdamunt.
                 for u0, u1 in spans:
@@ -2568,9 +2653,35 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
             a0, a1 = np.array(line.coords[0]), np.array(line.coords[-1])
             ang = np.arctan2(a1[1] - a0[1], a1[0] - a0[0])
             for g0, g1, gtop, gt in gates:
-                out_g, caps_g = _gate_meshes(a0, ang, g0, g1, gtop, thick, gt, color, mat, spec)
+                out_g, caps_g = _gate_meshes(a0, ang, g0, g1, gtop, thick, gt, color, mat, spec,
+                                             line=line, out_sign=float(spec.get("_out", 1.0)))
                 out += out_g
                 caps += caps_g
+        if spec and spec.get("fixtures"):
+            # Bústies i caixes penjades a la cara de fora: `z_m` (la base) sobre el terra, `w`, `h`
+            # i `depth_m`. `kind: mailbox` hi afegeix la boca, fosca. Sense col·lisió.
+            a0, a1 = np.array(line.coords[0]), np.array(line.coords[-1])
+            ang = np.arctan2(a1[1] - a0[1], a1[0] - a0[0])
+            dsg = float(spec.get("_out", 1.0))
+            for fx in spec["fixtures"]:
+                at = Point(fx["at"])
+                if line.distance(at) > 1.0:
+                    continue
+                u = line.project(at)
+                gz = float(ground.height(np.array([at.x]), np.array([at.y]))[0])
+                w_, h_, dp = float(fx.get("w", 0.3)), float(fx.get("h", 0.4)), float(fx.get("depth_m", 0.12))
+                zb_ = gz + float(fx.get("z_m", 1.0))
+                d0 = dsg * thick / 2
+                d1 = dsg * (thick / 2 + dp)
+                fc = _lin(fx.get("color", (160, 50, 44)))
+                caps.append(_tapia_box(a0, ang, u - w_ / 2, u + w_ / 2, zb_, zb_ + h_, min(d0, d1), max(d0, d1), fc))
+                if fx.get("kind") == "mailbox":
+                    dd = dsg * (thick / 2 + dp + 0.004)
+                    caps.append(_tapia_box(a0, ang, u - w_ * 0.32, u + w_ * 0.32, zb_ + h_ * 0.72, zb_ + h_ * 0.8,
+                                           min(dd, d1), max(dd, d1), (12, 10, 10)))
+                    # Teuladet de la bústia, una mica més ample.
+                    caps.append(_tapia_box(a0, ang, u - w_ / 2 - 0.015, u + w_ / 2 + 0.015, zb_ + h_, zb_ + h_ + 0.025,
+                                           min(d0, d1 + dsg * 0.02), max(d0, d1 + dsg * 0.02), tuple(int(c * 0.8) for c in fc)))
         if spec and spec.get("pillars"):
             pls = spec["pillars"]
             for pl in (pls if isinstance(pls, list) else [pls]):
@@ -2678,10 +2789,141 @@ def _tile_ridge(a, ang: float, u0: float, u1: float, z: float, width: float, hei
     return m
 
 
-def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float, gt: dict, wall_color, mat: str, spec: dict):
+def _wall_frame(verts: np.ndarray, a, ang: float, k: float = 0.0, u_ref: float = 0.0) -> np.ndarray:
+    """Punts del marc d'un mur (u al llarg, z amunt, d de través; d > 0 a la dreta del sentit)
+    → món, amb el pendent `k` del capdamunt com a `_tapia_box`."""
+    v = np.asarray(verts, float).copy()
+    if k:
+        v[:, 1] += k * (v[:, 0] - u_ref)
+    c, s_ = np.cos(ang), np.sin(ang)
+    x = a[0] + v[:, 0] * c + v[:, 2] * s_
+    y = a[1] + v[:, 0] * s_ - v[:, 2] * c
+    return np.column_stack([x, v[:, 1], -y])
+
+
+def _jagged_top(rng, s0: float, s1: float, top, amp: float) -> list[tuple[float, float]]:
+    """Capdamunt irregular d'un aplacat de pedra: punts de s0 a s1 cada 0,12–0,38 m, cadascun a
+    l'alçada `top(s)` ± `amp` (les lloses de dalt no queden mai a ras)."""
+    pts = [(s0, top(s0) + rng.uniform(-amp, amp * 0.6))]
+    s = s0
+    while True:
+        s += rng.uniform(0.12, 0.38)
+        if s >= s1 - 0.08:
+            break
+        pts.append((s, top(s) + rng.uniform(-amp, amp * 0.6)))
+    pts.append((s1, top(s1) + rng.uniform(-amp, amp * 0.6)))
+    return pts
+
+
+def _slab(poly: Polygon, d0: float, d1: float, place, color):
+    """Llosa: el polígon (s, z) extrudit de d0 a d1 i passat al món amb `place(verts)` (columnes
+    s, z, d). Tancada i amb les normals cap a fora."""
+    import trimesh
+    from shapely.geometry.polygon import orient
+
+    m = trimesh.creation.extrude_polygon(orient(poly), height=d1 - d0)
+    v = np.asarray(m.vertices, float).copy()
+    v[:, 2] += d0
+    m = trimesh.Trimesh(place(v), np.asarray(m.faces), process=False)
+    trimesh.repair.fix_normals(m)
+    m.visual.vertex_colors = np.tile([*color, 255], (len(m.vertices), 1)).astype(np.uint8)
+    return m
+
+
+def _half_tube(p0: np.ndarray, p1: np.ndarray, side: np.ndarray, up: np.ndarray, r0: float, r1: float, color, n: int = 6):
+    """Teula àrab de cobertora: mitja canya de p0 (radi r0) a p1 (radi r1), oberta per sota; `side`
+    i `up` són els eixos de la secció. Amb la tapa de p1 (el cap que es veu des del carrer)."""
+    th = np.linspace(0.0, np.pi, n + 1)
+    ring0 = [p0 + r0 * (np.cos(t) * side + np.sin(t) * up) for t in th]
+    ring1 = [p1 + r1 * (np.cos(t) * side + np.sin(t) * up) for t in th]
+    verts = np.array(ring0 + ring1 + [p1])
+    faces = []
+    m = n + 1
+    for i in range(n):
+        faces += [[i, m + i, m + i + 1], [i, m + i + 1, i + 1]]
+        faces.append([2 * m, m + i + 1, m + i])  # tapa del cap
+    verts, faces = np.array(verts), np.array(faces)
+    # Cara cap a fora de l'eix (la tapa, cap a p1 − p0).
+    axis = p1 - p0
+    out = []
+    for f in faces:
+        a_, b_, c_ = verts[f]
+        nrm = np.cross(b_ - a_, c_ - a_)
+        cen = (a_ + b_ + c_) / 3
+        if f[0] == 2 * m:
+            ok = np.dot(nrm, axis) > 0
+        else:
+            rel = cen - p0
+            radial = rel - axis * np.dot(rel, axis) / max(np.dot(axis, axis), 1e-9)
+            ok = np.dot(nrm, radial) > 0
+        out.append(f if ok else f[::-1])
+    return verts, np.array(out), color
+
+
+def _arabic_coping(a, ang: float, u0: float, u1: float, z: float, width: float, height: float, color, k: float = 0.0,
+                   seed: int = 0) -> list:
+    """Albardilla de teula àrab: un llit de canals (el prisma de `_tile_ridge`, una mica més fosc),
+    cobertores de través a cada vessant cada ~24 cm, amb el cap rodó que penja per fora del mur (el
+    serrat d'onades que es veu des del carrer), i les teules del carener al llarg del capdamunt. Cada
+    teula, d'un to una mica diferent."""
+    import trimesh
+
+    rng = np.random.default_rng(seed)
+    base = np.array(color, float)
+    out = [_tile_ridge(a, ang, u0, u1, z, width, height * 0.75, tuple(int(c * 0.82) for c in base), k=k)]
+    period, r = 0.24, 0.075
+    n_t = max(1, int(round((u1 - u0) / period)))
+    step = (u1 - u0) / n_t
+    zr, ze = z + height * 0.72, z + 0.02
+    verts_all, faces_all, cols = [], [], []
+    off = 0
+
+    def add(v, f, col):
+        nonlocal off
+        verts_all.append(v)
+        faces_all.append(f + off)
+        cols.append(np.tile([*col, 255], (len(v), 1)))
+        off += len(v)
+
+    def tint():
+        return tuple(int(np.clip(c * rng.uniform(0.86, 1.1), 0, 255)) for c in base)
+
+    for sd in (-1.0, 1.0):
+        for j in range(n_t):
+            uc = u0 + step * (j + 0.5) + rng.uniform(-0.015, 0.015)
+            p0 = np.array([uc, zr, 0.0])
+            p1 = np.array([uc, ze, sd * (width / 2 + 0.02)])
+            axis = (p1 - p0) / np.linalg.norm(p1 - p0)
+            side = np.array([1.0, 0.0, 0.0])
+            up = np.cross(side, axis) if sd > 0 else np.cross(axis, side)
+            if up[1] < 0:
+                up = -up
+            v, f, col = _half_tube(p0, p1, side, up, r * 0.82, r, tint())
+            add(v, f, col)
+    # Carener: teules al llarg, cada 0,36 m, amb el cap gros cap a l'inici del mur.
+    n_r = max(1, int(round((u1 - u0) / 0.36)))
+    st = (u1 - u0) / n_r
+    for j in range(n_r):
+        q0 = np.array([u0 + st * (j + 1) + 0.02, zr + 0.02, 0.0])
+        q1 = np.array([u0 + st * j - 0.02, zr + 0.02, 0.0])
+        v, f, col = _half_tube(q0, q1, np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0]), 0.075, 0.095, tint())
+        add(v, f, col)
+    v = _wall_frame(np.vstack(verts_all), a, ang, k, u0)
+    m = trimesh.Trimesh(v, np.vstack(faces_all), process=False)
+    m.visual.vertex_colors = np.vstack(cols).astype(np.uint8)
+    out.append(m)
+    return out
+
+
+def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float, gt: dict, wall_color, mat: str, spec: dict,
+                 line=None, out_sign: float = 1.0):
     """Portal d'una tàpia amb fitxa: fulles de fusta al forat, llinda i teuladí de teula.
     Torna (sòlids, detalls). `open: true`: entrada sense porta (només el forat al mur); amb
-    `mesh`, panells de malla de simple torsió recolzats al forat (vegeu `_mesh_panels`)."""
+    `mesh`, panells de malla de simple torsió recolzats al forat (vegeu `_mesh_panels`).
+    Detalls d'un portal de fusta vell, a la cara de fora (`out_sign`, el costat del carrer):
+    `planks_m` (juntes de les posts), `studs` (claus de cap gros en files), `straps` (escaires de
+    ferro a les cantonades de cada fulla), `wicket` (postigo d'una fulla, amb el punt `at`),
+    `streaks` (regalims foscos de la fusta, de baix a dalt)."""
     solid, details = [], []
     if gt.get("open"):
         if gt.get("mesh"):
@@ -2705,9 +2947,85 @@ def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float,
         for d0 in (0.04, -0.055):
             details.append(_tapia_box(a, ang, u - 0.02, u + 0.02, z0, gtop, d0, d0 + 0.015, dark))
     rails = (z0 + 0.25, gtop - 0.35) if solid_m is None else (z_plate - 0.06,)
+    if gt.get("studs") or gt.get("planks_m"):
+        # Portal de posts claveteades: sense travessers a la cara de fora, només a la de dins.
+        rails_d = (0.04,) if out_sign < 0 else (-0.06,)
+    else:
+        rails_d = (0.04, -0.06)
     for zr in rails:
-        for d0 in (0.04, -0.06):
+        for d0 in rails_d:
             details.append(_tapia_box(a, ang, g0 + 0.04, g1 - 0.04, zr, zr + 0.1, d0, d0 + 0.02, dark))
+    rng = np.random.default_rng(int(abs(a[0]) * 100 + abs(a[1]) * 100 + g0 * 1000) % (2**32))
+    # Cara de fora: de `fo` a `fo + gruix` (fo > 0 a la dreta del sentit del mur).
+    def face(u0, u1, zb, zt, dz, color, lift=0.0):
+        d0 = 0.04 + lift
+        if out_sign < 0:
+            return _tapia_box(a, ang, u0, u1, zb, zt, -d0 - dz, -d0, color)
+        return _tapia_box(a, ang, u0, u1, zb, zt, d0, d0 + dz, color)
+    iron = _lin(gt.get("iron", (34, 32, 30)))
+    if gt.get("planks_m"):
+        # Juntes fosques entre les posts verticals.
+        pw = float(gt["planks_m"])
+        u = g0 + pw
+        while u < g1 - pw * 0.5:
+            details.append(face(u - 0.006, u + 0.006, z0 + 0.02, gtop - 0.02, 0.004, dark))
+            u += pw * rng.uniform(0.85, 1.15)
+    sk = gt.get("streaks")
+    if sk:
+        # Regalims: la fusta enfosquida per l'aigua que s'escola, més a la part de baix.
+        n_s = int(sk) if not isinstance(sk, bool) else int((g1 - g0) / 0.12)
+        wet = tuple(int(c * 0.55) for c in leaf)
+        for _ in range(n_s):
+            uc = rng.uniform(g0 + 0.05, g1 - 0.05)
+            hw = rng.uniform(0.008, 0.03)
+            zt = z0 + (gtop - z0) * rng.uniform(0.25, 0.95) ** 1.6
+            details.append(face(uc - hw, uc + hw, z0 + 0.01, zt, 0.003, wet))
+    n_leaf = int(gt.get("leaves", 2))
+    st = gt.get("straps")
+    if st:
+        # Escaires de ferro a les quatre cantonades de cada fulla.
+        sl = float(st.get("length_m", 0.3)) if isinstance(st, dict) else 0.3
+        sw = 0.045
+        for kf in range(n_leaf):
+            l0 = g0 + (g1 - g0) * kf / n_leaf
+            l1 = g0 + (g1 - g0) * (kf + 1) / n_leaf
+            for zc, up in ((z0 + 0.08, 1), (gtop - 0.08, -1)):
+                for uc, dirn in ((l0 + 0.06, 1), (l1 - 0.06, -1)):
+                    ua, ub = sorted((uc, uc + dirn * sl))
+                    za_, zb_ = sorted((zc, zc + up * sl))
+                    details.append(face(ua, ub, zc - sw / 2, zc + sw / 2, 0.01, iron, 0.004))
+                    details.append(face(uc - sw / 2, uc + sw / 2, za_, zb_, 0.01, iron, 0.004))
+    wk = gt.get("wicket")
+    wk_span = None
+    if wk and line is not None and wk.get("at") is not None:
+        # Postigo: porteta dins d'una fulla, amb el marc en relleu, la pany i la baula.
+        uw = line.project(Point(wk["at"])) - (line.project(Point(gt["at"])) - (g0 + g1) / 2)
+        ww, wh = float(wk.get("w", 0.6)), float(wk.get("h", 1.6))
+        wb = z0 + float(wk.get("bottom_m", 0.08))
+        u0w, u1w = uw - ww / 2, uw + ww / 2
+        wk_span = (u0w, u1w, wb, wb + wh)
+        fr = 0.05
+        for ua, ub, za_, zb_ in ((u0w, u1w, wb + wh - fr, wb + wh), (u0w, u1w, wb, wb + fr),
+                                 (u0w, u0w + fr, wb, wb + wh), (u1w - fr, u1w, wb, wb + wh)):
+            details.append(face(ua, ub, za_, zb_, 0.018, dark))
+        details.append(face(u0w + 0.06, u0w + 0.16, wb + wh * 0.5, wb + wh * 0.5 + 0.16, 0.012, iron, 0.018))
+    sd = gt.get("studs")
+    if sd:
+        # Claus de cap gros: files a `rows_m` de distància (i a dalt i a baix de cada fulla), un clau
+        # cada `step_m`; dins del postigo, el mateix a una escala més petita.
+        step = float(sd.get("step_m", 0.13)) if isinstance(sd, dict) else 0.13
+        rows_m = float(sd.get("rows_m", 0.32)) if isinstance(sd, dict) else 0.32
+        hs = 0.018
+        zs = list(np.arange(z0 + 0.12, gtop - 0.1, rows_m)) + [gtop - 0.1]
+        for kf in range(n_leaf):
+            l0 = g0 + (g1 - g0) * kf / n_leaf + 0.07
+            l1 = g0 + (g1 - g0) * (kf + 1) / n_leaf - 0.07
+            for zc in zs:
+                us = np.linspace(l0, l1, max(2, int(round((l1 - l0) / step)) + 1))
+                for uc in us:
+                    if wk_span and wk_span[0] - 0.02 < uc < wk_span[1] + 0.02 and wk_span[2] - 0.02 < zc < wk_span[3] + 0.02:
+                        continue
+                    details.append(face(uc - hs, uc + hs, zc - hs, zc + hs, 0.014, iron))
     if solid_m is not None:
         # Barrots i travesser de dalt: detalls, sense col·lisió (la planxa ja tanca el pas).
         # `peak_m`: el capdamunt puja en punta cap al mig del portal (fulles amb la vora de dalt
@@ -2735,8 +3053,14 @@ def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float,
         lintel = _tapia_box(a, ang, g0 - side, g1 + side, gtop - 0.02, gtop + lift, -thick / 2, thick / 2, _lin(col))
         lintel.metadata["wall_mat"] = mat
         solid.append(lintel)
-        details.append(_tile_ridge(a, ang, g0 - side - 0.15, g1 + side + 0.15, gtop + lift, thick + 2 * float(cp.get("over_m", 0.25)),
-                                   float(cp.get("height_m", 0.28)), _lin(cp.get("color", (176, 110, 82)))))
+        cw_ = thick + 2 * float(cp.get("over_m", 0.25))
+        ch_ = float(cp.get("height_m", 0.28))
+        ccol = _lin(cp.get("color", (176, 110, 82)))
+        if cp.get("style") == "arabic":
+            details += _arabic_coping(a, ang, g0 - side - 0.15, g1 + side + 0.15, gtop + lift, cw_, ch_, ccol,
+                                      seed=int(abs(a[0]) * 10 + g0 * 100))
+        else:
+            details.append(_tile_ridge(a, ang, g0 - side - 0.15, g1 + side + 0.15, gtop + lift, cw_, ch_, ccol))
     return solid, details
 
 
@@ -3367,6 +3691,7 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
     spec_drystone = [m for m in spec_meshes if m.metadata.get("wall_mat") == "drystone"]
     spec_block = [m for m in spec_meshes if m.metadata.get("wall_mat") == "block"]
     spec_adobe = [m for m in spec_meshes if m.metadata.get("wall_mat") == "adobe"]
+    spec_flagstone = [m for m in spec_meshes if m.metadata.get("wall_mat") == "flagstone"]
     tapias = [*tapias, *spec_brick]
 
     # Arbres de la imatge (fora d'edificis i carrers) i plantes d'hort on hi ha verd.
@@ -3410,6 +3735,9 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
     # Tova (adob): material propi al joc (`adobe` al nom), amb el fang i les peces de sota.
     if spec_adobe:
         meshes.append(("building_walls_adobe", concat_tagged(spec_adobe)))
+    # Aplacat de pedra irregular (sòcols): material propi al joc (`flagstone` al nom).
+    if spec_flagstone:
+        meshes.append(("building_walls_flagstone", concat_tagged(spec_flagstone)))
     if details:
         meshes.append(("prop_facades", concat_tagged(details)))
     if window_panes:

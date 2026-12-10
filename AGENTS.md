@@ -19,8 +19,9 @@ Zamora). El món surt de dades obertes: OpenStreetMap, MDT de l'IGN, ortofoto PN
   - `building*` és sòlid i té col·lisió;
   - si el nom conté `adobe`, fa servir la textura de tova (fang amb clots i palla, i les peces
     de tova on el fang ha caigut); si conté `tapia` o `brick`, la de maó; si conté `drystone`, la
-    de pedra seca (pedres soltes sense morter); si conté `stone`, la de pedra; si no, la
-    d'arrebossat;
+    de pedra seca (pedres soltes sense morter); si conté `flagstone`, la d'aplacat de pedra
+    irregular (lloses poligonals de colors barrejats amb junta clara); si conté `stone`, la de pedra;
+    si no, la d'arrebossat;
   - `roof*` porta el color mitjà de teula de l'ortofoto al color de vèrtex (sense projectar la
     foto, amb el contrast ampliat per `_grade_tile`) i un detall de teula alineat segons la normal
     de cada vessant; `roofs_fibro` i `roofs_metal` porten planxa ondulada en lloc de teula;
@@ -344,6 +345,11 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
   perspectiva de l'ortofoto desplaça les teulades cap a la placeta o el carrer del davant.
 - `cladding` com a llista: capes de la part baixa, cadascuna fins al seu `height_m` sobre el
   terra (p. ex. sòcol de pedra i tota la planta baixa arrebossada, amb el pis de maó a `wall`).
+- `cladding` amb `material: flagstone` és un aplacat de lloses irregulars: sobresurt 2,5 cm del mur
+  i acaba amb el capdamunt de llosa en llosa (±6 cm), no en una línia recta.
+- Una porta pot portar `panels: {cols: 2, rows: [2.2, 1, 1, 1], tone: 1.1}` (plafons en relleu; files
+  d'alçada relativa de baix a dalt), `handle: left | right` (pany de ferro) i `frame` propi (p. ex. el
+  color del mur, per a una porta sense marc vist). `roller: 0` és una finestra sense persiana.
 - Una entrada de `facades` pot portar `wall` i `wall_material`: aquella cara es pinta diferent
   de la resta de la part (el sòcol es queda). El `roof` d'una part, també d'`extra_parts`, pot
   portar `material: fibro | metal` (i `color`) com a `roofs.yaml`.
@@ -387,6 +393,15 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    (punts UTM) només va en aquests punts, `material` en canvia el del mur i `cap: none` el deixa
    sense capitell. `rail_style: mesh` fa de la reixa (`rail_m`) una tanca de malla d'hort: pals
    galvanitzats cada `post_m` (2,5 m) i malla en quadrícula de `grid_m` (0,2 m), sense col·lisió.
+   El sòcol pot ser `material: flagstone` (aplacat de lloses irregulars, amb el capdamunt irregular;
+   `jagged_m` en dona l'amplitud, també per a un altre material). `tiles: {style: arabic}` fa l'albardilla
+   teula a teula (cobertores de través amb el cap rodó per fora del mur, i carener); el `canopy` d'un
+   portal també admet `style: arabic`. `cable: {below_m}` és el cable negre de la llum grapat a la cara
+   de fora, sota l'albardilla. `fixtures` són caixes penjades a la cara de fora (bústies: `near`, `z_m`,
+   `w`, `h`, `depth_m`, `color`, `kind: mailbox`). Un portal de fusta vella pot portar `planks_m`
+   (juntes de les posts), `studs: {step_m, rows_m}` (claus de cap gros), `straps: {length_m}` (escaires
+   de ferro), `wicket: {near, w, h, bottom_m}` (postigo dins d'una fulla) i `streaks: N` (regalims). La
+   cara de fora és la del carrer (fora de la parcel·la).
    Un mur que no és la vora de cap parcel·la (la vorada d'una placeta) porta `line` (punts UTM) en
    lloc de `parcel`: la cara de fora és la línia i el gruix va a l'esquerra del sentit.
    Cada mur es resol pel seu compte, i després `join_wall_ends` (`walls.py`) en fa encaixar les
@@ -396,8 +411,8 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    Les vores curtes (< 2,5 m) que continuen recta una façana del Cadastre s'enganxen a la vora del costat.
 5. **Regenera el món.** El registre ha de dir `Tàpies: fitxa <id>, N m` sense l'avís «no
    encaixa amb cap vora». Al joc, el totxo és la malla `building_tapias`, la pedra
-   `building_walls_stone`, la pedra seca `building_walls_drystone`, el bloc `building_walls_block` i
-   la tova `building_walls_adobe`.
+   `building_walls_stone`, la pedra seca `building_walls_drystone`, el bloc `building_walls_block`,
+   la tova `building_walls_adobe` i l'aplacat `building_walls_flagstone`.
 
 ```yaml
 <id>:
@@ -793,7 +808,8 @@ vista zenital) s'han de completar quan es revisin. Cal mirar-ne l'expedient a `d
 - `0232303TM6503S`: casa gris d'una planta de la cantonada de la Rinconada, quatre aigües i porxo d'entrada.
 - `0232301TM6503S`: bloc ocre nou amb garatge (7725); la casa de la foto del Cadastre ja no hi és.
 - `0132135TM6503S`: finca del 17: garatge amb maó a franges i casa del fons (maó groc, balcó, baixos grisos).
-- `0232302TM6503S`: casa crema en L (12): terrassa en L amb porxo i garatge amb terrat al pati.
+- `0232302TM6503S`: casa crema en L (12): terrassa en L amb porxo i garatge amb terrat al pati
+  (separat de l'ala pel pati). Façana del carrer refeta el 2026-12-10 (aplacat, porta de plafons, reixa).
 - `0332501TM6503S`: casa rosa amb teuladí corregut i garatge (13).
 - `0332704TM6503S`: casa vella emblanquinada amb xemeneies i porta al racó del pati de davant (11).
 - `0332502TM6503S`: casa de maó i cobert blanc (9).
@@ -839,7 +855,7 @@ Tàpies amb fitxa (vegeu `walls.yaml`):
 - `0332001-davant`: sòcol de maó amb reixa davant de la casa de la cruïlla (C. el Cristo).
 - `0332004-oest`, `0332004-caseta`: mur de pedra i bloc i caseta de tova amb porta de la ruïna.
 - `0232107-carrer`: tàpia alta arrebossada entre la part3 i la nau grisa (18).
-- `0232302-carrer`: tàpia crema de 2,0 m amb sòcol de pedra, teula i portal de fusta (12).
+- `0232302-carrer`: tàpia crema de 2,0 m amb sòcol d'aplacat, teula àrab, bústies i portal claveteat amb postigo (12; refeta el 2026-12-10).
 - `0132135-carrer`: muret de maó a franges amb reixa, pilars i portals de reixa (17).
 - `0232108-carrer`, `0232108-porta`, `0232108-tova`: pati de la cantonada de la Rinconada (salmó, portal de vianants i tova).
 - `0332501-carrer`: mur emblanquinat de ~3 m del pati de l'est (13).

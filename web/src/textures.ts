@@ -575,6 +575,113 @@ export function drystoneDetail(): THREE.DataTexture {
   return finishTexture(new THREE.DataTexture(data, size, size), false);
 }
 
+/** Aplacat de pedra irregular (opus incertum): lloses planes de pissarra i gres, de mides i
+ * formes diferents, tallades amb vores rectes i posades amb una junta de morter clar i prima.
+ * És el sòcol de moltes cases i tàpies dels anys 60–90. Mateixos canals que `drystoneDetail`:
+ * R = to; G = junta; B = relleu (la llosa, gairebé plana; la junta, enfonsada); A = família de
+ * color (el shader la fa ocre, rovell, gris o blavosa: `weather: "flagstone"` a detail.ts).
+ * ~2 m per repetició. Les vores surten d'un diagrama de potència (Voronoi amb pesos al quadrat):
+ * rectes, com una llosa picada, i amb peces grosses entre les petites. */
+export function flagstoneDetail(): THREE.DataTexture {
+  const size = 512;
+  const cols = 9;
+  const rows = 12;
+  const cw = size / cols;
+  const ch = size / rows;
+  const rng = mulberry32(91);
+  const n = cols * rows;
+  const px = new Float32Array(n);
+  const py = new Float32Array(n);
+  const weight = new Float32Array(n);
+  const tone = new Float32Array(n);
+  const hue = new Float32Array(n);
+  const tilt = new Float32Array(n * 2);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      px[i] = (c + 0.5 + (rng() - 0.5) * 0.85) * cw;
+      py[i] = (r + 0.5 + (rng() - 0.5) * 0.85) * ch;
+      // Pes (en px²): unes quantes lloses grosses que s'empassen les veïnes i algunes de petites.
+      const big = rng();
+      weight[i] = (big > 0.8 ? 0.55 + rng() * 0.5 : big < 0.3 ? -0.35 : (rng() - 0.3) * 0.3) * cw * cw;
+      tone[i] = 0.36 + rng() * 0.36;
+      hue[i] = rng();
+      // Cada llosa, una mica inclinada: el sol la pinta d'un to que canvia d'una punta a l'altra.
+      tilt[i * 2] = (rng() - 0.5) * 0.004;
+      tilt[i * 2 + 1] = (rng() - 0.5) * 0.004;
+    }
+  }
+  const grain = fbm(size, 96, 2, 92);
+  const blotch = fbm(size, 12, 3, 93, 0.55);
+  const wobble = fbm(size, 40, 2, 94);
+  const v = new Float32Array(size * size);
+  const mask = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  const hueOut = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const cy = Math.floor(y / ch);
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      // La vora no és un tall de serra: ondula un parell de píxels.
+      const wx = x + (wobble[i] - 0.5) * 3.5;
+      const wy = y + (wobble[(i + size * 131) % v.length] - 0.5) * 3.5;
+      let f1 = 1e12;
+      let f2 = 1e12;
+      let best = 0;
+      let bdx = 0;
+      let bdy = 0;
+      let sdx = 0;
+      let sdy = 0;
+      for (let oy = -2; oy <= 2; oy++) {
+        const ry = cy + oy;
+        const rr = ((ry % rows) + rows) % rows;
+        for (let ox = -2; ox <= 2; ox++) {
+          const cx = Math.floor(x / cw) + ox;
+          const cc = ((cx % cols) + cols) % cols;
+          const p = rr * cols + cc;
+          const dx = wx - (px[p] + Math.floor(cx / cols) * size);
+          const dy = wy - (py[p] + Math.floor(ry / rows) * size);
+          const d = dx * dx + dy * dy - weight[p];
+          if (d < f1) {
+            f2 = f1;
+            sdx = bdx;
+            sdy = bdy;
+            f1 = d;
+            best = p;
+            bdx = dx;
+            bdy = dy;
+          } else if (d < f2) {
+            f2 = d;
+            sdx = dx;
+            sdy = dy;
+          }
+        }
+      }
+      // Distància (px) a la vora del diagrama de potència: (f2 − f1) / (2·distància entre centres).
+      const edge = (f2 - f1) / (2 * Math.max(1, Math.hypot(sdx - bdx, sdy - bdy)));
+      const face = Math.min(1, Math.max(0, (edge - 0.9) / 1.3));
+      const faceS = face * face * (3 - 2 * face);
+      const lean = bdx * tilt[best * 2] + bdy * tilt[best * 2 + 1];
+      const stone = tone[best] * (0.84 + 0.3 * blotch[i]) + (grain[i] - 0.5) * 0.1 + lean;
+      // Morter clar, una mica brut.
+      v[i] = stone * faceS + (0.62 + (grain[i] - 0.5) * 0.1) * (1 - faceS);
+      mask[i] = 1 - faceS;
+      height[i] = faceS * (0.7 + lean * 3 + (grain[i] - 0.5) * 0.1);
+      hueOut[i] = hue[best];
+    }
+  }
+  const toneN = normalizeDetail(v, 0.16);
+  const data = new Uint8Array(size * size * 4);
+  const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
+  for (let i = 0; i < toneN.length; i++) {
+    data[i * 4] = byte(toneN[i]);
+    data[i * 4 + 1] = byte(mask[i]);
+    data[i * 4 + 2] = byte(height[i]);
+    data[i * 4 + 3] = byte(hueOut[i]);
+  }
+  return finishTexture(new THREE.DataTexture(data, size, size), false);
+}
+
 /** Mur de tova (adob) amb l'arrebossat de fang. R = to del fang: grumolls, porus i clots petits
  * (el gra de la terra i la palla que s'ha podrit) i alguna brinça de palla clara; G = to de les
  * peces de tova de sota (filades de ~40 × 12 cm amb la junta enfonsada), que el shader fa sortir

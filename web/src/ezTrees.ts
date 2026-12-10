@@ -198,6 +198,8 @@ export function buildEzTrees(kind: EzKind, places: EzPlace[], barkMat: THREE.Mat
       mesh.computeBoundingSphere();
       group.add(mesh);
     }
+    // La fusta continua fent ombra; les fulles (alfa retallat) només quan hi ha marge de fotograma.
+    leaf.userData.foliageCast = true;
   });
   return group;
 }

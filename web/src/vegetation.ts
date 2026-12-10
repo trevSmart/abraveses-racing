@@ -749,6 +749,9 @@ function buildSimple(kind: PlantKind, places: (Place & { y: number })[]): THREE.
       mesh.instanceColor.needsUpdate = true;
     }
     mesh.castShadow = kind !== "gespa" && kind !== "erm" && kind !== "herbassar" && kind !== "panis" && kind !== "hortalissa";
+    if (mesh.castShadow) {
+      mesh.userData.foliageCast = true;
+    }
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);

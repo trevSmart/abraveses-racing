@@ -160,7 +160,7 @@ L'evolució és a `data/cases/historial.csv` (una fila per dia).
 | `0432817TM6503S` | Calle Viriato | habitatge | 1900 | 488 | 3 | 2 | sí | 1 | 2026-10-10 | — |
 | `0432818TM6503S` | Calle Viriato | habitatge | 1998 | 180 | 1 | 2 | sí | 1 | 2026-10-10 | — |
 | `0232103TM6503S` | Calle de la Iglesia | habitatge | 1900 | 19 | 1 | 0 | no | 1 | 2026-10-09 | Street View (0), satèl·lit |
-| `0232302TM6503S` | Calle de la Iglesia | habitatge | 1963 | 188 | 2 | 7 | sí | 2 | 2026-10-08 | — |
+| `0232302TM6503S` | Calle de la Iglesia | habitatge | 1963 | 188 | 2 | 10 | sí | 2 | 2026-12-10 | — |
 | `0332704TM6503S` | Calle de la Iglesia | habitatge | 1900 | 230 | 3 | 6 | sí | 1 | 2026-10-09 | — |
 | `0333601TM6503S` | Calle de la Iglesia | habitatge | 1943 | 162 | 2 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |
 | `0333602TM6503S` | Calle de la Iglesia | habitatge | 1900 | 388 | 4 | 0 | no | 0 | 2026-10-09 | Street View (0), satèl·lit, captures del joc |

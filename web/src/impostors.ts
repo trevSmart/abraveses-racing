@@ -335,6 +335,8 @@ export function buildImpostors(kind: EzKind, places: ImpostorPlace[]): THREE.Ins
   mesh.customDepthMaterial = depth;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  // El quad és la copa: la seva ombra es treu amb la de les fulles quan el fotograma no hi cap.
+  mesh.userData.foliageCast = true;
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) {
     mesh.instanceColor.needsUpdate = true;

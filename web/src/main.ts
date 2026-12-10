@@ -22,6 +22,7 @@ import {
   sheetRoofDetail,
   stoneDetail,
   drystoneDetail,
+  flagstoneDetail,
   brickDetail,
   adobeDetail,
   BRICK_GRID,
@@ -250,19 +251,22 @@ renderer.domElement.addEventListener("pointerdown", () => {
 scene.add(new THREE.AmbientLight(0xf6f0e4, 0.5));
 scene.add(new THREE.HemisphereLight(0xd5e2ea, 0xc9a56c, 0.62));
 // El mapa d'ombres segueix el cotxe, desplaçat cap on mira la càmera (vegeu followSun).
-// La caixa fa els mateixos 100 m que abans (2048 px, ~5 cm per texel): eixamplar-la
-// omplia el mapa amb les choperes i es menjava els FPS. En canvi, posar-la més endavant
-// fa que els arbres que es veuen davant hi entrin sense dibuixar-ne més.
+// La caixa fa els mateixos 100 m que abans (2048 px, ~5 cm per texel; 1024 si el fotograma
+// no hi cap, vegeu l'escala de qualitat): eixamplar-la omplia el mapa amb les choperes i es
+// menjava els FPS. En canvi, posar-la més endavant fa que els arbres que es veuen davant hi
+// entrin sense dibuixar-ne més.
 // 46° i no 34°: a 34° l'ombra del cotxe era una taca negra que tapava el carrer. El disc
 // del cel continua baix (SUN_VISUAL_ELEVATION_DEG) perquè surti al pla de la càmera.
 const SUN_OFFSET = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, 46).multiplyScalar(160);
 const SHADOW_HALF_M = 50;
 const SHADOW_AHEAD_M = 30;
+const SHADOW_MAP_FULL = 2048;
+const SHADOW_MAP_TIGHT = 1024;
 const SUN_INTENSITY = 1.08;
 const sun = new THREE.DirectionalLight(0xfff6e8, SUN_INTENSITY);
 sun.position.copy(SUN_OFFSET);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(SHADOW_MAP_FULL, SHADOW_MAP_FULL);
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 400;
 sun.shadow.camera.left = -SHADOW_HALF_M;
@@ -381,6 +385,7 @@ const detailTextures = {
   plaster: plasterDetail(),
   stone: stoneDetail(),
   drystone: drystoneDetail(),
+  flagstone: flagstoneDetail(),
   brick: brickDetail(),
   adobe: adobeDetail(),
   roofTiles: roofTileDetail(),
@@ -402,6 +407,7 @@ for (const tex of [
   detailTextures.brick,
   detailTextures.stone,
   detailTextures.drystone,
+  detailTextures.flagstone,
   detailTextures.adobe,
   detailTextures.plaster,
   detailTextures.weather,
@@ -1873,6 +1879,8 @@ const worldMaterials = {
   stone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }),
   // Pedra seca dels horts: pedres soltes sense morter, amb la junta fosca i fonda.
   drystone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 }),
+  // Aplacat de pedra irregular (sòcols): lloses de colors barrejats amb la junta de morter clar.
+  flagstone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 }),
   // Tova: fang mat, sense cap reflex.
   adobe: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }),
   // Barrots i marcs. Amb reflex (rugositat 0,6) el sol recorre la barana i es llegeix com un arc,
@@ -1910,6 +1918,8 @@ addWorldDetail(worldMaterials.tapia, { map: detailTextures.brick, mode: "wall", 
 addWorldDetail(worldMaterials.stone, { map: detailTextures.stone, mode: "wall", scaleM: 3, strength: 1, fade: [30, 120], weather: "stone", bump: 0.018 });
 // Pedra seca: la junta (canal G) és el forat fosc entre pedres, amb ombra i terra; cada pedra, bombada.
 addWorldDetail(worldMaterials.drystone, { map: detailTextures.drystone, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], mortar: new THREE.Color(0x4a4036), weather: "drystone", bump: 0.04 });
+// Aplacat: la llosa gairebé plana i la junta de morter clar, una mica enfonsada.
+addWorldDetail(worldMaterials.flagstone, { map: detailTextures.flagstone, mode: "wall", scaleM: 2, strength: 1, fade: [30, 130], mortar: new THREE.Color(0xb4aa98), weather: "flagstone", bump: 0.012 });
 // Tova amb l'arrebossat de fang: clots i grumolls amb relleu, i les peces on el fang ha caigut.
 addWorldDetail(worldMaterials.adobe, { map: detailTextures.adobe, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], weather: "adobe", bump: 0.022 });
 addWorldDetail(worldMaterials.green, { map: detailTextures.ground, mode: "top", scaleM: 3, strength: 0.8, secondScale: 0.11 });
@@ -1934,6 +1944,7 @@ installHouseHide(worldMaterials.building);
 installHouseHide(worldMaterials.tapia);
 installHouseHide(worldMaterials.stone);
 installHouseHide(worldMaterials.drystone);
+installHouseHide(worldMaterials.flagstone);
 installHouseHide(worldMaterials.adobe);
 installHouseHide(worldMaterials.prop);
 const WALL_GRADE: [number, number, number] = [1.06, 0.99, 0.88];
@@ -1941,6 +1952,7 @@ gradeVillageAlbedo(worldMaterials.building, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.tapia, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.stone, 0.86, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.drystone, 0.86, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.flagstone, 0.86, WALL_GRADE);
 // La tova és terra: menys saturada i sense l'escalfor de les parets (sortia taronja).
 gradeVillageAlbedo(worldMaterials.adobe, 0.68, [1.0, 0.98, 0.95]);
 gradeVillageAlbedo(worldMaterials.pole, 0.9, WALL_GRADE);
@@ -2051,6 +2063,8 @@ function tintWorld(root: THREE.Object3D): void {
           ? worldMaterials.tapia
           : /drystone/.test(mesh.name.toLowerCase())
             ? worldMaterials.drystone
+          : /flagstone/.test(mesh.name.toLowerCase())
+            ? worldMaterials.flagstone
           : /stone/.test(mesh.name.toLowerCase())
             ? worldMaterials.stone
             : worldMaterials.building;
@@ -2155,6 +2169,8 @@ function buildCartoonTrees(instances: TreesFile["trees"]): THREE.InstancedMesh {
   const trees = new THREE.InstancedMesh(geo, mat, instances.length);
   trees.castShadow = true;
   trees.receiveShadow = true;
+  // Tronc i copa van junts: si el fotograma no hi cap, aquesta ombra es treu amb les fulles.
+  trees.userData.foliageCast = true;
   const m = new THREE.Matrix4();
   const pos = new THREE.Vector3();
   const quat = new THREE.Quaternion();
@@ -2180,7 +2196,8 @@ async function loadTrees(): Promise<void> {
   if (!data.trees?.length) {
     return;
   }
-  worldRoot.add(buildCartoonTrees(data.trees));
+  cartoonTrees = buildCartoonTrees(data.trees);
+  worldRoot.add(cartoonTrees);
 }
 
 // --- Poble de detall: arbres i plantes d'hort detectats a l'ortofoto (village.json) ---
@@ -2240,6 +2257,18 @@ type LazyChunk = {
 };
 const lazyChunks: LazyChunk[] = [];
 const vegetationRoot = new THREE.Group();
+/** Arbres llunyans de `trees.json`. Fora de `vegetationRoot`: el minimapa els amaga a part. */
+let cartoonTrees: THREE.Object3D | null = null;
+/** Copes, fulles i impostors projecten ombra. Es treu quan el fotograma no entra al sostre. */
+let foliageCastsShadow = true;
+
+function applyFoliageCast(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (obj.userData.foliageCast) {
+      (obj as THREE.Mesh).castShadow = foliageCastsShadow;
+    }
+  });
+}
 /** Zones noves que es poden construir per comprovació (cada 250 ms): sense estrebades. */
 const CHUNK_BUILD_BUDGET = 3;
 /** Apareixen en ~0,5 s; als últims metres del radi es desvaneixen en lloc de desaparèixer de cop. */
@@ -2313,6 +2342,7 @@ function cullByDistance(now: number, budget = CHUNK_BUILD_BUDGET, maxBuildDist =
     const near = d < c.reach;
     if (near && !c.obj && budget > 0 && d < maxBuildDist) {
       c.obj = c.build();
+      applyFoliageCast(c.obj);
       applyChunkFadeMaterials(c.obj);
       c.fadeStart = now;
       vegetationRoot.add(c.obj);
@@ -2697,6 +2727,7 @@ function buildTreeChunk(look: SpeciesLook, chunk: VillageTree[]): THREE.Object3D
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
+  crowns.userData.foliageCast = true;
   return group;
 }
 
@@ -4138,7 +4169,23 @@ function renderMinimap(now: number): void {
     const endMapView = beginMapView();
     renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(minimapTarget);
+    // Amb l'esglaó d'ombres lleugeres, el segon render no torna a dibuixar la vegetació.
+    const hideVegetation = qualityRung >= 1;
+    const vegetationWas = vegetationRoot.visible;
+    const cartoonWas = cartoonTrees?.visible;
+    if (hideVegetation) {
+      vegetationRoot.visible = false;
+      if (cartoonTrees) {
+        cartoonTrees.visible = false;
+      }
+    }
     renderer.render(scene, minimapCam);
+    if (hideVegetation) {
+      vegetationRoot.visible = vegetationWas;
+      if (cartoonTrees && cartoonWas !== undefined) {
+        cartoonTrees.visible = cartoonWas;
+      }
+    }
     renderer.setRenderTarget(null);
     renderer.shadowMap.autoUpdate = true;
     endMapView();
@@ -5596,7 +5643,7 @@ optFoliageHash?.addEventListener("change", () => {
 optTreeDetail?.addEventListener("change", () => {
   settings.treeDetailM = Number(optTreeDetail.value);
   saveSettings();
-  ezNearSetting = settings.treeDetailM;
+  ezNearSetting = treeDetailMeters();
   applyTreeDetail();
 });
 optFpsCap?.addEventListener("change", () => {
@@ -5711,7 +5758,9 @@ const touch = new TouchControls({
 });
 touch.setManualGears(settings.manualGears);
 
-// --- Rendiment: indicador de FPS i resolució adaptativa ---
+// --- Rendiment: indicador de FPS, resolució adaptativa i escala de qualitat ---
+// La qualitat plena és el punt de partida a tot arreu. Només es baixa un esglaó quan el treball
+// del fotograma no entra al sostre (60, o el límit de l'opció): un Mac que ja hi arriba no el creua.
 
 const perfEl = document.getElementById("perf");
 // 1,5× és el sostre: a 2× (retina nativa) el fotograma passa del refresc de 120 Hz i es nota
@@ -5720,10 +5769,13 @@ const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio, 1.5);
 const MIN_PIXEL_RATIO = 0.6;
 let perfFrames = 0;
 let perfElapsed = 0;
+let workElapsed = 0;
 let slowSamples = 0;
 let fastSamples = 0;
 /** Fotogrames de la finestra de mig segon, per mirar el pitjor i no només la mitjana. */
 const perfTimes: number[] = [];
+/** Temps de treball (simular i dibuixar), sense l'espera del sostre de fotogrames. */
+const workTimes: number[] = [];
 /** Sostre de fotogrames: 60 FPS. Amb una pantalla de 120 Hz es dibuixa un refresc de cada dos, i el
  *  marge que queda és per a la vegetació. `?fps=0` el treu (per mesurar), `?fps=<n>` el canvia. */
 const FPS_PARAM = new URLSearchParams(location.search).get("fps");
@@ -5751,17 +5803,103 @@ let dropSettle = 0;
 let prFloor = MIN_PIXEL_RATIO;
 let prFloorUntil = 0;
 
+/** Metres d'ez-tree a l'esglaó curt. Per sota, el cartró ja fa el fet. */
+const TIGHT_TREE_M = 40;
+/** 0 = qualitat plena. 1 = ombres lleugeres. 2 = arbres en 3D més curts. */
+const QUALITY_RUNGS = 2;
+let qualityRung = 0;
+/** Esglaó que no ha escurçat el fotograma: no es torna a provar fins aleshores. */
+const qualityRungUselessUntil = [0, 0, 0];
+/** No es recupera qualitat fins aleshores: l'últim intent de pujar ha tornat a anar just. */
+let qualityRestoreUntil = 0;
+let awaitQualityResult = false;
+let awaitQualityUp = false;
+let p95BeforeQuality = 0;
+let qualityBefore = 0;
+/** Finestres seguides en què el treball del fotograma no entra al sostre. */
+let tightSamples = 0;
+/** Finestres seguides amb prou marge per tornar a pujar un esglaó. */
+let spareSamples = 0;
+
 function applyPixelRatio(next: number): void {
   renderer.setPixelRatio(next);
   motionBlur.setSizeFromRenderer(renderer);
   layoutMinimap();
 }
 
+/** `?eztree=` fixa la distància: l'escala no la toca. */
+function treeDetailLocked(): boolean {
+  return EZ_PARAM !== null && EZ_PARAM !== "off";
+}
+
+/** Distància d'ez-tree: l'opció, o l'URL, i 40 m si l'esglaó curt és actiu. */
+function treeDetailMeters(): number {
+  const base = treeDetailLocked() ? Number(EZ_PARAM) || settings.treeDetailM : settings.treeDetailM;
+  if (!treeDetailLocked() && qualityRung >= 2) {
+    return Math.min(base, TIGHT_TREE_M);
+  }
+  return base;
+}
+
+function treeRungChanges(): boolean {
+  return !treeDetailLocked() && settings.treeDetailM > TIGHT_TREE_M;
+}
+
+/** Aplica un esglaó. El 0 deixa el mapa d'ombres, les fulles i els arbres com l'opció. */
+function applyQualityRung(rung: number): void {
+  const next = THREE.MathUtils.clamp(Math.round(rung), 0, QUALITY_RUNGS);
+  if (next === qualityRung) {
+    return;
+  }
+  qualityRung = next;
+  foliageCastsShadow = qualityRung < 1;
+  const shadowSize = qualityRung >= 1 ? SHADOW_MAP_TIGHT : SHADOW_MAP_FULL;
+  if (sun.shadow.mapSize.x !== shadowSize) {
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.dispose();
+    sun.shadow.map = null;
+  }
+  applyFoliageCast(vegetationRoot);
+  if (cartoonTrees) {
+    applyFoliageCast(cartoonTrees);
+  }
+  if (!treeDetailLocked()) {
+    ezNearSetting = treeDetailMeters();
+    applyTreeDetail();
+  }
+  lastMinimapRender = -Infinity;
+  console.info(`[qualitat] esglaó ${qualityRung}`);
+}
+
+function tryStepQualityDown(now: number, p95: number): boolean {
+  for (let rung = qualityRung + 1; rung <= QUALITY_RUNGS; rung++) {
+    if (now < qualityRungUselessUntil[rung]) {
+      continue;
+    }
+    if (rung >= 2 && !treeRungChanges()) {
+      continue;
+    }
+    qualityBefore = qualityRung;
+    p95BeforeQuality = p95;
+    applyQualityRung(rung);
+    awaitQualityResult = true;
+    dropSettle = 1;
+    slowSamples = 0;
+    tightSamples = 0;
+    spareSamples = 0;
+    return true;
+  }
+  return false;
+}
+
 /** Baixa la resolució si el fotograma pitjor no entra al refresc, i la recupera quan hi cap.
- *  Un descens que no escurça el fotograma (CPU, ombres) es desfà: només empitjoraria la imatge. */
-function adaptResolution(fps: number, p95: number): void {
+ *  Si el descens no escurça el fotograma, el cost és fora dels píxels (ombres, fulles): llavors
+ *  es baixa un esglaó de qualitat. Un equip que ja entra al sostre no en baixa cap. */
+function adaptResolution(fps: number, p95: number, workP95: number): void {
   const pr = renderer.getPixelRatio();
   const now = performance.now();
+  // El sostre de l'opció, o 60 si no n'hi ha. No es persegueixen els 120 Hz.
+  const budgetMs = frameCapMs > 0 ? frameCapMs : 1000 / 60;
   if (now > prCeilingUntil) {
     prCeiling = MAX_PIXEL_RATIO;
   }
@@ -5784,50 +5922,103 @@ function adaptResolution(fps: number, p95: number): void {
       dropSettle = 1;
       slowSamples = 0;
       fastSamples = 0;
+      if (workP95 > budgetMs * 1.02) {
+        tryStepQualityDown(now, p95);
+      }
+      return;
+    }
+  }
+  if (awaitQualityResult) {
+    awaitQualityResult = false;
+    // Menys d'un 8%: aquest esglaó no era el cost. Es desfà i no es reprova durant un minut.
+    if (p95 > p95BeforeQuality * 0.92) {
+      const failed = qualityRung;
+      applyQualityRung(qualityBefore);
+      qualityRungUselessUntil[failed] = now + 60000;
+      dropSettle = 1;
+      tightSamples = 0;
+      spareSamples = 0;
+      return;
+    }
+  }
+  if (awaitQualityUp) {
+    awaitQualityUp = false;
+    if (workP95 > budgetMs * 1.02) {
+      applyQualityRung(qualityRung + 1);
+      qualityRestoreUntil = now + PR_CEILING_MS;
+      dropSettle = 1;
+      spareSamples = 0;
+      tightSamples = 0;
       return;
     }
   }
   // Un fotograma que es passa del refresc es veu com una estrebada, encara que la mitjana sigui alta.
+  const targetFps = 1000 / refreshMs;
   if (p95 > refreshMs * 1.35) {
     slowSamples++;
     fastSamples = 0;
-  } else if (p95 <= refreshMs * 1.08 && fps >= (1000 / refreshMs) * 0.96) {
+  } else if (p95 <= refreshMs * 1.08 && fps >= targetFps * 0.96) {
     fastSamples++;
     slowSamples = 0;
   } else {
     slowSamples = 0;
     fastSamples = 0;
   }
-  let next = pr;
+  const qualityTarget = 1000 / budgetMs;
+  if (workP95 > budgetMs * 1.02 && fps < qualityTarget * 0.92) {
+    tightSamples++;
+    spareSamples = 0;
+  } else if (workP95 < budgetMs * 0.78 && fps >= qualityTarget * 0.96) {
+    spareSamples++;
+    tightSamples = 0;
+  } else {
+    tightSamples = 0;
+    spareSamples = 0;
+  }
   const floor = Math.max(MIN_PIXEL_RATIO, prFloor);
   if (slowSamples >= 2 && pr > floor) {
     prBeforeDrop = pr;
     p95BeforeDrop = p95;
     awaitDropResult = true;
     dropSettle = 1;
-    next = Math.max(floor, Math.round((pr - 0.15) * 20) / 20);
+    const next = Math.max(floor, Math.round((pr - 0.15) * 20) / 20);
     slowSamples = 0;
     prCeiling = next;
     prCeilingUntil = now + PR_CEILING_MS;
-  } else if (fastSamples >= 6 && pr < Math.min(MAX_PIXEL_RATIO, prCeiling)) {
-    next = Math.min(MAX_PIXEL_RATIO, prCeiling, Math.round((pr + 0.1) * 20) / 20);
-    fastSamples = 0;
-  }
-  if (next !== pr) {
     applyPixelRatio(next);
+    return;
+  }
+  // Els píxels ja no es poden abaixar més (o abaixar-los no ha servit): es prova la qualitat.
+  if (tightSamples >= 4 && pr <= floor + 0.001) {
+    if (tryStepQualityDown(now, p95)) {
+      return;
+    }
+  }
+  if (spareSamples >= 8 && qualityRung > 0 && now >= qualityRestoreUntil) {
+    applyQualityRung(qualityRung - 1);
+    awaitQualityUp = true;
+    dropSettle = 1;
+    spareSamples = 0;
+    return;
+  }
+  if (fastSamples >= 6 && pr < Math.min(MAX_PIXEL_RATIO, prCeiling)) {
+    fastSamples = 0;
+    applyPixelRatio(Math.min(MAX_PIXEL_RATIO, prCeiling, Math.round((pr + 0.1) * 20) / 20));
   }
 }
 
-function updatePerf(frameMs: number): void {
+function updatePerf(frameMs: number, workMs: number): void {
   if (adaptWarmupUntil === 0) {
     adaptWarmupUntil = performance.now() + ADAPT_WARMUP_MS;
   }
   perfFrames++;
   perfElapsed += frameMs;
+  workElapsed += workMs;
   // Una estrebada de compilació (desenes de ms) no és el refresc: no entra a la mostra.
   const sampleCap = Math.max(40, refreshMs * 3);
   if (frameMs < sampleCap) {
     perfTimes.push(frameMs);
+    workTimes.push(workMs);
     if (frameMs > 7.2 && frameMs < 9.4 && !frameCapMs) {
       refreshMs = 1000 / 120;
     } else if (frameMs > 15.2 && frameMs < 18.2 && refreshMs > 12) {
@@ -5839,22 +6030,31 @@ function updatePerf(frameMs: number): void {
   }
   const fps = (perfFrames * 1000) / perfElapsed;
   const ms = perfElapsed / perfFrames;
+  const workAvg = workElapsed / perfFrames;
   perfFrames = 0;
   perfElapsed = 0;
+  workElapsed = 0;
   const sorted = perfTimes.slice().sort((a, b) => a - b);
   perfTimes.length = 0;
+  const workSorted = workTimes.slice().sort((a, b) => a - b);
+  workTimes.length = 0;
   if (ms > 200) {
     return; // pestanya en segon pla: la mostra no és representativa
   }
   const p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] : ms;
+  const workP95 = workSorted.length
+    ? workSorted[Math.min(workSorted.length - 1, Math.floor(workSorted.length * 0.95))]
+    : workAvg;
   if (performance.now() >= adaptWarmupUntil) {
-    adaptResolution(fps, p95);
+    adaptResolution(fps, p95, workP95);
   }
   if (perfEl) {
     const info = renderer.info.render;
+    const qualityNote =
+      qualityRung >= 2 ? ` · arbres ${TIGHT_TREE_M} m` : qualityRung >= 1 ? " · ombres lleugeres" : "";
     perfEl.textContent =
       `${Math.round(fps)} FPS · ${ms.toFixed(1)} ms · ${renderer.getPixelRatio().toFixed(2)}× · ` +
-      `${info.calls} draws · ${Math.round(info.triangles / 1000)}k tri`;
+      `${info.calls} draws · ${Math.round(info.triangles / 1000)}k tri${qualityNote}`;
     perfEl.classList.toggle("slow", fps < (1000 / refreshMs) * 0.9);
   }
 }
@@ -5887,6 +6087,7 @@ function loop(now: number): void {
     showOptionsFreeze();
     optionsFrozen = true;
   } else if (!viewPaused) {
+    const workT0 = performance.now();
     update(dt);
     cullByDistance(now);
     updateVegetationFade(now);
@@ -5912,7 +6113,7 @@ function loop(now: number): void {
     if (devMode && devHoverHouseId) {
       positionDevHouseTooltip();
     }
-    updatePerf(frameMs);
+    updatePerf(frameMs, performance.now() - workT0);
   }
   if (!optionsOpen && optionsFrozen) {
     hideOptionsFreeze();
@@ -6001,4 +6202,15 @@ async function boot(): Promise<void> {
 }
 
 boot();
-(window as unknown as { __dbg: unknown }).__dbg = { scene, kart, state, gearbox, engineAudio, camera, placeCameraBehindKart }; // TEMP
+(window as unknown as { __dbg: unknown }).__dbg = {
+  scene,
+  kart,
+  state,
+  gearbox,
+  engineAudio,
+  camera,
+  placeCameraBehindKart,
+  get qualityRung() {
+    return qualityRung;
+  },
+}; // TEMP

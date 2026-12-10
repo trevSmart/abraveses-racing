@@ -429,7 +429,17 @@ def resolve_wall_specs(specs: dict, parcels, roads, ox: float, oy: float) -> lis
                 chosen.append(edge)
         if spec.get("gates"):
             # Portals: el punt UTM (`near`) passa a local; tapia_meshes el projecta sobre el mur.
-            spec = {**spec, "gates": [{**g, "at": (float(g["near"][0]) - ox, float(g["near"][1]) - oy)} for g in spec["gates"]]}
+            # El postigo (`wicket`) d'una fulla també porta el seu punt.
+            def _local_gate(g: dict) -> dict:
+                g = {**g, "at": (float(g["near"][0]) - ox, float(g["near"][1]) - oy)}
+                if isinstance(g.get("wicket"), dict) and g["wicket"].get("near"):
+                    wk = g["wicket"]
+                    g["wicket"] = {**wk, "at": (float(wk["near"][0]) - ox, float(wk["near"][1]) - oy)}
+                return g
+            spec = {**spec, "gates": [_local_gate(g) for g in spec["gates"]]}
+        if spec.get("fixtures"):
+            # Bústies i caixes penjades a la cara de fora (`near` UTM → local).
+            spec = {**spec, "fixtures": [{**f, "at": (float(f["near"][0]) - ox, float(f["near"][1]) - oy)} for f in spec["fixtures"]]}
         pls = spec.get("pillars")
         if pls:
             # Pilars en punts UTM (`near`): passen a locals, com els portals.
@@ -468,6 +478,9 @@ def resolve_wall_specs(specs: dict, parcels, roads, ox: float, oy: float) -> lis
             a, b = np.array(cleared.coords[0]), np.array(cleared.coords[1])
             left = np.array([-(b - a)[1], (b - a)[0]])
             side = 1.0 if float(np.dot(left, n)) > 0 else -1.0
+            # Cara de fora (el carrer, fora de la parcel·la) al marc del mur de tapia_meshes: +1 si és
+            # a la dreta del sentit de la línia, −1 si és a l'esquerra.
+            spec_e = {**spec_e, "_out": side}
             jobs.append((cleared.offset_curve(side * half, join_style="mitre") if len(cleared.coords) > 2
                          else affinity.translate(cleared, xoff=n[0] * half, yoff=n[1] * half), spec_e))
         if chosen:
