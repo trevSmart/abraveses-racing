@@ -58,7 +58,7 @@ python tools/mapgen/build_world.py --all
 | `data/processed/world_meta.json` | Origen UTM, mides, cota mín/màx |
 | `data/processed/world.glb` | Terreny + carreteres + edificis, sense comprimir (per a altres eines) |
 | `web/public/world.glb.gz` | El mateix món comprimit (Meshopt i gzip): el que carrega el joc web |
-| `web/public/world.obj` | Export opcional (debug; `data/processed/world.obj`) |
+| `data/processed/world.obj` | Export opcional per depurar: només amb `build_world.py --obj` |
 | `web/public/spawn.json` | Posició i rotació de spawn en metres locals |
 | `web/public/world_meta.json` | Metadades del terreny (còpia) |
 | `web/public/heightmap.png` | Heightmap (còpia) |

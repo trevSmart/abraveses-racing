@@ -55,6 +55,45 @@ class DemSampler:
         return vals.reshape(x.shape)
 
 
+# Mida de les cel·les en què es parteixen els polígons per buscar-ne el més proper.
+SPLIT_CELL_M = 20.0
+
+
+def split_polys(polys: list[Polygon], cell_m: float = SPLIT_CELL_M) -> list:
+    """Parteix els polígons en trossos de `cell_m` × `cell_m`. La distància a la unió dels trossos és
+    la mateixa que als polígons, però la capsa de cada tros és petita: una carretera sencera té una
+    capsa de mig mapa, i l'STRtree acabava calculant la distància exacta a centenars de vèrtexs per
+    a cada punt."""
+    out = []
+    for p in polys:
+        x0, y0, x1, y1 = p.bounds
+        if x1 - x0 <= cell_m and y1 - y0 <= cell_m:
+            out.append(p)
+            continue
+        for cx in np.arange(np.floor(x0 / cell_m) * cell_m, x1, cell_m):
+            for cy in np.arange(np.floor(y0 / cell_m) * cell_m, y1, cell_m):
+                q = shapely.clip_by_rect(p, cx, cy, cx + cell_m, cy + cell_m)
+                if not q.is_empty:
+                    out.append(q)
+    return out
+
+
+def nearest_distance(
+    tree: shapely.STRtree | None, xs: np.ndarray, ys: np.ndarray, max_m: float | None = None
+) -> np.ndarray:
+    """Distància de cada punt a la geometria més propera de `tree`. Amb `max_m`, només fins a
+    aquesta distància (molt més ràpid); més enllà dona inf."""
+    xs = np.asarray(xs, dtype=np.float64)
+    ys = np.asarray(ys, dtype=np.float64)
+    dist = np.full(xs.size, np.inf)
+    if tree is None:
+        return dist.reshape(xs.shape)
+    pts = shapely.points(xs.ravel(), ys.ravel())
+    idx, d = tree.query_nearest(pts, max_distance=max_m, return_distance=True, all_matches=False)
+    dist[idx[0]] = d
+    return dist.reshape(xs.shape)
+
+
 class Ground:
     """Alçada local del terreny: MDT + llits dels rius i sèquies + elevació fora dels camins (els
     carrers queden en una pista enfonsada).
@@ -83,23 +122,21 @@ class Ground:
         self.street_polys = [p.poly for p in pieces]
         self.street_tops = np.array([p.top_m for p in pieces], dtype=np.float64)
         self.street_tree = shapely.STRtree(self.street_polys) if pieces else None
-        flat = list(road_polys) + self.street_polys
+        flat = split_polys(list(road_polys) + self.street_polys)
         self.tree = shapely.STRtree(flat) if flat else None
         self.raise_m = float(cfg.get("offroad_raise_m", 0.5))
         self.margin_m = float(cfg.get("offroad_margin_m", 0.8))
         self.ramp_m = float(cfg.get("offroad_ramp_m", 1.2))
         self.water = water
 
-    def road_distance(self, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
-        xs = np.asarray(xs, dtype=np.float64)
-        ys = np.asarray(ys, dtype=np.float64)
-        dist = np.full(xs.size, np.inf)
-        if self.tree is None:
-            return dist.reshape(xs.shape)
-        pts = shapely.points(xs.ravel(), ys.ravel())
-        idx, d = self.tree.query_nearest(pts, return_distance=True, all_matches=False)
-        dist[idx[0]] = d
-        return dist.reshape(xs.shape)
+    def road_distance(self, xs: np.ndarray, ys: np.ndarray, max_m: float | None = None) -> np.ndarray:
+        """Distància a la calçada o la vorera més propera. Amb `max_m`, inf més enllà."""
+        return nearest_distance(self.tree, xs, ys, max_m)
+
+    @property
+    def ramp_end_m(self) -> float:
+        """Distància a partir de la qual el terreny ja és del tot elevat (`_offroad` = 1)."""
+        return self.margin_m + self.ramp_m
 
     def _offroad(self, road_dist: np.ndarray) -> np.ndarray:
         """0 a la calçada i el marge, 1 un cop passat el talús."""
@@ -107,7 +144,7 @@ class Ground:
 
     def offroad_raise(self, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
         # Sota la carretera el terreny baixa una mica perquè no faci z-fighting amb la calçada.
-        return -0.08 + (self.raise_m + 0.08) * self._offroad(self.road_distance(xs, ys))
+        return -0.08 + (self.raise_m + 0.08) * self._offroad(self.road_distance(xs, ys, self.ramp_end_m))
 
     def in_water(self, xs: np.ndarray, ys: np.ndarray, margin_m: float = 0.5) -> np.ndarray:
         xs = np.asarray(xs, dtype=np.float64)
@@ -133,7 +170,8 @@ class Ground:
         xs = np.asarray(xs, dtype=np.float64)
         ys = np.asarray(ys, dtype=np.float64)
         dem = self.dem(self.ox + xs, self.oy + ys)
-        road = self.road_distance(xs, ys)
+        # Més enllà de la rampa, la distància exacta no canvia res (`_offroad` = 1).
+        road = self.road_distance(xs, ys, self.ramp_end_m)
         t = self._offroad(road)
         h = dem - self.z_min
         if self.water is not None:
@@ -274,15 +312,11 @@ def bank_factor(offroad_t: np.ndarray, paved_dist: np.ndarray, reach_m: float = 
     return np.where(near, 1.0 - np.clip(offroad_t, 0.0, 1.0), 0.0).astype(np.float32)
 
 
-def _poly_distance(polys: list[Polygon], xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
-    dist = np.full(xs.size, np.inf)
-    if not polys:
-        return dist.reshape(xs.shape)
-    tree = shapely.STRtree(polys)
-    pts = shapely.points(np.asarray(xs, dtype=np.float64).ravel(), np.asarray(ys, dtype=np.float64).ravel())
-    idx, d = tree.query_nearest(pts, return_distance=True, all_matches=False)
-    dist[idx[0]] = d
-    return dist.reshape(xs.shape)
+def _poly_distance(
+    polys: list[Polygon], xs: np.ndarray, ys: np.ndarray, max_m: float | None = None
+) -> np.ndarray:
+    tree = shapely.STRtree(split_polys(polys)) if polys else None
+    return nearest_distance(tree, xs, ys, max_m)
 
 
 def _shoulder_tone_linear(tone: np.ndarray, size_m: float, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
@@ -315,10 +349,11 @@ def _terrain_tiles(
     normals = full.vertex_normals
     verts = full.vertices
     xs, ys = verts[:, 0], -verts[:, 2]
-    road_d = ground.road_distance(xs, ys).ravel()
+    # Totes dues distàncies només es fan servir fins a la rampa: més enllà, inf.
+    reach_m = ground.ramp_end_m + 0.3
+    road_d = ground.road_distance(xs, ys, ground.ramp_end_m).ravel()
     offroad_t = np.clip((road_d - ground.margin_m) / ground.ramp_m, 0.0, 1.0)
-    paved_d = _poly_distance(paved_polys or [], xs, ys).ravel()
-    reach_m = ground.margin_m + ground.ramp_m + 0.3
+    paved_d = _poly_distance(paved_polys or [], xs, ys, reach_m).ravel()
     size_m = float(meta["size_m"])
     tone = None
     if ortho is not None:
@@ -905,7 +940,7 @@ def _build_village(cfg: dict, ground: Ground, ortho, ox: float, oy: float):
     return village
 
 
-def build_world(use_blender: bool = False) -> Path:
+def build_world(use_blender: bool = False, export_obj: bool = False) -> Path:
     cfg = load_config()
     dem_path = Path(cfg["paths"]["dem_tif"])
     osm_path = Path(cfg["paths"]["osm_geojson"])
@@ -1036,7 +1071,8 @@ def build_world(use_blender: bool = False) -> Path:
         f"{len(road_parts)} road tiles, greens, buildings)"
     )
 
-    out_obj = cfg["paths"].get("world_obj")
+    # L'OBJ només serveix per depurar amb altres eines, i escriure'l costa ~15 s: només amb --obj.
+    out_obj = cfg["paths"].get("world_obj") if export_obj else None
     if out_obj:
         merged = trimesh.util.concatenate(list(scene.geometry.values()))
         out_obj_path = ensure_parent(out_obj)
@@ -1060,6 +1096,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--all", action="store_true", help="Run fetch_osm, fetch_dem, then build")
     parser.add_argument("--blender", action="store_true", help="Re-open glb in Blender (optional)")
+    parser.add_argument("--obj", action="store_true", help="També exporta data/processed/world.obj (depuració)")
     args = parser.parse_args()
     if args.all:
         from fetch_cadastre import fetch_cadastre  # noqa: WPS433
@@ -1073,7 +1110,7 @@ def main() -> None:
         fetch_dem()
         fetch_ortho()
         fetch_cadastre()
-    build_world(use_blender=args.blender)
+    build_world(use_blender=args.blender, export_obj=args.obj)
 
 
 if __name__ == "__main__":
