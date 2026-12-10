@@ -38,8 +38,9 @@ Zamora). El món surt de dades obertes: OpenStreetMap, MDT de l'IGN, ortofoto PN
 
 ```bash
 source .venv/bin/activate                       # Python 3.9+ (tools/requirements.txt)
-python tools/mapgen/build_world.py              # regenera web/public/world.glb.gz (~5 min)
+python tools/mapgen/build_world.py              # regenera web/public/world.glb.gz (~4 min)
 python tools/mapgen/build_world.py --all        # també torna a baixar OSM i DEM
+python tools/mapgen/build_world.py --obj        # també exporta data/processed/world.obj (depuració)
 python tools/mapgen/fetch_cadastre.py           # torna a baixar el Cadastre (data/raw/catastro)
 python tools/mapgen/casa_info.py <ref>          # expedient d'una casa (vegeu més avall)
 python tools/mapgen/preview_casa.py <ref>       # previsualitza una casa i les seves tàpies (tmp/)

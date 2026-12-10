@@ -3047,10 +3047,21 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
     # Les voreres (sidewalks.py) també són carrer: sense arbres al damunt.
     road_core = unary_union([roads_u.buffer(1.0), *getattr(ground, "street_polys", []), *getattr(ground, "fill_polys", [])])
 
+    shapely.prepare(roads_u)
+    # `buildings_u` creix més avall (models propis, fitxes): el buffer es refà només quan canvia, i
+    # no a cada aresta de cada casa (eren milers de buffers de la mateixa unió).
+    inner_cache: list = [None, None]
+
     def facing_street(ax, ay, bx, by, nx, ny) -> bool:
         mx, my = (ax + bx) / 2, (ay + by) / 2
         probe = LineString([(mx + nx * 0.3, my + ny * 0.3), (mx + nx * 6.0, my + ny * 6.0)])
-        return probe.intersects(roads_u) and not probe.intersects(buildings_u.buffer(-0.05))
+        if not probe.intersects(roads_u):
+            return False
+        if inner_cache[0] is not buildings_u:
+            inner_cache[0] = buildings_u
+            inner_cache[1] = buildings_u.buffer(-0.05)
+            shapely.prepare(inner_cache[1])
+        return not probe.intersects(inner_cache[1])
 
     walls, roofs, details, window_panes = [], [], [], []
     taken = OpeningRegistry()
