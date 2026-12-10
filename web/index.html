@@ -121,6 +121,12 @@
         width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.14);
         color: #fff; font-size: 22px; line-height: 40px; cursor: pointer;
       }
+      /* Barra vertical de zoom entre + i −: l'apropat (+) a dalt. */
+      #bigmap-zoom { align-items: center; }
+      #bigmap-zoom-level {
+        writing-mode: vertical-lr; direction: rtl; width: 40px; height: 150px; margin: 2px 0;
+        accent-color: #f5c518; cursor: pointer;
+      }
       #street-banner {
         position: fixed; left: 50%; top: 22px; z-index: 11; pointer-events: none;
         transform: translate(-50%, -12px); opacity: 0;
@@ -408,6 +414,8 @@
       <button id="bigmap-close" type="button" aria-label="Tancar el mapa" data-i18n-aria="map.close">×</button>
       <div id="bigmap-zoom">
         <button id="bigmap-zoom-in" type="button" aria-label="Apropar" data-i18n-aria="map.zoomIn">+</button>
+        <input id="bigmap-zoom-level" type="range" min="0" max="1000" step="1" value="500"
+               aria-label="Zoom" data-i18n-aria="map.zoomLevel" />
         <button id="bigmap-zoom-out" type="button" aria-label="Allunyar" data-i18n-aria="map.zoomOut">−</button>
         <button id="bigmap-zoom-reset" type="button" aria-label="Veure tot el poble" data-i18n-aria="map.zoomReset">⤢</button>
       </div>
