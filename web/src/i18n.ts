@@ -132,10 +132,6 @@ export type StringKey = keyof typeof STRINGS;
 
 let current: Lang = "ca";
 
-export function getLang(): Lang {
-  return current;
-}
-
 export function t(key: StringKey): string {
   return STRINGS[key][current];
 }

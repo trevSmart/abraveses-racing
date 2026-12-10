@@ -51,7 +51,7 @@ export type DetailOptions = {
   bump?: number;
 };
 
-export type WeatherKind = "plaster" | "brick" | "stone" | "drystone" | "adobe" | "roof";
+type WeatherKind = "plaster" | "brick" | "stone" | "drystone" | "adobe" | "roof";
 
 const WEAR_TEXELS = 2048;
 /** Desgast dels murs sense casa (houseId 0): tàpies i tancaments. */

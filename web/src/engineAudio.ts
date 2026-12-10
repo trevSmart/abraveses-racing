@@ -19,14 +19,14 @@ type LoopVoice = {
 
 // Al ralentí, el bucle baix sona a uns 0,45×. Si tot fos greu, els altaveus d'un mòbil o un portàtil,
 // que gairebé no donen res per sota de 300 Hz, el deixarien mut: per això encara porta una mica de mitjos.
-export const LOW_VOICE: LoopVoice = {
+const LOW_VOICE: LoopVoice = {
   rpm: 1400,
   freqs: [180, 620, 1400],
   decays: [0.012, 0.008, 0.004],
   weights: [1, 0.7, 0.28],
   seed: 12,
 };
-export const HIGH_VOICE: LoopVoice = {
+const HIGH_VOICE: LoopVoice = {
   rpm: 4000,
   freqs: [210, 620, 1400],
   decays: [0.007, 0.004, 0.002],
@@ -65,7 +65,7 @@ function seededRandom(seed: number): () => number {
 }
 
 /** Un bucle sense costura: les cues de les darreres explosions continuen a l'inici de la tira. */
-export function renderEngineLoop(voice: LoopVoice, sampleRate: number): Float32Array<ArrayBuffer> {
+function renderEngineLoop(voice: LoopVoice, sampleRate: number): Float32Array<ArrayBuffer> {
   const random = seededRandom(voice.seed);
   // Un 4 temps de 4 cilindres fa dues explosions per volta.
   const firingPeriod = 60 / (voice.rpm * 2);
