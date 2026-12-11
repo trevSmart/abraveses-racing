@@ -55,6 +55,8 @@ type Spot = {
   kind: Kind;
   cover?: number;
   scale?: number;
+  /** Alçada respecte de la del model, sense eixamplar-lo (un arbre jove, prim i alt). */
+  height?: number;
 };
 
 type MapFile = { stretches: Stretch[]; spots: Spot[] };
@@ -660,6 +662,7 @@ export async function loadVegetationMap(origin: { x: number; y: number }): Promi
       yaw: h * Math.PI * 2,
       tilt: 0,
       s: (spot.scale ?? 1) * (0.94 + h * 0.12),
+      hs: spot.height ?? 1,
     });
   }
 }

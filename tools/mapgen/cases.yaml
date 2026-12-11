@@ -503,39 +503,65 @@
   photo: "Foto de façana del Cadastre i Street View set. 2024, 12, 13 i 14 C. Santibáñez (només referència); façana S refeta el 2026-12-10"
   facade: S
   extra_roofs: false         # l'ortofoto hi veia un cobert al pati (l'ombra de la tàpia i l'arbret)
+  retract: false             # el camí de l'OSM de darrere no escurça la casa (la porta del pis ha de donar a la franja)
+  # Pati enllosat de pedres irregulars amb junta de ciment (foto de l'usuari des de la terrassa).
+  paving:
+    - outline: [[260124.19, 4653004.7], [260127.63, 4653004.06], [260128.79, 4653010.16],
+                [260132.39, 4653008.96], [260131.1, 4653004.7], [260135.5, 4653003.1],
+                [260134.3, 4652997.7], [260123.5, 4652999.7]]
+      material: paving
+      color: [214, 210, 200]   # pedra molt gastada i clara, amb poc contrast amb el ciment
   wall: [222, 212, 192]
   # Aplacat de lloses irregulars (gres ocre, pedra rovellada i pissarra), amb junta clara.
   cladding: {material: flagstone, color: [184, 150, 112], height_m: 0.8}
+  # Totes les finestres com la de dalt de la façana del carrer (correcció de l'usuari del 2026-12-11):
+  # 0,72 × 0,95 m, marc blanc trencat i persiana beige clar tancada. També les generades.
   windows:
-    frame: [228, 224, 214]
-    roller: [226, 222, 212]
+    frame: [222, 218, 208]
+    roller: [228, 214, 188]
+    w: 0.72
+    h: 0.95
+    roller_down: 1.0
   parts:
     part2:
       floors: 2
       eave_m: 5.9
       # Teulada a quatre aigües per ales: carener N-S al cos del carrer, ala de l'oest E-O.
       roof: {type: hip, ridge: across, wings: true, pitch_deg: 22, overhang_m: 0.8, fascia: [226, 220, 206]}
-      # Porta de fusta clara de plafons, a tocar de la tàpia, sobre un graó de pedra; finestra
+      # Porta de fusta vella claveteada com el portal (dona al porxo), sobre un graó de pedra; finestra
       # alta amb reixa de ferro; a dalt, finestra amb la persiana gairebé baixada.
       openings:
-        - {kind: door, t: 0.13, w: 0.9, h: 2.1, bottom_m: 0.15, color: [178, 122, 66], steps: 1, step_color: [176, 156, 128],
-           panels: {cols: 2, rows: [2.2, 1, 1, 1], tone: 1.1}, handle: left, frame: [206, 196, 178]}
-        - {kind: window, t: 0.67, w: 0.95, h: 1.5, sill_m: 1.15, roller: 0.0, grille: [38, 36, 34]}
-        - {kind: window, floor: 1, t: 0.40, w: 0.75, h: 1.25, sill_m: 1.1, roller: 0.85}
+        - {kind: door, t: 0.19, w: 0.9, h: 2.1, bottom_m: 0.15, color: [182, 132, 82], steps: 1, step_color: [176, 156, 128],
+           planks_m: 0.15, studs: {step_m: 0.12, rows_m: 0.3}, straps: true, streaks: 12, handle: left, frame: [206, 196, 178]}
+        # SV rumb 15 i foto del Cadastre: la de baix, amb la persiana blanca abaixada darrere la reixa de
+        # forja grisa fosca; la de dalt, petita i alta (ampit a ~4,4 m), amb la persiana tancada.
+        - {kind: window, t: 0.72, w: 0.85, h: 1.4, sill_m: 1.25, roller: 0.95, grille: [52, 56, 58], grille_style: scroll}
+        - {kind: window, floor: 1, t: 0.45, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}
+      # Baixant fosc a la cantonada de la tàpia, i el cable de la llum: sota el ràfec, i baixa per la
+      # cantonada fins a la tàpia (foto del Cadastre i SV rumb 334).
+      downpipes:
+        - {t: 0.025, color: [66, 64, 62], size_m: 0.075}
+      cables:
+        - {points: [[0.06, 2.15], [0.06, 5.5], [1.0, 5.55]]}
       chimneys:
         - {t: 0.2, depth_m: 4.5, size_m: 0.6, above_m: 1.2, color: [214, 204, 186], cap: [180, 90, 70]}
       facades:
         # Testera del passatge est: finestreta enreixada a la cantonada i una de dalt.
         - facade: E
           openings:
-            - {kind: window, t: 0.12, w: 0.5, h: 0.6, sill_m: 1.4, roller: 0.0, grille: [38, 36, 34]}
-            - {kind: window, floor: 1, t: 0.45, w: 0.6, h: 0.9, sill_m: 0.9, roller: 0.9}
+            - {kind: window, t: 0.12, w: 0.5, h: 0.6, sill_m: 1.4, roller: 0.0, grille: [38, 36, 34], grille_style: scroll}
+            - {kind: window, floor: 1, t: 0.45, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}
+          cables:
+            - {points: [[0.0, 5.55], [1.0, 5.5]]}   # el de la façana S, que fa la cantonada sota el ràfec
         # Façana del pati de l'ala oest (la segona S). Dalt, la terrassa amb finestra i porta.
         - facade: S
           nth: 2
           openings:
-            - {kind: window, t: 0.22, w: 0.9, h: 1.1, sill_m: 1.0, roller: 0.6}
+            - {kind: window, t: 0.22, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}
             - {kind: door, t: 0.6, w: 0.85, h: 2.05, bottom_m: 0.05, color: [120, 82, 50]}
+          # Baixant gris a la punta oest de l'ala, del ràfec a terra (SV rumb 27).
+          downpipes:
+            - {t: 0.025, color: [150, 150, 146], size_m: 0.08}
           loggia:
             from: 0.06
             to: 1.0
@@ -545,35 +571,55 @@
             cap: [214, 206, 190]
             floor_color: [176, 150, 128]
             openings:
-              - {kind: window, floor: 1, t: 0.4, w: 1.0, h: 1.1, sill_m: 0.9, roller: 0.85}
+              - {kind: window, floor: 1, t: 0.4, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}
               - {kind: door, floor: 1, t: 0.86, w: 0.8, h: 2.05, bottom_m: 0.02, color: [96, 62, 38], lamp: true}
           chimneys:
             - {t: 0.12, depth_m: 2.8, size_m: 0.6, above_m: 1.0, color: [214, 204, 186], cap: [180, 90, 70]}
+        # Façana del pati de l'ala que dona al buit (la segona O): a dalt, la porta al terrat del
+        # garatge per la franja del fons.
+        - facade: O
+          nth: 2
+          openings:
+            - {kind: door, floor: 1, t: 0.12, w: 0.8, h: 2.05, bottom_m: 0.12, color: [120, 82, 50]}
         # Costat del pati del cos del carrer (O): la terrassa hi continua fins a 1 m de la cantonada.
         - facade: O
-          openings:
-            - {kind: window, t: 0.5, w: 0.9, h: 1.1, sill_m: 1.0, roller: 0.6}
+          openings: []   # la planta baixa és el porxo (vegeu més avall)
           loggia:
             from: 0.0
             to: 0.82
             depth_m: 1.2
             floor: 1
             openings:
-              - {kind: window, floor: 1, t: 0.55, w: 1.0, h: 1.1, sill_m: 0.9, roller: 0.85}
+              - {kind: window, floor: 1, t: 0.55, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}
+        # Porxo de la planta baixa al costat del pati del cos del carrer (O): la porta petita del carrer
+        # hi dona, i el sostre és el terra de la terrassa del pis (correcció de l'usuari del 2026-12-10).
+        - facade: O
+          loggia: {floor: 0, parapet_m: 0, from: 0.0, to: 1.0, depth_m: 1.5, sides: closed, floor_color: [190, 180, 162],
+                   openings: [{kind: window, t: 0.5, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}]}
     # Garatge del pati: d'una planta i amb terrat a l'altura del pis de dalt. La porta de garatge és
-    # davant del portal de la tàpia. Entre el garatge i l'ala oest hi ha pati (el buit del Cadastre,
-    # sense construcció: correcció de l'usuari del 2026-12-10; abans hi havia `join: [part2]`).
+    # davant del portal de la tàpia. Entre el garatge i l'ala oest hi ha pati, llevat d'una franja
+    # estreta al fons (nord, ~1,4 m) que els uneix: el terrat fa L i arriba a la porta del pis de
+    # l'ala (correccions de l'usuari del 2026-12-10). Contorn: el del Cadastre més aquesta franja.
     part1:
       floors: 1
       eave_m: 3.0
-      facade: SO
+      facade: S                  # la porta del garatge (la primera S; la segona és la franja del fons)
+      # Més gran que al Cadastre: la façana de la porta és ~2,5 m més a prop de la tàpia del carrer i
+      # gairebé paral·lela a ella (correccions de l'usuari del 2026-12-11).
+      outline: [[260124.19, 4653004.7], [260127.63, 4653004.06], [260128.79, 4653010.16], [260132.39, 4653008.96],
+                [260132.8, 4653010.3], [260129.2, 4653011.5], [260125.5, 4653012.8], [260124.5, 4653007.2],
+                [260124.4, 4653006.2]]
+      touch: [part2]
       roof: {type: flat, parapet_m: 1.0, cap: [214, 206, 190], floor_color: [176, 150, 128]}
       openings:
-        - {kind: garage, t: 0.45, w: 2.4, h: 2.4, color: [150, 100, 52], frame: [120, 82, 50], leaves: 2}
+        # Porta de quatre fulles verticals de lames horitzontals de fusta (correcció de l'usuari).
+        # Centrada a la paret (correcció de l'usuari); la fusta, la de les portes del carrer.
+        - {kind: garage, t: 0.5, w: 2.4, h: 2.4, color: [182, 132, 82], frame: [140, 98, 58], leaves: 4, slats_m: 0.1}
       facades:
         - {facade: O, openings: []}
         - {facade: N, openings: []}
         - {facade: E, openings: []}   # dona al pati, cega
+        - {facade: S, nth: 2, openings: []}   # la franja de sota el pas, cap al pati: no se'n veu cap obertura
 
 # Casa rosa del 1900 (13 C. Santibáñez): cos de dues plantes amb balconet i garatge (part3) i
 # cos baix a l'est amb ampit gris (part4), tots dos sota un teuladí corregut i amb sòcol enrajolat.

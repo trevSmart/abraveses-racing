@@ -24,6 +24,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.config import ensure_parent, load_config, utm_origin, wgs84_to_utm  # noqa: E402
+from lib.mesh import subdivide_conforming  # noqa: E402
 from poles import build_power_poles  # noqa: E402
 from village import concat_tagged, tag_house  # noqa: E402
 
@@ -827,7 +828,7 @@ def _road_meshes(
                     # sense omplir l'interior de vèrtexs.
                     v2, f = trimesh.creation.triangulate_polygon(shapely.segmentize(poly, 2.5))
                     v3 = np.column_stack([v2, np.zeros(len(v2))])
-                    v3, f = trimesh.remesh.subdivide_to_size(v3, f, max_edge=10.0)
+                    v3, f = subdivide_conforming(v3, f, max_edge=10.0)
                     h = ground.height(v3[:, 0], v3[:, 1], raised=False) + 0.03
                     verts = np.column_stack([v3[:, 0], h, -v3[:, 1]])
                     mesh = trimesh.Trimesh(vertices=verts, faces=f, process=False)
@@ -872,6 +873,11 @@ def _building_meshes(gdf: gpd.GeoDataFrame, cfg: dict, ground: Ground) -> list[t
 def _write_spawn(cfg: dict, meta: dict, ground: Ground) -> None:
     spawn = cfg["spawn_wgs84"]
     sx, sy = wgs84_to_utm(cfg, spawn["lon"], spawn["lat"])
+    if cfg.get("spawn_utm"):
+        # Sortida en UTM, com la dona el HUD del joc (E, N i el rumb de la brúixola: 180° − heading).
+        su = cfg["spawn_utm"]
+        sx, sy = float(su["e"]), float(su["n"])
+        spawn = {"heading_deg": 180.0 - float(su["rumb"])}
     lx = sx - meta["origin_utm_x"]
     ly = sy - meta["origin_utm_y"]
     local = {

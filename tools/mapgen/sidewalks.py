@@ -808,10 +808,12 @@ def _prism(poly: Polygon, height_at, top_m: float, color: np.ndarray):
     """Llosa: cara de dalt seguint el relleu i cares laterals fins sota la calçada."""
     import trimesh
 
+    from lib.mesh import subdivide_conforming
+
     poly = orient(shapely.segmentize(poly, 1.5), 1.0)
     v2, f = trimesh.creation.triangulate_polygon(poly)
     v3 = np.column_stack([v2, np.zeros(len(v2))])
-    v3, f = trimesh.remesh.subdivide_to_size(v3, f, max_edge=2.0)
+    v3, f = subdivide_conforming(v3, f, max_edge=2.0)
     base = height_at(v3[:, 0], v3[:, 1])
     top = np.column_stack([v3[:, 0], base + top_m, -v3[:, 1]])
     parts_v = [top]

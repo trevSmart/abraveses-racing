@@ -23,7 +23,9 @@ carrer i deixava la resta de la casa genèrica).
 
 - **part2** (2 plantes, ràfec a ~5,9 m): planta en L. El cos del carrer (5,2 m de façana sud) i l'ala oest, enretirada ~5,5 m darrere el pati. Teulada a quatre aigües per ales (`wings`): carener N-S al cos del carrer i ala E-O, amb aiguafons al racó.
 - **Terrassa del pis de dalt** (`loggia`): en L, al racó del pati. Ocupa tota la façana sud de l'ala (t 0,06–1) i el costat oest del cos del carrer fins a ~1 m de la cantonada (t 0–0,82). Fondària 1,2 m (estimada), ampit d'1,0 m, i el ràfec de 0,8 m fa de porxo. Al fons, finestres amb persiana i una porta amb fanal.
-- **part1** (1 planta): garatge del pati. Al Cadastre queda separat de l'ala per un buit de ~3,5 m, i és així: el buit és pati, sense construcció (correcció de l'usuari del 2026-12-10; abans s'unia amb `join: [part2]`). Terrat a 3,0 m, amb ampit d'1,0 m. Porta de garatge de dues fulles a la façana SO, davant del portal; la cara E, que dona al pati, cega.
+- **part1** (1 planta): garatge del pati amb terrat a 3,0 m. Del Cadastre, més una franja estreta (~1,4 m) al fons nord del buit que l'uneix amb l'ala oest: el terrat fa L i arriba a una porta del pis de l'ala (`outline` propi i `touch: [part2]`, sense ampit on toca l'ala). La resta del buit és pati (correccions de l'usuari del 2026-12-10). Porta de garatge de dues fulles a la façana SO, davant del portal; les cares que donen al pati, cegues.
+- **Porxo de la planta baixa** (`loggia` de planta 0, `sides: closed`): franja d'1,2 m al llarg de la façana oest del cos del carrer, de la façana del carrer fins al pati. La porta petita del carrer (t 0,13 de la façana S) hi dona: s'entra sota el terra de la terrassa del pis i es surt a l'extrem est del pati (correcció de l'usuari). A la paret del fons, la finestra que abans era a la façana.
+- **Pati**: enllosat de pedres irregulars amb junta de ciment (`paving`, foto de l'usuari des de la terrassa).
 
 ## Façanes
 
@@ -45,10 +47,38 @@ carrer i deixava la resta de la casa genèrica).
 
 - La fondària de la terrassa (1,2 m) i on s'acaba al costat oest del cos del carrer són estimacions fetes a partir de les fotos de biaix.
 - L'ortofoto detectava un cobert dins del pati (l'ombra de la tàpia i un arbret). La fitxa porta `extra_roofs: false` perquè no surti.
-- No s'han fet: l'arbret del pati, els baixants i cables de la façana, i el dibuix de volutes de la reixa (es fa de barrots rectes).
+- Afegits el 2026-12-10, a petició de l'usuari: l'arbret del pati (frondosa jove i prima, ~4,5 m, a 260133.3, 4653001.2, a `vegetation_map.json`), el baixant fosc i el cable de la llum de la cantonada de la tàpia (cable sota el ràfec de les façanes S i E), el baixant gris de la punta oest de l'ala i la reixa de forja amb volutes (`grille_style: scroll`) a les dues finestres enreixades. La posició de l'arbre i el traçat del cable surten de les fotos de biaix: aproximats.
 - La paret alta amb el capdamunt inclinat que es veu per damunt del portal és de la casa veïna (`0232301`), no d'aquesta.
 
 ## Correccions de l'usuari
 
 - 2026-10-08: el garatge és a tocar de la casa i té terrat; la porta de garatge, davant del portal.
 - 2026-12-10: la franja entre el garatge i l'ala oest no té construcció (és pati): fora el `join`. Va demanar molt més detall a la façana del carrer (captures del 12 i el 14 C. Santibáñez).
+- 2026-12-10: sí que hi ha una franja estreta al fons que uneix garatge i ala, amb el terrat en L fins al pis de l'ala; el pati és enllosat; la porta petita dona a un porxo sota la terrassa, que porta al pati.
+
+## Canvis del 2026-12-11 (revisió amb l'usuari al joc)
+
+- Garatge (part1) més gran que al Cadastre: la façana de la porta és ~2,5 m més a prop de la tàpia i
+  gairebé paral·lela a ella; porta de quatre fulles de lames horitzontals de fusta, en línia amb el
+  portal i del color de les portes del carrer. La franja del fons l'uneix amb l'ala: el terrat fa L i
+  arriba a la porta del pis de l'ala (O, segona). El camí de l'OSM de darrere retallava la franja:
+  una part amb `outline` ja no s'enretira de les vies.
+- Porta petita del carrer: t 0,19, de fusta vella claveteada com el portal (fusta clara
+  `[182, 132, 82]`, la mateixa que el portal). Dona al porxo de la planta baixa (1,5 m de fons).
+- Bústia: només la verda, molt gastada.
+- Tàpia del carrer: 2,3 m (una mica més alta que la porta), i arriba a tocar la cantonada de la casa
+  (`reach_house`). Paret alta de partió a l'oest (`0232302-oest`, 4,9 m, estimada): abans es creia de
+  la casa veïna.
+- Pati: pedres arrodonides, molt ciment entre elles, clares i de poc contrast (foto de l'usuari).
+- Finestres de la façana del carrer, de SV rumb 15 i la foto del Cadastre: la de dalt petita i alta
+  (0,72 × 0,95 m, t 0,45, persiana tancada), la de baix de 0,85 × 1,4 m a t 0,72 amb la persiana
+  blanca abaixada darrere la reixa de forja grisa fosca. Marcs i persianes blanc trencat.
+- El ràfec (frontal i plafó) segueix el cantell de la teulada a trossos: les dues ales tenen pendents
+  diferents i el cantell no és a la mateixa alçada a tot el contorn.
+- Totes les finestres de la finca (també les generades del pati i de darrere) com la de dalt de la
+  façana del carrer: 0,72 × 0,95 m, ampit 1,25 m, persiana beige clar `[228, 214, 188]` tancada. Les
+  dues enreixades (baix del carrer i finestreta de la cantonada est) conserven la seva mida.
+- Porta del garatge centrada a la paret (t 0,5).
+- `retract: false`: el camí de l'OSM de darrere escurçava l'ala per la banda nord, i la porta del pis
+  (O, segona, t 0,12) quedava fora de la franja. Ara dona al passadís que porta al terrat del garatge,
+  arran del seu terra.

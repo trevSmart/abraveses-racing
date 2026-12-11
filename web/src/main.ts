@@ -1,3 +1,4 @@
+import { installReviewOrbit } from "./reviewOrbit";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
@@ -23,6 +24,7 @@ import {
   stoneDetail,
   drystoneDetail,
   flagstoneDetail,
+  pavingDetail,
   brickDetail,
   adobeDetail,
   BRICK_GRID,
@@ -386,6 +388,7 @@ const detailTextures = {
   stone: stoneDetail(),
   drystone: drystoneDetail(),
   flagstone: flagstoneDetail(),
+  paving: pavingDetail(),
   brick: brickDetail(),
   adobe: adobeDetail(),
   roofTiles: roofTileDetail(),
@@ -408,6 +411,7 @@ for (const tex of [
   detailTextures.stone,
   detailTextures.drystone,
   detailTextures.flagstone,
+  detailTextures.paving,
   detailTextures.adobe,
   detailTextures.plaster,
   detailTextures.weather,
@@ -1873,6 +1877,31 @@ float clFbm(vec2 p) {
 }
 
 const worldSunDir = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG);
+/**
+ * Cables elèctrics (`prop_wires`, de poles.py). Opacs, de lluny el rasteritzat els engruixia fins a
+ * un píxel sencer i es llegien com ratlles negres contra el cel. Ara són semitransparents i
+ * s'esvaeixen amb la distància a la càmera: de prop encara es veuen, de lluny gairebé no.
+ */
+function wireMaterial(): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.9,
+    metalness: 0,
+    transparent: true,
+    depthWrite: false,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <dithering_fragment>",
+      `#include <dithering_fragment>
+      // Opacitat segons la distància: 0,55 a tocar, 0,12 a partir de ~90 m.
+      float wireFade = 1.0 - smoothstep(8.0, 90.0, length(vViewPosition));
+      gl_FragColor.a *= mix(0.12, 0.55, wireFade);`,
+    );
+  };
+  return mat;
+}
+
 const worldMaterials = {
   building: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 }),
   tapia: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }),
@@ -1881,6 +1910,8 @@ const worldMaterials = {
   drystone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 }),
   // Aplacat de pedra irregular (sòcols): lloses de colors barrejats amb la junta de morter clar.
   flagstone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 }),
+  // Terra de pati de pedres posades a mà amb junta de ciment ampla (`paving` de cases.yaml).
+  paving: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }),
   // Tova: fang mat, sense cap reflex.
   adobe: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }),
   // Barrots i marcs. Amb reflex (rugositat 0,6) el sol recorre la barana i es llegeix com un arc,
@@ -1897,6 +1928,7 @@ const worldMaterials = {
   mirrorGlass: new THREE.MeshStandardMaterial({ color: 0xd6d8d2, roughness: 0.08, metalness: 1 }),
   // Pal i marc dels miralls: planxa pintada, amb una mica de reflex.
   mirrorFrame: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25 }),
+  wire: wireMaterial(),
   window: createWindowGlassMaterial(worldSunDir),
   green: new THREE.MeshStandardMaterial({ color: 0x6e9460, roughness: 0.92 }),
   // Color per vèrtex: asfalt o terra segons l'ortofoto (vegeu _road_surface al pipeline).
@@ -1919,7 +1951,8 @@ addWorldDetail(worldMaterials.stone, { map: detailTextures.stone, mode: "wall", 
 // Pedra seca: la junta (canal G) és el forat fosc entre pedres, amb ombra i terra; cada pedra, bombada.
 addWorldDetail(worldMaterials.drystone, { map: detailTextures.drystone, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], mortar: new THREE.Color(0x4a4036), weather: "drystone", bump: 0.04 });
 // Aplacat: la llosa gairebé plana i la junta de morter clar, una mica enfonsada.
-addWorldDetail(worldMaterials.flagstone, { map: detailTextures.flagstone, mode: "wall", scaleM: 2, strength: 1, fade: [30, 130], mortar: new THREE.Color(0xb4aa98), weather: "flagstone", bump: 0.012 });
+addWorldDetail(worldMaterials.flagstone, { map: detailTextures.flagstone, mode: "wall", scaleM: 2, strength: 1, fade: [30, 130], mortar: new THREE.Color(0xa59f94), weather: "flagstone", bump: 0.012 });
+addWorldDetail(worldMaterials.paving, { map: detailTextures.paving, mode: "wall", scaleM: 2.2, strength: 0.6, fade: [30, 130], mortar: new THREE.Color(0xc4c0b6), weather: "paving", bump: 0.003 });
 // Tova amb l'arrebossat de fang: clots i grumolls amb relleu, i les peces on el fang ha caigut.
 addWorldDetail(worldMaterials.adobe, { map: detailTextures.adobe, mode: "wall", scaleM: 2.4, strength: 1, fade: [30, 130], weather: "adobe", bump: 0.022 });
 addWorldDetail(worldMaterials.green, { map: detailTextures.ground, mode: "top", scaleM: 3, strength: 0.8, secondScale: 0.11 });
@@ -1945,6 +1978,7 @@ installHouseHide(worldMaterials.tapia);
 installHouseHide(worldMaterials.stone);
 installHouseHide(worldMaterials.drystone);
 installHouseHide(worldMaterials.flagstone);
+installHouseHide(worldMaterials.paving);
 installHouseHide(worldMaterials.adobe);
 installHouseHide(worldMaterials.prop);
 const WALL_GRADE: [number, number, number] = [1.06, 0.99, 0.88];
@@ -1953,6 +1987,7 @@ gradeVillageAlbedo(worldMaterials.tapia, 0.82, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.stone, 0.86, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.drystone, 0.86, WALL_GRADE);
 gradeVillageAlbedo(worldMaterials.flagstone, 0.86, WALL_GRADE);
+gradeVillageAlbedo(worldMaterials.paving, 0.86, WALL_GRADE);
 // La tova és terra: menys saturada i sense l'escalfor de les parets (sortia taronja).
 gradeVillageAlbedo(worldMaterials.adobe, 0.68, [1.0, 0.98, 0.95]);
 gradeVillageAlbedo(worldMaterials.pole, 0.9, WALL_GRADE);
@@ -2032,7 +2067,9 @@ function tintWorld(root: THREE.Object3D): void {
     }
     const kind = surfaceKind(mesh);
     // Només fan ombra les coses alçades; el terra, la calçada i els detalls només la reben.
-    mesh.castShadow = kind === "building" || kind === "roof";
+    // El terra enllosat dels patis (`paving`) no fa ombra: sobre ell mateix, amb el sol baix, fa
+    // franges en ventall (shadow acne).
+    mesh.castShadow = (kind === "building" || kind === "roof") && !/paving/.test(mesh.name.toLowerCase());
     mesh.receiveShadow = kind !== "prop";
 
     if (kind === "building") {
@@ -2065,6 +2102,8 @@ function tintWorld(root: THREE.Object3D): void {
             ? worldMaterials.drystone
           : /flagstone/.test(mesh.name.toLowerCase())
             ? worldMaterials.flagstone
+          : /paving/.test(mesh.name.toLowerCase())
+            ? worldMaterials.paving
           : /stone/.test(mesh.name.toLowerCase())
             ? worldMaterials.stone
             : worldMaterials.building;
@@ -2097,7 +2136,9 @@ function tintWorld(root: THREE.Object3D): void {
               ? worldMaterials.mirrorFrame
               : lower.includes("prop_bin")
                 ? worldMaterials.bin
-                : worldMaterials.prop;
+                : lower.includes("prop_wires")
+                  ? worldMaterials.wire
+                  : worldMaterials.prop;
       }
       mesh.layers.set(DETAIL_LAYER);
       return;
@@ -6202,6 +6243,9 @@ async function boot(): Promise<void> {
 }
 
 boot();
+// `?orbit=E,N[,h]`: càmera orbital al ratolí al voltant d'una casa, per revisar-la (reviewOrbit.ts).
+installReviewOrbit(scene, camera, renderer.domElement, kart);
+
 (window as unknown as { __dbg: unknown }).__dbg = {
   scene,
   kart,

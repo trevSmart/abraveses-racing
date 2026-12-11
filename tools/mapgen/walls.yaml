@@ -352,7 +352,8 @@
 "0232302-carrer":
   parcel: "0232302TM6503S"
   near: [[260129.0, 4652998.7]]
-  height_m: 2.0
+  reach_house: true      # arriba a tocar la cantonada de la casa
+  height_m: 2.3          # una mica més alt que la porta (correcció de l'usuari del 2026-12-11)
   thick_m: 0.3
   material: block
   color: [222, 212, 192]
@@ -363,7 +364,7 @@
     - near: [260125.22, 4652999.38]
       w: 2.0
       h: 2.05
-      color: [150, 100, 56]
+      color: [182, 132, 82]
       leaves: 2
       planks_m: 0.15
       studs: {step_m: 0.12, rows_m: 0.3}
@@ -372,9 +373,21 @@
       wicket: {near: [260125.60, 4652999.31], w: 0.62, h: 1.5, bottom_m: 0.1}
       canopy: {style: arabic, color: [182, 112, 86], lift_m: 0.18, side_m: 0.6, over_m: 0.25, height_m: 0.3}
   fixtures:
-    - {near: [260124.19, 4652999.57], z_m: 1.17, w: 0.17, h: 0.3, depth_m: 0.1, color: [184, 146, 96]}
-    - {near: [260124.19, 4652999.57], z_m: 0.85, w: 0.21, h: 0.33, depth_m: 0.15, color: [168, 44, 40], kind: mailbox}
+    - {near: [260124.19, 4652999.57], z_m: 1.0, w: 0.22, h: 0.32, depth_m: 0.1, color: [122, 136, 112], kind: mailbox}   # bústia verda molt gastada
   photo: "SV set. 2024, 14 C. Santibáñez rumb 2 (de cara): portal 2,0 × 2,05 m (365 × 368 px), postigo ~0,62 × 1,5 m a la fulla est, llinda ~0,18 m; mur ~2,0 m + teula; sòcol ~0,6 m (0,64 a l'esquerra, 0,5–0,55 a la dreta)"
+
+# Paret alta i quadrada que separa el pati del 12 C. Santibáñez de la finca de l'oest (0232301): es
+# veu per damunt del portal, des del carrer (SV set. 2024, 12 C. Santibáñez rumb 276; correcció de
+# l'usuari del 2026-12-11: abans es creia de la casa veïna).
+"0232302-oest":
+  parcel: "0232302TM6503S"
+  near: [260123.95, 4653002.9]
+  over_buildings: true   # és a tocar de la casa veïna, i en sobresurt
+  height_m: 4.9
+  thick_m: 0.25
+  material: block
+  color: [218, 208, 190]
+  photo: "SV set. 2024, 12 C. Santibáñez rumb 276: paret quadrada per damunt del teuladí del portal i del garatge veí (~4,9 m, estimada)"
 
 # Pati de l'est de la casa de la cantonada (7727 ZA-P-2547 / 3 Rinconada): tàpia salmó al carrer,
 # portal de vianants a la cantonada amb teuladí, i paret vella de tova a la Rinconada.

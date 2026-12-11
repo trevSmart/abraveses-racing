@@ -19,6 +19,9 @@ spawn_wgs84:
   # Graus al voltant de l'eix Y (0 = +Z local/sud, 90 = +X/est): encarat cap al poble
   heading_deg: 85.6
 
+# Mana sobre `spawn_wgs84`: davant del 12 de la C. Santibáñez, mirant la casa (rumb del HUD).
+spawn_utm: {e: 260122.3, n: 4652993.7, rumb: 75}
+
 utm_epsg: 25830
 
 # Mida del mesh de terreny (metres)

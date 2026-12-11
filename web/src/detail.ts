@@ -51,7 +51,7 @@ export type DetailOptions = {
   bump?: number;
 };
 
-type WeatherKind = "plaster" | "brick" | "stone" | "drystone" | "flagstone" | "adobe" | "roof";
+type WeatherKind = "plaster" | "brick" | "stone" | "drystone" | "flagstone" | "paving" | "adobe" | "roof";
 
 const WEAR_TEXELS = 2048;
 /** Desgast dels murs sense casa (houseId 0): tàpies i tancaments. */
@@ -281,6 +281,16 @@ const WEATHER: Record<WeatherKind, string> = {
     wc *= mix(vec3(1.0), wFsTint, 1.0 - gDetMortar);
     float wLichen = smoothstep(0.68, 0.74, wFine.r * 0.55 + wFine.g * 0.45) * smoothstep(0.45, 0.65, wBig.g);
     wc = mix(wc, vec3(0.58, 0.55, 0.4), wLichen * (0.15 + 0.3 * wear) * (1.0 - gDetMortar));`,
+  // Terra de pati: sense l'envelliment de paret (regalims, humitat de peu de mur), que en un pla
+  // horitzontal surt a franges. Només el to de cada pedra, una mica de liquen i la junta bruta.
+  paving: `
+    vec3 wPvTint = gDetHue < 0.34 ? vec3(1.04, 0.99, 0.9) : gDetHue < 0.56 ? vec3(1.08, 0.95, 0.84)
+      : gDetHue < 0.72 ? vec3(0.93, 0.93, 0.93) : gDetHue < 0.86 ? vec3(1.0, 0.97, 0.92) : vec3(0.88, 0.9, 0.92);
+    // Pedres gastades pel sol i les petjades: el to de cada pedra hi és, però molt apagat.
+    wc *= mix(vec3(1.0), mix(vec3(1.0), wPvTint, 0.35), 1.0 - gDetMortar);
+    wc *= mix(1.0, 0.86 + 0.14 * wFine.g, gDetMortar);
+    float wLichen = smoothstep(0.7, 0.76, wFine.r * 0.55 + wFine.g * 0.45) * smoothstep(0.45, 0.65, wBig.g);
+    wc = mix(wc, vec3(0.5, 0.5, 0.38), wLichen * 0.25 * (1.0 - gDetMortar));`,
   adobe: `${WEATHER_WALL}
     // Tova: on el fang de l'arrebossat ha caigut es veuen les peces (canal G de la textura), més
     // rogenques. Cau més a baix, on l'aigua que salta de terra el desfà, i a les tàpies velles.
@@ -419,7 +429,7 @@ ${ridge ? "varying vec2 vDetRidge;" : ""}
 ${wall ? "varying vec2 vDetWall;\nfloat gDetH = 0.5;\nfloat gDetCut = 0.0;\nfloat gDetMortar = 0.0;" : ""}
 ${weather === "brick" ? "float detBrickTint = 0.0;" : ""}
 ${weather === "adobe" ? "float gDetAdobe = 0.5;" : ""}
-${weather === "drystone" || weather === "flagstone" ? "float gDetHue = 0.5;" : ""}
+${weather === "drystone" || weather === "flagstone" || weather === "paving" ? "float gDetHue = 0.5;" : ""}
 ${weather ? "uniform sampler2D uWeatherMap;\nvarying float vDetGroundH;\nvarying float vDetWear;" : ""}
 ${bump ? "uniform float uDetBump;" : ""}
 ${opts.grid ? `uniform float uDetRows;${pieceFn(opts.grid)}` : ""}
@@ -453,7 +463,8 @@ ${surface ? ASPHALT_FNS : ""}`,
     ${antiTile ? WALL_VARIED : SAMPLE[opts.mode]}
     ${pieceTone}
     ${weather === "adobe" && wall ? "gDetAdobe = mix(0.5, detMortar, detFade);" : ""}
-    ${(weather === "drystone" || weather === "flagstone") && wall ? "gDetHue = texture2D(uDetMap, detUv).a;" : ""}
+    ${weather === "drystone" && wall ? "gDetHue = texture2D(uDetMap, detUv).a;" : ""}
+    ${(weather === "flagstone" || weather === "paving") && wall ? "gDetHue = textureLod(uDetMap, detUv, 0.0).a; // sense mipmap: barrejar dues pedres faria un tercer to a la vora" : ""}
     diffuseColor.rgb *= mix(1.0, det * 2.0, uDetStrength * detFade);
     ${mortar ? `diffuseColor.rgb = mix(diffuseColor.rgb, uDetMortar * mix(1.0, det * 2.0, 0.5), detMortar * detFade);
     gDetMortar = detMortar * detFade;` : ""}

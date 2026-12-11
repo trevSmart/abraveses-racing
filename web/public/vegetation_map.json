@@ -4491,6 +4491,17 @@
       "kind": "fruiter",
       "cover": 2.5,
       "scale": 0.9
+    },
+    {
+      "name": "C. Santibáñez 12, arbret del pati (0232302): jove i esclarissat, arriba gairebé al ràfec",
+      "at": [
+        260133.3,
+        4653001.2
+      ],
+      "kind": "frondosa",
+      "cover": 1.5,
+      "scale": 0.4,
+      "height": 1.6
     }
   ]
 }

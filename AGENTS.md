@@ -20,7 +20,7 @@ Zamora). El món surt de dades obertes: OpenStreetMap, MDT de l'IGN, ortofoto PN
   - si el nom conté `adobe`, fa servir la textura de tova (fang amb clots i palla, i les peces
     de tova on el fang ha caigut); si conté `tapia` o `brick`, la de maó; si conté `drystone`, la
     de pedra seca (pedres soltes sense morter); si conté `flagstone`, la d'aplacat de pedra
-    irregular (lloses poligonals de colors barrejats amb junta clara); si conté `stone`, la de pedra;
+    irregular (lloses poligonals de colors barrejats amb junta de ciment); si conté `stone`, la de pedra;
     si no, la d'arrebossat;
   - `roof*` porta el color mitjà de teula de l'ortofoto al color de vèrtex (sense projectar la
     foto, amb el contrast ampliat per `_grade_tile`) i un detall de teula alineat segons la normal
@@ -61,7 +61,7 @@ necessita.
 
 | Camí | Què hi ha |
 |---|---|
-| `tools/mapgen/config.yaml` | bbox, origen, zona de detall, camins de sortida, i `street_names` (nom real dels carrers que l'OSM diu d'una altra manera; només el que es veu al joc) |
+| `tools/mapgen/config.yaml` | bbox, origen, zona de detall, camins de sortida, `spawn_utm` (on comença el joc: E, N i el rumb del HUD), i `street_names` (nom real dels carrers que l'OSM diu d'una altra manera; només el que es veu al joc) |
 | `tools/mapgen/build_world.py` | orquestra el món: terreny, carrers, aigua, poble i export a GLB (`data/processed/world.glb`, per obrir-lo amb altres eines) |
 | `web/scripts/compress-world.mjs` | comprimeix el GLB per al joc (Meshopt i gzip): manté els atributs propis, els `Float32` i els noms de malla |
 | `tools/mapgen/village.py` | poble en 3D: cases (Cadastre), tàpies, arbres, parcel·les, fitxes de casa |
@@ -74,7 +74,7 @@ necessita.
 | `tools/mapgen/plazas.py` | **places i racons de carrer**: l'espai sense parcel·la a tocar de la calçada passa a calçada (vegeu «Ferm de les vies») |
 | `tools/mapgen/water.yaml` | **aigua vista des de dalt**: trams de l'IGN que no es veuen i sequioles de formigó (vegeu «Aigua vista des de dalt») |
 | `tools/mapgen/street_props.yaml` | **peces de carrer**: barreres, rètols, passos de vianants i marquesines (vegeu «Peces de carrer») |
-| `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense) |
+| `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense; al joc, semitransparents i més esvaïts com més lluny: `wireMaterial` de `main.ts`) |
 | `tools/mapgen/casa_info.py` | expedient d'una casa per preparar-ne la fitxa |
 | `tools/mapgen/preview_casa.py`, `preview_casa.html` | previsualització d'una casa sobre terreny pla, amb les arestes i les vores de la parcel·la |
 | `tools/mapgen/cases_status.py` | recompte: quines cases tenen model propi i anàlisi detallada (`data/cases/ESTAT.md`) |
@@ -190,7 +190,9 @@ l'editis a mà).
    exemple amb una pàgina Three.js a `tmp/` servida amb `python3 -m http.server`.
 9. **Regenera el món** (`build_world.py`). El registre ha de dir `Village: N parts de casa amb
    fitxa`, sense avisos de «fitxa … sense parts».
-10. **Verifica-la al joc** des de cada carrer on doni. A la consola del navegador:
+10. **Verifica-la al joc** des de cada carrer on doni. Per ensenyar-la a l'usuari, `?orbit=E,N[,h]`
+   (`web/src/reviewOrbit.ts`) obre el joc amb una càmera orbital al voltant d'aquest punt UTM:
+   arrossegar gira, la roda apropa i el botó dret desplaça. A la consola del navegador:
    - `window.__dbg` dona `kart`, `state` i `placeCameraBehindKart`.
    - Posa el cotxe al carrer davant la casa, en coordenades locals: `x = E − origin_utm_x`,
      `z = −(N − origin_utm_y)`. L'origen és a `web/public/world_meta.json`.
@@ -326,8 +328,24 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
 - `loggia` és una terrassa encastada a un pis (`floor`): el mur es buida per damunt de l'ampit
   (`parapet_m`), el pis queda enretirat `depth_m` i el sostre és a l'altura del plafó del ràfec,
   de manera que la teulada fa de porxo. Les obertures van a la paret del fons, amb `t` sobre el tram
-  `from`..`to`. Dues lògies que es troben en un racó entrant tanquen la terrassa en L. Totes les
-  lògies d'una part són a la mateixa planta.
+  `from`..`to`. Dues lògies que es troben en un racó entrant tanquen la terrassa en L. Una part pot
+  tenir lògies a plantes diferents (un porxo a la planta baixa sota la terrassa del pis: una segona
+  entrada de `facades` per a la mateixa façana, només amb `loggia`). Amb `sides: closed`, el mur només
+  es buida a la façana de la lògia, no a la del costat que la franja toca de biaix (el porxo de
+  `0232302` arriba fins a la façana del carrer, on hi ha la porta).
+- `touch: [part2]`: una part amb `outline` propi que arriba a tocar una altra sense omplir el buit
+  (el garatge en L de `0232302`): el terrat no hi porta ampit.
+- `paving: [{outline, material: paving, color}]` (a la fitxa de la casa): terra enllosat d'un pati,
+  una llosa de 3 cm per damunt del terreny més alt del pati, que tapa l'ortofoto. Es fa després de les
+  tàpies: no surt de la parcel·la (enretirada del carrer, si cal) ni entra al gruix dels murs amb fitxa.
+  `material: paving` és la textura de pedres arrodonides posades a mà, amb molt ciment i poc contrast
+  (`pavingDetail` de `textures.ts`); al joc, `building_houses_paving`, sense ombra pròpia.
+- Una part amb `outline` propi no s'enretira de les vies de l'OSM: el contorn ja és el bo. Amb
+  `retract: false` (a la casa o a una part), tampoc la planta del Cadastre.
+- `windows: {w, h, roller_down}`: totes les finestres generades de la casa d'aquesta mida, sense
+  muntant i amb la persiana abaixada `roller_down` (a joc amb les de les fotos).
+- Una porta de casa també admet `planks_m`, `studs`, `straps` i `streaks`, com els portals de les tàpies;
+  una porta de garatge, `slats_m` (fulles de lames horitzontals de fusta).
 - `join: [part2]`: el Cadastre de vegades deixa un buit entre dues parts que a la foto estan
   unides. La part s'allarga fins a l'aresta més propera de l'altra.
 - `outline` a una part: contorn propi (UTM) en lloc de la planta del Cadastre, quan la part hi
@@ -350,6 +368,11 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
 - Una porta pot portar `panels: {cols: 2, rows: [2.2, 1, 1, 1], tone: 1.1}` (plafons en relleu; files
   d'alçada relativa de baix a dalt), `handle: left | right` (pany de ferro) i `frame` propi (p. ex. el
   color del mur, per a una porta sense marc vist). `roller: 0` és una finestra sense persiana.
+  `grille_style: scroll` fa la reixa de forja: volutes i anells a les franges de dalt i de baix.
+- `downpipes: [{t, color, size_m, top_m, bottom_m}]` (a la part o a una entrada de `facades`):
+  baixant del ràfec (o `top_m` sobre el terra) fins a terra, amb colze i abraçadores.
+  `cables: [{points: [[t, z_m], …]}]`: cable negre grapat a la façana, una polilínia (z sobre el terra
+  més alt de la façana). Cap dels dos té col·lisió.
 - Una entrada de `facades` pot portar `wall` i `wall_material`: aquella cara es pinta diferent
   de la resta de la part (el sòcol es queda). El `roof` d'una part, també d'`extra_parts`, pot
   portar `material: fibro | metal` (i `color`) com a `roofs.yaml`.
@@ -401,7 +424,9 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    `w`, `h`, `depth_m`, `color`, `kind: mailbox`). Un portal de fusta vella pot portar `planks_m`
    (juntes de les posts), `studs: {step_m, rows_m}` (claus de cap gros), `straps: {length_m}` (escaires
    de ferro), `wicket: {near, w, h, bottom_m}` (postigo dins d'una fulla) i `streaks: N` (regalims). La
-   cara de fora és la del carrer (fora de la parcel·la).
+   cara de fora és la del carrer (fora de la parcel·la). `reach_house: true` allarga les puntes del mur
+   fins a tocar la casa que té a menys de 0,8 m (sense, el mur s'aparta 0,2 m de les cases), i
+   `over_buildings: true` el fa encara que toqui una casa (una paret de partió que en sobresurt).
    Un mur que no és la vora de cap parcel·la (la vorada d'una placeta) porta `line` (punts UTM) en
    lloc de `parcel`: la cara de fora és la línia i el gruix va a l'esquerra del sentit.
    Cada mur es resol pel seu compte, i després `join_wall_ends` (`walls.py`) en fa encaixar les
@@ -652,6 +677,8 @@ continuen sent els models fets a mà.
   l'arbre) i s'il·lumina amb la llum del joc. També fa ombra (`customDepthMaterial`). La variant és la
   mateixa que la del 3D (`ezVariantIndex`), i la mida de cada vista ha de tenir la proporció de l'arbre
   al joc (`IMPOSTOR_FRAME`).
+- Un arbre puntual (`spots` de `vegetation_map.json`) pot portar `height` (alçada sense eixamplar-lo,
+  com als trams): un arbre jove, prim i alt (el del pati de `0232302`).
 - `?eztree=off` torna als models de sempre (per comparar) i `?eztree=<metres>` canvia la distància.
 - **Rendiment**: el joc té un sostre de 60 FPS (`?fps=0` el treu per mesurar, `?fps=<n>` el canvia).
   El 2026-12-08, en un Mac i sense sostre, el joc anava a 120 FPS amb ez-tree fins a 250 m; ez-tree a
@@ -808,8 +835,9 @@ vista zenital) s'han de completar quan es revisin. Cal mirar-ne l'expedient a `d
 - `0232303TM6503S`: casa gris d'una planta de la cantonada de la Rinconada, quatre aigües i porxo d'entrada.
 - `0232301TM6503S`: bloc ocre nou amb garatge (7725); la casa de la foto del Cadastre ja no hi és.
 - `0132135TM6503S`: finca del 17: garatge amb maó a franges i casa del fons (maó groc, balcó, baixos grisos).
-- `0232302TM6503S`: casa crema en L (12): terrassa en L amb porxo i garatge amb terrat al pati
-  (separat de l'ala pel pati). Façana del carrer refeta el 2026-12-10 (aplacat, porta de plafons, reixa).
+- `0232302TM6503S`: casa crema en L (12), refeta el 2026-12-10 i 11 amb l'usuari: aplacat, porta
+  claveteada que dona a un porxo sota la terrassa, reixa de forja, pati enllosat, i garatge gran (porta
+  de lames) unit a l'ala per una franja al fons: el terrat fa L fins a la porta del pis de l'ala.
 - `0332501TM6503S`: casa rosa amb teuladí corregut i garatge (13).
 - `0332704TM6503S`: casa vella emblanquinada amb xemeneies i porta al racó del pati de davant (11).
 - `0332502TM6503S`: casa de maó i cobert blanc (9).
@@ -855,7 +883,8 @@ Tàpies amb fitxa (vegeu `walls.yaml`):
 - `0332001-davant`: sòcol de maó amb reixa davant de la casa de la cruïlla (C. el Cristo).
 - `0332004-oest`, `0332004-caseta`: mur de pedra i bloc i caseta de tova amb porta de la ruïna.
 - `0232107-carrer`: tàpia alta arrebossada entre la part3 i la nau grisa (18).
-- `0232302-carrer`: tàpia crema de 2,0 m amb sòcol d'aplacat, teula àrab, bústies i portal claveteat amb postigo (12; refeta el 2026-12-10).
+- `0232302-carrer`: tàpia crema de 2,3 m amb sòcol d'aplacat, teula àrab, bústia verda i portal claveteat amb postigo (12; refeta el 2026-12-10 i 11).
+- `0232302-oest`: paret alta i quadrada de partió amb la finca de l'oest (4,9 m, per damunt del garatge veí).
 - `0132135-carrer`: muret de maó a franges amb reixa, pilars i portals de reixa (17).
 - `0232108-carrer`, `0232108-porta`, `0232108-tova`: pati de la cantonada de la Rinconada (salmó, portal de vianants i tova).
 - `0332501-carrer`: mur emblanquinat de ~3 m del pati de l'est (13).

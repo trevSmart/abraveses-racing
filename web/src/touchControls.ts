@@ -17,6 +17,34 @@ export type TouchActions = {
 // Fracció de cada lliscant que no fa res: el polze mai no queda just al centre.
 const STEER_DEADZONE = 0.1;
 const THROTTLE_DEADZONE = 0.15;
+/** Dos tocs més a prop que això, iOS els pren per un doble toc i fa zoom. */
+const DOUBLE_TAP_MS = 300;
+
+/** Talla el zoom del navegador. El doble toc, sempre. El pessic, només a escala 1:
+ *  si un zoom s'ha escapat, el pessic serveix per tornar a la vista inicial. */
+function blockBrowserZoom(): void {
+  const pinchBlocked = (): boolean => (window.visualViewport?.scale ?? 1) <= 1.01;
+  const blockPinch = (e: Event): void => {
+    if (pinchBlocked()) {
+      e.preventDefault();
+    }
+  };
+  document.addEventListener("gesturestart", blockPinch, { passive: false, capture: true });
+  document.addEventListener("gesturechange", blockPinch, { passive: false, capture: true });
+
+  let lastTouchEnd = 0;
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      const now = performance.now();
+      if (now - lastTouchEnd < DOUBLE_TAP_MS) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    },
+    { passive: false, capture: true },
+  );
+}
 
 type Axis = "x" | "y";
 
@@ -70,9 +98,9 @@ export class TouchControls {
     this.bindTap("touch-camera", actions.camera);
     this.bindTap("touch-respawn", actions.respawn);
     this.bindTap("touch-autopilot", actions.autopilot);
-    // La pulsació llarga obriria el menú contextual a Android, i iOS fa zoom amb el pessic.
+    // La pulsació llarga obriria el menú contextual a Android.
     this.root?.addEventListener("contextmenu", (e) => e.preventDefault());
-    document.addEventListener("gesturestart", (e) => e.preventDefault());
+    blockBrowserZoom();
     // Si l'app passa a segon pla, el `pointerup` no arriba i el cotxe seguiria accelerant.
     window.addEventListener("blur", () => this.reset());
     document.addEventListener("visibilitychange", () => this.reset());

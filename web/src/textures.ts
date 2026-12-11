@@ -575,102 +575,224 @@ export function drystoneDetail(): THREE.DataTexture {
   return finishTexture(new THREE.DataTexture(data, size, size), false);
 }
 
-/** Aplacat de pedra irregular (opus incertum): lloses planes de pissarra i gres, de mides i
- * formes diferents, tallades amb vores rectes i posades amb una junta de morter clar i prima.
- * És el sòcol de moltes cases i tàpies dels anys 60–90. Mateixos canals que `drystoneDetail`:
- * R = to; G = junta; B = relleu (la llosa, gairebé plana; la junta, enfonsada); A = família de
- * color (el shader la fa ocre, rovell, gris o blavosa: `weather: "flagstone"` a detail.ts).
- * ~2 m per repetició. Les vores surten d'un diagrama de potència (Voronoi amb pesos al quadrat):
- * rectes, com una llosa picada, i amb peces grosses entre les petites. */
-export function flagstoneDetail(): THREE.DataTexture {
+type FlagstoneOpts = {
+  seed?: number;
+  /** Lloses per rajola de 2 m. */
+  stones?: number;
+  /** Mig ample de la junta (px, a 256 px/m), de la més prima a la més ampla. */
+  gap?: [number, number];
+  /** Ondulació de la vora de cada pedra (px) i mida de l'ondulació (cel·les per rajola). */
+  wobble?: number;
+  wobbleCells?: number;
+  /** Radi de les cantonades arrodonides (px); 0 = cantonades vives. */
+  round?: number;
+  /** To de les pedres: mínim i amplada del ventall (pedres gastades: totes semblants). */
+  tone?: [number, number];
+  /** Contrast final del canal de to (desviació). */
+  contrast?: number;
+};
+
+/** Terra d'un pati de pedres posades a mà: com `flagstoneDetail`, però les pedres són arrodonides,
+ * no encaixen (junta de ciment de 4 a 7 cm, més ampla on es troben tres pedres) i són totes d'un to
+ * semblant i gastat. ~2 m per repetició. */
+export function pavingDetail(): THREE.DataTexture {
+  return flagstoneDetail({
+    seed: 131, stones: 40, gap: [5, 8.5], wobble: 6, wobbleCells: 12, round: 26, tone: [0.58, 0.1], contrast: 0.05,
+  });
+}
+
+/** Aplacat i enllosat de pedra irregular (opus incertum): lloses planes de pissarra, gres i
+ * pedra calcària, anguloses, de 4 a 7 costats i de mides diferents (algunes allargades), amb una
+ * junta de ciment d'1–2 cm. És el sòcol de moltes cases i tàpies dels anys 60–90 i el terra dels
+ * patis. Mateixos canals que `drystoneDetail`: R = to; G = junta; B = relleu (la llosa, gairebé
+ * plana; la junta, enfonsada); A = família de color (el shader la fa ocre, rovell, gris o blavosa:
+ * `weather: "flagstone"` a detail.ts). ~2 m per repetició.
+ * Les lloses són un diagrama de potència (Voronoi amb pesos) de punts a l'atzar, no en graella (que
+ * fa hexàgons iguals): vores rectes, juntes que no s'allarguen d'una llosa a l'altra. Algunes de
+ * les grosses es parteixen pel llarg. */
+export function flagstoneDetail(opts: FlagstoneOpts = {}): THREE.DataTexture {
   const size = 512;
-  const cols = 9;
-  const rows = 12;
-  const cw = size / cols;
-  const ch = size / rows;
-  const rng = mulberry32(91);
-  const n = cols * rows;
-  const px = new Float32Array(n);
-  const py = new Float32Array(n);
-  const weight = new Float32Array(n);
-  const tone = new Float32Array(n);
-  const hue = new Float32Array(n);
-  const tilt = new Float32Array(n * 2);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const i = r * cols + c;
-      px[i] = (c + 0.5 + (rng() - 0.5) * 0.85) * cw;
-      py[i] = (r + 0.5 + (rng() - 0.5) * 0.85) * ch;
-      // Pes (en px²): unes quantes lloses grosses que s'empassen les veïnes i algunes de petites.
-      const big = rng();
-      weight[i] = (big > 0.8 ? 0.55 + rng() * 0.5 : big < 0.3 ? -0.35 : (rng() - 0.3) * 0.3) * cw * cw;
-      tone[i] = 0.36 + rng() * 0.36;
-      hue[i] = rng();
-      // Cada llosa, una mica inclinada: el sol la pinta d'un to que canvia d'una punta a l'altra.
-      tilt[i * 2] = (rng() - 0.5) * 0.004;
-      tilt[i * 2 + 1] = (rng() - 0.5) * 0.004;
+  const rng = mulberry32(opts.seed ?? 97);
+  const n = opts.stones ?? 58;
+  const [gapMin, gapMax] = opts.gap ?? [1.3, 2.4];
+  const wobbleAmp = opts.wobble ?? 2.2;
+  // Radi (px) de les cantonades arrodonides: on es troben tres pedres hi queda una taca de ciment.
+  const round = opts.round ?? 0;
+  const [toneLo, toneSpan] = opts.tone ?? [0.42, 0.3];
+  const spacing = size / Math.sqrt(n);
+  const sx = new Float32Array(n);
+  const sy = new Float32Array(n);
+  const sw = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    sx[i] = rng() * size;
+    sy[i] = rng() * size;
+    sw[i] = (rng() - 0.35) * 0.55 * spacing * spacing;
+  }
+  // Cubetes per trobar els punts veïns de pressa (la rajola fa la volta).
+  const nb = 6;
+  const bs = size / nb;
+  const buckets: number[][] = Array.from({ length: nb * nb }, () => []);
+  for (let i = 0; i < n; i++) {
+    buckets[Math.min(nb - 1, Math.floor(sy[i] / bs)) * nb + Math.min(nb - 1, Math.floor(sx[i] / bs))].push(i);
+  }
+  const id = new Int32Array(size * size);
+  const edgeD = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const by = Math.floor(y / bs);
+    for (let x = 0; x < size; x++) {
+      const bx = Math.floor(x / bs);
+      let f1 = 1e12;
+      let f2 = 1e12;
+      let f3 = 1e12;
+      let best = 0;
+      let c1x = 0;
+      let c1y = 0;
+      let c2x = 0;
+      let c2y = 0;
+      let c3x = 0;
+      let c3y = 0;
+      for (let oy = -2; oy <= 2; oy++) {
+        const ry = by + oy;
+        const wy = Math.floor(ry / nb);
+        const ty = ry - wy * nb;
+        for (let ox = -2; ox <= 2; ox++) {
+          const rx = bx + ox;
+          const wx = Math.floor(rx / nb);
+          const tx = rx - wx * nb;
+          for (const k of buckets[ty * nb + tx]) {
+            const px = sx[k] + wx * size;
+            const py = sy[k] + wy * size;
+            const d = (x - px) ** 2 + (y - py) ** 2 - sw[k];
+            if (d < f1) {
+              f3 = f2;
+              c3x = c2x;
+              c3y = c2y;
+              f2 = f1;
+              c2x = c1x;
+              c2y = c1y;
+              f1 = d;
+              best = k;
+              c1x = px;
+              c1y = py;
+            } else if (d < f2) {
+              f3 = f2;
+              c3x = c2x;
+              c3y = c2y;
+              f2 = d;
+              c2x = px;
+              c2y = py;
+            } else if (d < f3) {
+              f3 = d;
+              c3x = px;
+              c3y = py;
+            }
+          }
+        }
+      }
+      const i = y * size + x;
+      id[i] = best;
+      const d2 = (f2 - f1) / (2 * Math.max(1, Math.hypot(c2x - c1x, c2y - c1y)));
+      if (round > 0) {
+        // Mínim suau entre les dues vores més properes: la cantonada surt arrodonida.
+        const d3 = (f3 - f1) / (2 * Math.max(1, Math.hypot(c3x - c1x, c3y - c1y)));
+        edgeD[i] = -round * Math.log(Math.exp(-d2 / round) + Math.exp(-d3 / round)) + round * Math.LN2 * 0.35;
+      } else {
+        edgeD[i] = d2;
+      }
     }
+  }
+  // Mida i eix llarg de cada llosa; les grosses (i allargades) es parteixen pel llarg.
+  const m0 = new Float64Array(n);
+  const mx = new Float64Array(n);
+  const my = new Float64Array(n);
+  const mxx = new Float64Array(n);
+  const myy = new Float64Array(n);
+  const mxy = new Float64Array(n);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const k = id[y * size + x];
+      // Coordenades relatives al punt de la llosa (la llosa pot fer la volta a la rajola).
+      let dx = x - sx[k];
+      let dy = y - sy[k];
+      dx -= Math.round(dx / size) * size;
+      dy -= Math.round(dy / size) * size;
+      m0[k]++;
+      mx[k] += dx;
+      my[k] += dy;
+      mxx[k] += dx * dx;
+      myy[k] += dy * dy;
+      mxy[k] += dx * dy;
+    }
+  }
+  const cutN = new Float32Array(n * 2);
+  const cutC = new Float32Array(n);
+  const cut = new Uint8Array(n);
+  for (let k = 0; k < n; k++) {
+    if (!m0[k]) continue;
+    const cx = mx[k] / m0[k];
+    const cy = my[k] / m0[k];
+    const vxx = mxx[k] / m0[k] - cx * cx;
+    const vyy = myy[k] / m0[k] - cy * cy;
+    const vxy = mxy[k] / m0[k] - cx * cy;
+    const big = m0[k] > spacing * spacing * 1.15;
+    if (!big || rng() > 0.75) continue;
+    // Tall paral·lel a l'eix llarg: dues lloses allargades.
+    const major = 0.5 * Math.atan2(2 * vxy, vxx - vyy) + (rng() - 0.5) * 0.5;
+    const nx = -Math.sin(major);
+    const ny = Math.cos(major);
+    cut[k] = 1;
+    cutN[k * 2] = nx;
+    cutN[k * 2 + 1] = ny;
+    cutC[k] = cx * nx + cy * ny + (rng() - 0.5) * 6;
+  }
+  const tone = new Float32Array(n * 2);
+  const hue = new Float32Array(n * 2);
+  const gap = new Float32Array(n * 2);
+  const tilt = new Float32Array(n * 4);
+  for (let k = 0; k < n * 2; k++) {
+    tone[k] = toneLo + rng() * toneSpan;
+    hue[k] = rng();
+    gap[k] = gapMin + rng() * (gapMax - gapMin);
+    tilt[k * 2] = (rng() - 0.5) * 0.003;
+    tilt[k * 2 + 1] = (rng() - 0.5) * 0.003;
   }
   const grain = fbm(size, 96, 2, 92);
   const blotch = fbm(size, 12, 3, 93, 0.55);
-  const wobble = fbm(size, 40, 2, 94);
+  const wobble = fbm(size, opts.wobbleCells ?? 48, 2, 94);
   const v = new Float32Array(size * size);
   const mask = new Float32Array(size * size);
   const height = new Float32Array(size * size);
   const hueOut = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
-    const cy = Math.floor(y / ch);
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
-      // La vora no és un tall de serra: ondula un parell de píxels.
-      const wx = x + (wobble[i] - 0.5) * 3.5;
-      const wy = y + (wobble[(i + size * 131) % v.length] - 0.5) * 3.5;
-      let f1 = 1e12;
-      let f2 = 1e12;
-      let best = 0;
-      let bdx = 0;
-      let bdy = 0;
-      let sdx = 0;
-      let sdy = 0;
-      for (let oy = -2; oy <= 2; oy++) {
-        const ry = cy + oy;
-        const rr = ((ry % rows) + rows) % rows;
-        for (let ox = -2; ox <= 2; ox++) {
-          const cx = Math.floor(x / cw) + ox;
-          const cc = ((cx % cols) + cols) % cols;
-          const p = rr * cols + cc;
-          const dx = wx - (px[p] + Math.floor(cx / cols) * size);
-          const dy = wy - (py[p] + Math.floor(ry / rows) * size);
-          const d = dx * dx + dy * dy - weight[p];
-          if (d < f1) {
-            f2 = f1;
-            sdx = bdx;
-            sdy = bdy;
-            f1 = d;
-            best = p;
-            bdx = dx;
-            bdy = dy;
-          } else if (d < f2) {
-            f2 = d;
-            sdx = dx;
-            sdy = dy;
-          }
-        }
+      let k = id[i];
+      let dx = x - sx[k];
+      let dy = y - sy[k];
+      dx -= Math.round(dx / size) * size;
+      dy -= Math.round(dy / size) * size;
+      let edge = edgeD[i];
+      let sub = k;
+      if (cut[k]) {
+        const d = dx * cutN[k * 2] + dy * cutN[k * 2 + 1] - cutC[k];
+        edge = Math.min(edge, Math.abs(d));
+        if (d < 0) sub = k + n;
       }
-      // Distància (px) a la vora del diagrama de potència: (f2 − f1) / (2·distància entre centres).
-      const edge = (f2 - f1) / (2 * Math.max(1, Math.hypot(sdx - bdx, sdy - bdy)));
-      const face = Math.min(1, Math.max(0, (edge - 0.9) / 1.3));
+      k = sub;
+      // La vora de la llosa no és un tall de serra: el ciment hi entra i en surt.
+      edge += (wobble[i] - 0.5) * wobbleAmp;
+      const face = Math.min(1, Math.max(0, (edge - gap[k]) / 1.1));
       const faceS = face * face * (3 - 2 * face);
-      const lean = bdx * tilt[best * 2] + bdy * tilt[best * 2 + 1];
-      const stone = tone[best] * (0.84 + 0.3 * blotch[i]) + (grain[i] - 0.5) * 0.1 + lean;
-      // Morter clar, una mica brut.
-      v[i] = stone * faceS + (0.62 + (grain[i] - 0.5) * 0.1) * (1 - faceS);
+      const lean = dx * tilt[k * 2] + dy * tilt[k * 2 + 1];
+      const stone = tone[k] * (0.86 + 0.26 * blotch[i]) + (grain[i] - 0.5) * 0.09 + lean;
+      // Junta de ciment gris, una mica bruta.
+      v[i] = stone * faceS + (0.5 + (grain[i] - 0.5) * 0.08) * (1 - faceS);
       mask[i] = 1 - faceS;
-      height[i] = faceS * (0.7 + lean * 3 + (grain[i] - 0.5) * 0.1);
-      hueOut[i] = hue[best];
+      height[i] = faceS * (0.75 + lean * 2 + (grain[i] - 0.5) * 0.08);
+      hueOut[i] = hue[k];
     }
   }
-  const toneN = normalizeDetail(v, 0.16);
+  const toneN = normalizeDetail(v, opts.contrast ?? 0.15);
   const data = new Uint8Array(size * size * 4);
   const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
   for (let i = 0; i < toneN.length; i++) {
