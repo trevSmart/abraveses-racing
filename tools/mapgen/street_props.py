@@ -1,5 +1,5 @@
 """Peces de carrer de `street_props.yaml`: barreres, rètols, passos de vianants, marquesines,
-taules de pícnic i bancs.
+taules de pícnic, bancs i la roda de carro del pati.
 
 Coordenades UTM (EPSG:25830). El nom de la malla decideix la col·lisió: `building_*` (el cotxe
 hi topa) o `prop_*` (s'hi passa per sobre). Els colors són de vèrtex, en sRGB de la fitxa.
@@ -7,6 +7,7 @@ hi topa) o `prop_*` (s'hi passa per sobre). Els colors són de vèrtex, en sRGB 
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -369,6 +370,213 @@ def _mirror(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
     return meshes
 
 
+def _hash01(*xs: float) -> float:
+    x = 0.0
+    for i, v in enumerate(xs):
+        x += math.sin(v * (12.9898 + i * 4.13) + i * 1.7) * 43758.5453
+    return x - math.floor(x)
+
+
+def _wood_color(u: float, v: float) -> tuple[int, int, int]:
+    """Rosa despintat: on la pintura ha caigut es veu la fusta."""
+    if _hash01(u, v) > 0.46:
+        return (176, 52, 90) if _hash01(u + 2.0, v) > 0.55 else (198, 116, 126)
+    return (98, 64, 40) if _hash01(v, u * 0.4) > 0.4 else (130, 98, 72)
+
+
+def _iron_color(u: float) -> tuple[int, int, int]:
+    return (122, 64, 36) if _hash01(u, 4.2) > 0.62 else (52, 40, 34)
+
+
+class _Quads:
+    """Cares amb color de vèrtex. `out` és un sentit cap a fora: si la normal hi va en contra, es gira."""
+
+    def __init__(self) -> None:
+        self.v: list[tuple[float, float, float]] = []
+        self.f: list[list[int]] = []
+        self.c: list[list[int]] = []
+
+    def quad(self, a, b, c, d, color, out) -> None:
+        n = np.cross(np.subtract(b, a), np.subtract(c, a))
+        if float(np.dot(n, out)) < 0:
+            b, d = d, b
+        i = len(self.v)
+        self.v.extend((tuple(a), tuple(b), tuple(c), tuple(d)))
+        self.f.append([i, i + 1, i + 2])
+        self.f.append([i, i + 2, i + 3])
+        lin = _lin(color)
+        self.c.extend((lin, lin, lin, lin))
+
+    def mesh(self) -> trimesh.Trimesh:
+        m = trimesh.Trimesh(vertices=np.array(self.v, float), faces=np.array(self.f), process=False)
+        m.visual.vertex_colors = np.array(self.c, dtype=np.uint8)
+        return m
+
+
+def _cart_wheel(spec: dict, ground, ox: float, oy: float) -> list[trimesh.Trimesh]:
+    """Roda de carro gran, rosa i despintada, recolzada a una paret.
+
+    `along` és la cara de fora de la paret (vora cadastral), dos punts UTM. `at` és on es
+    recolza. El gruix (`thick_m`) entra a la parcel·la, i la roda toca la cara de dins.
+    Sense eix: el forat del cub és buit. `lean_deg` és la inclinació respecte de la vertical.
+    """
+    a = np.array(spec["along"][0], float)
+    b = np.array(spec["along"][1], float)
+    tangent = b - a
+    tangent = tangent / max(float(np.linalg.norm(tangent)), 1e-6)
+    # La parcel·la (el pati) queda a la dreta o a l'esquerra: `inward` ho diu, si no, cap a l'est.
+    inward = np.array(spec.get("inward", [-tangent[1], tangent[0]]), float)
+    inward = inward / max(float(np.linalg.norm(inward)), 1e-6)
+    at = np.array(spec["at"], float)
+    # Projecció sobre la cara de fora, i la cara de dins (on es recolza la roda).
+    t = float(np.dot(at - a, tangent))
+    outer = a + tangent * t
+    inner = outer + inward * float(spec.get("thick_m", 0.25))
+
+    r_tire, r_out, r_in = 0.85, 0.822, 0.728
+    dish_m = 0.10
+
+    def dish(r: float) -> float:
+        u = min(1.0, max(0.0, (r - 0.12) / (r_out - 0.12)))
+        return dish_m * u * u * (3 - 2 * u)
+
+    quads = _Quads()
+    # Ràdios, encastats al cub i a la pina.
+    for i in range(12):
+        ang = (i / 12) * math.tau + ( _hash01(i, 1.0) - 0.5) * 0.03
+        c, s = math.cos(ang), math.sin(ang)
+        tx, ty = -s, c
+        r0, r1 = 0.12, r_in + 0.03
+        w0, w1, h0, h1 = 0.072, 0.040, 0.050, 0.032
+
+        def corner(r, w, h, hw, zw, c=c, s=s, tx=tx, ty=ty):
+            z = dish(r) + zw * h / 2
+            return (c * r + tx * hw * w / 2, s * r + ty * hw * w / 2, z)
+
+        signs = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        # Tres trams, perquè la pintura caiguda no pinti el radi sencer d'un sol color.
+        rings = []
+        for step, (r, w, h) in enumerate(((r0, w0, h0), ((r0 + r1) / 2, (w0 + w1) / 2, (h0 + h1) / 2), (r1, w1, h1))):
+            rings.append([corner(r, w, h, hw, zw) for hw, zw in signs])
+        for step in range(2):
+            col = _wood_color(i * 0.7, step + 0.3)
+            for k in range(4):
+                k2 = (k + 1) % 4
+                hw = (signs[k][0] + signs[k2][0]) / 2
+                zw = (signs[k][1] + signs[k2][1]) / 2
+                out = (tx * hw, ty * hw, zw)
+                a0, a1 = rings[step], rings[step + 1]
+                quads.quad(a0[k], a1[k], a1[k2], a0[k2], col if k % 2 == 0 else _wood_color(i * 0.7, step + k), out)
+        root, tip = rings[0], rings[-1]
+        quads.quad(root[0], root[3], root[2], root[1], _wood_color(i, 3), (-c, -s, 0))
+        quads.quad(tip[0], tip[1], tip[2], tip[3], _wood_color(i, 4), (c, s, 0))
+
+    # Pinas, amb un dit de junta.
+    span = math.tau / 6
+    gap = 0.018
+    half_w = 0.041
+    for i in range(6):
+        a0, a1 = i * span + gap / 2, (i + 1) * span - gap / 2
+        _arc(quads, r_in, r_out, a0, a1, 8, half_w, dish, _wood_color, i, iron=False)
+    # Cèrcol de ferro, una mica més ample que la fusta.
+    _arc(quads, r_out, r_tire, 0.0, math.tau, 64, 0.050, dish, lambda u, v: _iron_color(u), 0, iron=True, z_scale=0.92)
+
+    parts = [quads.mesh()]
+    # Cub tornejat amb el forat de l'eix obert de banda a banda.
+    # Forat ample i cub curt: des del pati es veu a través, no un tap.
+    bore, z_back, z_front = 0.09, 0.01, 0.16
+
+    def barrel(t: float) -> float:
+        return 0.098 + math.sin(t * math.pi) * 0.05
+
+    profile = [(bore, z_back), (bore, z_front), (barrel(1), z_front)]
+    for i in range(14, 0, -1):
+        t = i / 14
+        profile.append((barrel(t), z_back + (z_front - z_back) * t))
+    profile.append((barrel(0), z_back))
+    profile.append((bore, z_back))
+    hub = trimesh.creation.revolve(np.array(profile), sections=28)
+    ang = np.arctan2(hub.vertices[:, 1], hub.vertices[:, 0])
+    hub.visual.vertex_colors = np.array([_lin(_wood_color(a, z * 5)) for a, z in zip(ang, hub.vertices[:, 2])], dtype=np.uint8)
+    parts.append(hub)
+    for t in (0.16, 0.50, 0.84):
+        z = z_back + (z_front - z_back) * t
+        # Tub, sense tapes: si no, el tap del cilindre omple el forat del cub.
+        r = barrel(t) + 0.011
+        band = trimesh.creation.revolve([[r, -0.015], [r, 0.015]], sections=28)
+        band.apply_translation([0.0, 0.0, z])
+        _paint(band, _iron_color(t * 9))
+        parts.append(band)
+    # Claus del cèrcol.
+    for i in range(36):
+        ang = (i / 36) * math.tau
+        c, s = math.cos(ang), math.sin(ang)
+        nail = trimesh.creation.cylinder(radius=0.015, height=0.014, sections=7)
+        nail.apply_transform(trimesh.geometry.align_vectors([0.0, 0.0, 1.0], [c, s, 0.0]))
+        nail.apply_translation([c * (r_tire + 0.004), s * (r_tire + 0.004), dish(r_tire)])
+        _paint(nail, _iron_color(i * 0.4))
+        parts.append(nail)
+
+    wheel = trimesh.util.concatenate(parts)
+    v = wheel.vertices
+    # Una mica girada, i inclinada cap a la paret (el capdamunt se'n va cap a −Z).
+    roll = math.radians(14)
+    cr, sr = math.cos(roll), math.sin(roll)
+    x, y = v[:, 0].copy(), v[:, 1].copy()
+    v[:, 0] = cr * x - sr * y
+    v[:, 1] = sr * x + cr * y
+    lean = math.radians(float(spec.get("lean_deg", 17)))
+    ct, st = math.cos(lean), math.sin(lean)
+    y, z = v[:, 1].copy(), v[:, 2].copy()
+    v[:, 1] = ct * y + st * z
+    v[:, 2] = -st * y + ct * z
+    v[:, 1] -= v[:, 1].min()
+    v[:, 2] -= v[:, 2].min()
+    v[:, 2] += 0.012
+    wheel.vertices = v
+
+    # El terra del pati: el punt de contacte i uns quants metres pati endins (la llosa va al més alt).
+    samples = [inner + inward * d for d in (0.15, 1.0, 2.5, 4.5, 7.0)]
+    zs = [_z(ground, p[0], p[1], ox, oy) for p in samples]
+    z0 = max(zs) + float(spec.get("lift_m", 0.03))
+    east = inner[0] + tangent[0] * v[:, 0] + inward[0] * v[:, 2]
+    north = inner[1] + tangent[1] * v[:, 0] + inward[1] * v[:, 2]
+    wheel.vertices = np.column_stack([east - ox, z0 + v[:, 1], -(north - oy)])
+    return [wheel]
+
+
+def _arc(quads: _Quads, r0: float, r1: float, a0: float, a1: float, seg: int, half: float,
+         dish, color_fn, seed: float, iron: bool = False, z_scale: float = 1.0) -> None:
+    """Tram de corona (pina o cèrcol). L'eix de la roda és Z i el pla és XY."""
+    def edge(r, z, a):
+        return (r * math.cos(a), r * math.sin(a), z)
+
+    rings = []
+    for i in range(seg + 1):
+        a = a0 + (a1 - a0) * i / seg
+        zin, zout = dish(r0), dish(r1)
+        rings.append([
+            edge(r0, zin - half * z_scale, a), edge(r0, zin + half, a),
+            edge(r1, zout + half, a), edge(r1, zout - half * z_scale, a),
+        ])
+    sides = ((0, 1), (1, 2), (2, 3), (3, 0))
+    for s0, s1 in sides:
+        for i in range(seg):
+            a = a0 + (a1 - a0) * (i + 0.5) / seg
+            radial = (math.cos(a), math.sin(a), 0.0)
+            out = ((-radial[0], -radial[1], 0.0), (0.0, 0.0, 1.0), radial, (0.0, 0.0, -1.0))[s0]
+            col = color_fn(a + seed, s0)
+            quads.quad(rings[i][s0], rings[i][s1], rings[i + 1][s1], rings[i + 1][s0], col, out)
+    for end, flip in ((0, True), (seg, False)):
+        a = a0 if end == 0 else a1
+        tang = (-math.sin(a), math.cos(a), 0.0)
+        out = tuple(-t for t in tang) if flip else tang
+        ring = rings[end]
+        order = (ring[0], ring[3], ring[2], ring[1]) if flip else tuple(ring)
+        cap = _iron_color(a) if iron else _wood_color(a, seed + 5)
+        quads.quad(*order, cap, out)
+
+
 BUILDERS = {
     "guardrail": _guardrail,
     "sign": _sign,
@@ -379,6 +587,7 @@ BUILDERS = {
     "ibc": _ibc,
     "bin": _bin,
     "mirror": _mirror,
+    "cartwheel": _cart_wheel,
 }
 # Barrera i rètol són sòlids: el nom porta `building` i el cotxe hi topa.
 NAMES = {
@@ -391,6 +600,7 @@ NAMES = {
     "ibc": "prop_ibc",
     "bin": "prop_bin",
     "mirror": "prop_mirror",
+    "cartwheel": "prop_cartwheel",
 }
 
 

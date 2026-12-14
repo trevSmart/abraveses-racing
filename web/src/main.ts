@@ -55,6 +55,8 @@ import {
   LEAF_TAG,
   loadEzTrees,
   setLeafHash,
+  setLeafWind,
+  updateLeafWind,
   type EzKind,
   type EzPlace,
 } from "./ezTrees";
@@ -144,6 +146,8 @@ type Settings = {
   engineSound: boolean;
   /** Gràfics: fulles amb alfa «hash», que deixen veure a través de la copa també de lluny. */
   foliageHash: boolean;
+  /** Gràfics: les fulles dels arbres detallats es mouen amb el vent. */
+  foliageWind: boolean;
   /** Gràfics: fins on els arbres són d'ez-tree en 3D (m). */
   treeDetailM: number;
   /** Gràfics: sostre de fotogrames per segon (0 = sense límit). */
@@ -164,6 +168,7 @@ function loadSettings(): Settings {
     manualGears: false,
     engineSound: true,
     foliageHash: true,
+    foliageWind: true,
     // Al mòbil, menys arbres detallats.
     treeDetailM: window.matchMedia("(pointer: coarse)").matches ? 70 : 150,
     fpsCap: 60,
@@ -185,6 +190,7 @@ function saveSettings(): void {
 }
 
 const settings = loadSettings();
+setLeafWind(settings.foliageWind);
 
 /** Opcions per amagar cada element de l'HUD: casella, ajust i classe de `<html>` que l'amaga (CSS). */
 const HUD_TOGGLES = [
@@ -2318,6 +2324,8 @@ const CHUNK_EDGE_FADE_M = 42;
 
 function fadeMaterial(mat: THREE.Material): THREE.Material {
   const m = mat.clone();
+  // El clon de three no copia el shader propi (el vent de les fulles, per exemple).
+  m.onBeforeCompile = mat.onBeforeCompile;
   m.transparent = true;
   m.opacity = 0;
   return m;
@@ -5511,6 +5519,7 @@ const optAirParticles = document.getElementById("opt-air-particles") as HTMLInpu
 const optManualGears = document.getElementById("opt-manual-gears") as HTMLInputElement | null;
 const optEngineSound = document.getElementById("opt-engine-sound") as HTMLInputElement | null;
 const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputElement | null;
+const optFoliageWind = document.getElementById("opt-foliage-wind") as HTMLInputElement | null;
 const optTreeDetail = document.getElementById("opt-tree-detail") as HTMLSelectElement | null;
 const optFpsCap = document.getElementById("opt-fps-cap") as HTMLSelectElement | null;
 let optionsOpen = false;
@@ -5616,6 +5625,9 @@ function toggleOptions(open: boolean): void {
     if (optFoliageHash) {
       optFoliageHash.checked = settings.foliageHash;
     }
+    if (optFoliageWind) {
+      optFoliageWind.checked = settings.foliageWind;
+    }
     if (optTreeDetail) {
       optTreeDetail.value = String(settings.treeDetailM);
     }
@@ -5680,6 +5692,11 @@ optFoliageHash?.addEventListener("change", () => {
   settings.foliageHash = optFoliageHash.checked;
   saveSettings();
   applyFoliageAlpha();
+});
+optFoliageWind?.addEventListener("change", () => {
+  settings.foliageWind = optFoliageWind.checked;
+  saveSettings();
+  setLeafWind(settings.foliageWind);
 });
 optTreeDetail?.addEventListener("change", () => {
   settings.treeDetailM = Number(optTreeDetail.value);
@@ -6133,6 +6150,7 @@ function loop(now: number): void {
     cullByDistance(now);
     updateVegetationFade(now);
     waterTime.value = now / 1000;
+    updateLeafWind(now / 1000);
     sky.update(dt, camera, sunOccluded);
     craneFlocks.update(dt, camera);
     airParticles.syncFog(scene.fog);

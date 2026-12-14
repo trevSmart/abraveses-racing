@@ -1805,8 +1805,49 @@ def _spec_extras(
         t0, t1, d = float(cp["from"]), float(cp["to"]), float(cp.get("depth_m", 0.6))
         z = float(_wall_ground(ground, a, b, t0, t1).max()) + float(cp.get("height_m", 2.5))
         color = _lin(cp.get("color", (176, 100, 74)))
-        details.append(_box_on_wall(*a, *b, t0, t1, z, z + 0.1, d, nx, ny, color))
-        details.append(_box_on_wall(*a, *b, t0, t1, z - 0.12, z, 0.25, nx, ny, _lin(cp.get("under", (120, 104, 90)))))
+        if cp.get("style") == "arabic":
+            # Teuladí de teula àrab d'un vessant: un llit inclinat que surt de la paret i, a sobre,
+            # les cobertores de través amb el cap rodó a la vora (com l'albardilla de les tàpies).
+            import trimesh
+
+            rise = float(cp.get("rise_m", 0.22))
+            uvec = (b - a) / L
+            nvec = np.array([nx, ny])
+            pa, pb = a + uvec * (t0 * L), a + uvec * (t1 * L)
+            ztop, zbot = z + rise, z
+
+            def W(p2, h):
+                return np.array(_w(float(p2[0]), float(p2[1]), float(h)))
+
+            bed_c = tuple(int(c * 0.82) for c in color)
+            corners = [W(pa, ztop), W(pb, ztop), W(pb + nvec * d, zbot), W(pa + nvec * d, zbot)]
+            low = [c_ - np.array([0.0, 0.06, 0.0]) for c_ in corners]
+            verts = np.array(corners + low)
+            faces = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [3, 7, 6], [3, 6, 2],
+                              [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]])
+            bed = _vc(verts, faces, bed_c)
+            trimesh.repair.fix_normals(bed)
+            details.append(bed)
+            crng = np.random.default_rng(int(abs(float(a[0])) * 100 + t0 * 1000) % (2**32))
+            n_t = max(1, int(round((t1 - t0) * L / 0.24)))
+            side = np.array([uvec[0], 0.0, -uvec[1]])
+            for k in range(n_t):
+                uc = (k + 0.5) / n_t
+                pc = pa + (pb - pa) * uc
+                p0 = W(pc, ztop + 0.02)
+                p1 = W(pc + nvec * (d + 0.05), zbot + 0.01)
+                axis = (p1 - p0) / np.linalg.norm(p1 - p0)
+                up = np.cross(side, axis)
+                if up[1] < 0:
+                    up = -up
+                tint = tuple(int(np.clip(c * crng.uniform(0.86, 1.1), 0, 255)) for c in color)
+                tv, tf, _ = _half_tube(p0, p1, side, up, 0.062, 0.075, tint)
+                m = trimesh.Trimesh(tv, tf, process=False)
+                m.visual.vertex_colors = np.tile([*tint, 255], (len(tv), 1)).astype(np.uint8)
+                details.append(m)
+        else:
+            details.append(_box_on_wall(*a, *b, t0, t1, z, z + 0.1, d, nx, ny, color))
+            details.append(_box_on_wall(*a, *b, t0, t1, z - 0.12, z, 0.25, nx, ny, _lin(cp.get("under", (120, 104, 90)))))
         if cp.get("posts"):
             # Porxo de cotxe: pals a la vora de fora, a les puntes i cada ~3 m (`from`/`to` poden
             # sortir de la façana). Biga de vora per sota la coberta.
@@ -2691,11 +2732,20 @@ def tapia_meshes(lines, ground, specs=None) -> tuple[list, list]:
                 profile = profile.intersection(Polygon(outline))
             # Trams sense portal (coordenades del bloc) i forat de cada portal al perfil.
             spans = [(-e0, seg + e1)]
-            for g0, g1, gtop, _ in gates:
+            for g0, g1, gtop, gt in gates:
                 u0, u1 = g0 - s, g1 - s
                 if u1 <= -e0 or u0 >= seg + e1:
                     continue
-                profile = profile.difference(box(u0, z_bot - 1.0, u1, gtop))
+                peak = float(gt.get("peak_m", 0.0))
+                # Porta plena amb `peak_m`: el forat puja (positiu) o baixa (negatiu) cap al mig.
+                # La reixa (`solid_m`) es queda rectangular i la punta va als barrots.
+                if gt.get("solid_m") is None and abs(peak) > 0.02 and u1 - u0 > 0.2:
+                    mid_u = (u0 + u1) / 2
+                    hole = Polygon([(u0, z_bot - 1.0), (u1, z_bot - 1.0), (u1, gtop),
+                                    (mid_u, gtop + peak), (u0, gtop)])
+                    profile = profile.difference(hole)
+                else:
+                    profile = profile.difference(box(u0, z_bot - 1.0, u1, gtop))
                 spans = [p for a0, a1 in spans for p in ((a0, min(a1, u0)), (max(a0, u1), a1)) if p[1] - p[0] > 0.05]
             ang = np.arctan2(b[1] - a[1], b[0] - a[0])
             # Cada bloc, un pèl diferent de to (tongades de totxo, sol, humitat). La fitxa conserva el color.
@@ -3154,19 +3204,44 @@ def _gate_meshes(a, ang: float, g0: float, g1: float, gtop: float, thick: float,
     # Portal de reixa (`solid_m`): planxa plena fins a `solid_m` i barrots fins a dalt.
     solid_m = gt.get("solid_m")
     z_plate = z0 + float(solid_m) if solid_m is not None else gtop
-    # Les fulles tanquen el pas: van amb el mur (col·lisió).
-    door = _tapia_box(a, ang, g0, g1, z0, z_plate, -0.04, 0.04, leaf)
+    # Porta plena amb `peak_m`: el capdamunt puja (positiu) o baixa (negatiu) cap al mig.
+    # La junta central arriba fins a aquest punt.
+    peak = float(gt.get("peak_m", 0.0))
+    shaped = solid_m is None and abs(peak) > 0.02
+    seam_top = gtop
+    # Cara de fora del mur (el carrer). La línia del mur ja és l'eix: la cara de fora és a ±gruix/2.
+    sign = 1.0 if out_sign >= 0 else -1.0
+    if shaped:
+        mid = (g0 + g1) / 2
+        z_mid = max(gtop + peak, z0 + 0.4)
+        seam_top = z_mid
+        poly = Polygon([(g0, z0), (g1, z0), (g1, gtop), (mid, z_mid), (g0, gtop)])
+        # A la cara de fora, 5 cm enfora: si el mur és la mateixa línia que la façana, la casa
+        # taparia una fulla centrada a l'eix.
+        outer = sign * thick / 2
+        door = _slab(poly, min(outer, outer + sign * 0.05), max(outer, outer + sign * 0.05),
+                     lambda v: _wall_frame(v, a, ang), leaf)
+    else:
+        # Les fulles tanquen el pas: van amb el mur (col·lisió).
+        door = _tapia_box(a, ang, g0, g1, z0, z_plate, -0.04, 0.04, leaf)
     # Fusta o planxa: superfície llisa (malla de bloc), no la textura de totxo del mur.
     door.metadata["wall_mat"] = "block"
     solid.append(door)
     # Junta entre fulles i travessers a totes dues cares.
     n = int(gt.get("leaves", 2))
+    # Porta amb el capdamunt en punta: la junta i els travessers van a la cara de fora, damunt la fulla.
+    face_d = sign * (thick / 2 + 0.05)
+    seam_ds = ((min(face_d, face_d + sign * 0.012), 0.012),) if shaped else ((0.04, 0.015), (-0.055, 0.015))
     for k in range(1, n):
         u = g0 + (g1 - g0) * k / n
-        for d0 in (0.04, -0.055):
-            details.append(_tapia_box(a, ang, u - 0.02, u + 0.02, z0, gtop, d0, d0 + 0.015, dark))
-    rails = (z0 + 0.25, gtop - 0.35) if solid_m is None else (z_plate - 0.06,)
-    if gt.get("studs") or gt.get("planks_m"):
+        for d0, dw in seam_ds:
+            details.append(_tapia_box(a, ang, u - 0.02, u + 0.02, z0, seam_top, d0, d0 + dw, dark))
+    # Amb el capdamunt que baixa cap al mig, el travesser de dalt queda per sota del punt baix.
+    rail_top = min(gtop - 0.35, seam_top - 0.16) if shaped and peak < 0 else gtop - 0.35
+    rails = (z0 + 0.25, rail_top) if solid_m is None else (z_plate - 0.06,)
+    if shaped:
+        rails_d = (min(face_d, face_d + sign * 0.02),)
+    elif gt.get("studs") or gt.get("planks_m"):
         # Portal de posts claveteades: sense travessers a la cara de fora, només a la de dins.
         rails_d = (0.04,) if out_sign < 0 else (-0.06,)
     else:
@@ -3577,6 +3652,20 @@ def concat_tagged(meshes: list):
     return trimesh.util.concatenate(meshes)
 
 
+def drop_clean_roofs(extra: list[Polygon], parcels, parts) -> list[Polygon]:
+    """Treu els coberts de l'ortofoto que cauen dins la parcel·la d'una casa amb `extra_roofs: false`,
+    o que toquen la casa per fora (jardí o placeta de davant). `parcels` (amb
+    `nationalCadastralReference`) i `parts` (amb `localId`) en les mateixes coordenades que `extra`.
+    També ho fa servir `plazas.py`: un cobert que el poble no fa tampoc treu la placeta."""
+    clean = [ref for ref, sp in load_house_specs(Path(__file__).with_name("cases.yaml")).items() if sp.get("extra_roofs") is False]
+    if not clean or not extra:
+        return extra
+    clean_u = unary_union(list(parcels[parcels["nationalCadastralReference"].astype(str).isin(clean)].geometry))
+    building = parts["localId"].astype(str).str.split("_part").str[0]
+    near_u = unary_union(list(parts[building.isin(clean)].geometry)).buffer(0.5)
+    return [r for r in extra if r.intersection(clean_u).area < 0.5 * r.area and not r.intersects(near_u)]
+
+
 def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], ox: float, oy: float) -> Village:
     import trimesh
 
@@ -3620,15 +3709,10 @@ def build_village(cfg: dict, ground, ortho: Ortho, roads_local: list[Polygon], o
     extra = [r for r in detect_extra_roofs(cls, part_polys, roads_u, near_buildings) if r.intersects(zone)]
     # Fitxes amb `extra_roofs: false`: a les fotos, el pati no té coberts fora del Cadastre. Les
     # ombres i els arbres del pati enganyen la detecció; es treu el que hi hagi caigut.
-    clean = [ref for ref, sp in load_house_specs(Path(__file__).with_name("cases.yaml")).items() if sp.get("extra_roofs") is False]
-    if clean:
-        clean_u = unary_union(list(parcels[parcels["nationalCadastralReference"].astype(str).isin(clean)].geometry))
-        # També els que toquen la casa per fora de la parcel·la (jardí o placeta de davant).
-        near_u = unary_union(list(parts[parts["building"].isin(clean)].geometry)).buffer(0.5)
-        n_extra = len(extra)
-        extra = [r for r in extra if r.intersection(clean_u).area < 0.5 * r.area and not r.intersects(near_u)]
-        if n_extra > len(extra):
-            print(f"Village: {n_extra - len(extra)} coberts detectats dins o a tocar de cases amb fitxa sense coberts, fora")
+    n_extra = len(extra)
+    extra = drop_clean_roofs(extra, parcels, parts)
+    if n_extra > len(extra):
+        print(f"Village: {n_extra - len(extra)} coberts detectats dins o a tocar de cases amb fitxa sense coberts, fora")
     print(f"Village: {len(parts)} parts del Cadastre, {len(extra)} coberts detectats a la imatge")
 
     buildings_u = unary_union(part_polys + extra)

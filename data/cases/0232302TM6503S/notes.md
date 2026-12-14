@@ -82,3 +82,9 @@ carrer i deixava la resta de la casa genèrica).
 - `retract: false`: el camí de l'OSM de darrere escurçava l'ala per la banda nord, i la porta del pis
   (O, segona, t 0,12) quedava fora de la franja. Ara dona al passadís que porta al terrat del garatge,
   arran del seu terra.
+- Porta d'entrada a la casa des del pati: a la cara sud de la franja del fons (sota el pas del terrat),
+  a tocar de l'ala, de fusta de posts com les del carrer (t 0,74). La que s'havia posat al fons del
+  porxo no hi és (correcció de l'usuari). La finestra del porxo és a t 0,62.
+- Totes les finestres amb marc de fusta `[150, 104, 62]` i persiana beige clar.
+- Teuladí de teula àrab sobre la porta del garatge (`canopies` amb `style: arabic`), del color de
+  l'albardilla de la tàpia.

@@ -515,9 +515,9 @@
   # Aplacat de lloses irregulars (gres ocre, pedra rovellada i pissarra), amb junta clara.
   cladding: {material: flagstone, color: [184, 150, 112], height_m: 0.8}
   # Totes les finestres com la de dalt de la façana del carrer (correcció de l'usuari del 2026-12-11):
-  # 0,72 × 0,95 m, marc blanc trencat i persiana beige clar tancada. També les generades.
+  # 0,72 × 0,95 m, marc de fusta i persiana beige clar tancada. També les generades.
   windows:
-    frame: [222, 218, 208]
+    frame: [150, 104, 62]      # marc de fusta (correcció de l'usuari del 2026-12-11)
     roller: [228, 214, 188]
     w: 0.72
     h: 0.95
@@ -595,7 +595,7 @@
         # hi dona, i el sostre és el terra de la terrassa del pis (correcció de l'usuari del 2026-12-10).
         - facade: O
           loggia: {floor: 0, parapet_m: 0, from: 0.0, to: 1.0, depth_m: 1.5, sides: closed, floor_color: [190, 180, 162],
-                   openings: [{kind: window, t: 0.5, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}]}
+                   openings: [{kind: window, t: 0.62, w: 0.72, h: 0.95, sill_m: 1.25, roller: 1.0}]}
     # Garatge del pati: d'una planta i amb terrat a l'altura del pis de dalt. La porta de garatge és
     # davant del portal de la tàpia. Entre el garatge i l'ala oest hi ha pati, llevat d'una franja
     # estreta al fons (nord, ~1,4 m) que els uneix: el terrat fa L i arriba a la porta del pis de
@@ -615,11 +615,19 @@
         # Porta de quatre fulles verticals de lames horitzontals de fusta (correcció de l'usuari).
         # Centrada a la paret (correcció de l'usuari); la fusta, la de les portes del carrer.
         - {kind: garage, t: 0.5, w: 2.4, h: 2.4, color: [182, 132, 82], frame: [140, 98, 58], leaves: 4, slats_m: 0.1}
+      # Teuladí de teula àrab sobre la porta del garatge, com l'albardilla de la tàpia (correcció de l'usuari).
+      canopies:
+        - {from: 0.08, to: 0.92, height_m: 2.55, depth_m: 0.55, style: arabic, color: [182, 112, 86]}
       facades:
         - {facade: O, openings: []}
         - {facade: N, openings: []}
         - {facade: E, openings: []}   # dona al pati, cega
-        - {facade: S, nth: 2, openings: []}   # la franja de sota el pas, cap al pati: no se'n veu cap obertura
+        # La franja del fons (sota el pas del terrat), cap al pati: porta d'entrada a la casa des del pati,
+        # a tocar de l'ala (correcció de l'usuari del 2026-12-11).
+        - facade: S
+          nth: 2
+          openings:
+            - {kind: door, t: 0.74, w: 0.85, h: 2.1, bottom_m: 0.05, color: [182, 132, 82], planks_m: 0.15}
 
 # Casa rosa del 1900 (13 C. Santibáñez): cos de dues plantes amb balconet i garatge (part3) i
 # cos baix a l'est amb ampit gris (part4), tots dos sota un teuladí corregut i amb sòcol enrajolat.
@@ -3703,6 +3711,9 @@
         - {kind: window, floor: 1, t: 0.82, w: 1.05, h: 1.15, sill_m: 0.35}
       balconies:
         - {floor: 1, from: 0.38, to: 0.68, depth_m: 0.9, slab: [186, 146, 90], rail: [28, 28, 30]}
+      # La façana oest dona al pati de 0432818, darrere la tàpia del carrer (0432818-cantonada): cega.
+      facades:
+        - {facade: O, openings: []}
       chimneys:
         - {t: 0.92, depth_m: 1.6, size_m: 0.45, above_m: 0.9, color: [50, 50, 52]}
     part1:

@@ -6,7 +6,7 @@ import * as THREE from "three";
 /** Per sobre del cel (sky.dome renderOrder 1000): sense depthWrite, el cel tapava les motes. */
 const RENDER_ORDER = 1001;
 
-const AMBIENT_COUNT = 28;
+const AMBIENT_COUNT = 80;
 /** Caixa davant de la càmera (metres, espai local: −Z = endavant). Curta: només l'aire del voltant. */
 const BOX_X = 8;
 const BOX_Z_NEAR = 1.4;
@@ -14,8 +14,8 @@ const BOX_Z_FAR = 18;
 const BOX_Y_MIN = -2.5;
 const BOX_Y_MAX = 5;
 /** S'esvaeixen abans del final de la caixa, perquè no es vegin al fons del carrer. */
-const FADE_START = 7;
-const FADE_END = 14;
+const FADE_START = 8;
+const FADE_END = 15;
 /** Vent lleuger cap al sud-oest, com el cel (sky.ts). */
 const WIND = new THREE.Vector3(-0.45, 0.02, 0.28);
 
@@ -51,36 +51,43 @@ type SpraySlot = {
 const ambientVert = /* glsl */ `
 attribute float aSize;
 attribute float aAlpha;
+attribute float aTone;
 varying float vDist;
 varying float vAlpha;
+varying float vTone;
 void main() {
   vAlpha = aAlpha;
+  vTone = aTone;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   vDist = length(mvPosition.xyz);
-  // Mota petita, no el disc de diversos metres d'abans. El sostre evita taques enganxades a la lent.
-  float sz = aSize * (260.0 / max(vDist, 0.6));
-  gl_PointSize = clamp(sz, 0.0, 9.0);
+  // Mida en píxels inversa a la distància al món. 44 px a 1 m (aSize = 1) arriba
+  // al sostre de 9 px cap als 5 m; més a prop es queda a 9, més lluny es fa petita.
+  // aSize (0,68–1) només varia una mica la mota, sense aixecar el sostre.
+  float sz = aSize * (44.0 / max(vDist, 0.4));
+  gl_PointSize = min(sz, 9.0);
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
 
 const ambientFrag = /* glsl */ `
-uniform vec3 uColor;
+uniform vec3 uDark;
+uniform vec3 uLight;
 uniform float uOpacity;
 uniform float uFadeStart;
 uniform float uFadeEnd;
 varying float vDist;
 varying float vAlpha;
+varying float vTone;
 void main() {
   vec2 uv = gl_PointCoord - vec2(0.5);
   float d = length(uv);
   if (d > 0.5) discard;
-  float soft = 1.0 - smoothstep(0.2, 0.5, d);
+  float soft = 1.0 - smoothstep(0.26, 0.5, d);
   float nearFade = smoothstep(0.5, 1.8, vDist);
   float farFade = 1.0 - smoothstep(uFadeStart, uFadeEnd, vDist);
   float alpha = soft * uOpacity * vAlpha * nearFade * farFade;
   if (alpha < 0.012) discard;
-  gl_FragColor = vec4(uColor, alpha);
+  gl_FragColor = vec4(mix(uDark, uLight, vTone), alpha);
 }
 `;
 
@@ -213,22 +220,18 @@ export type AirParticlesDrive = {
 };
 
 export class AirParticles {
-  /** La caixa segueix la càmera; les motes es desen en local però es mouen al món.
-   *  No es pot penjar de `camera` perquè no es recorre en el render. */
-  private readonly ambientAnchor = new THREE.Group();
+  /** Les motes viuen al món. La caixa només diu on se'n creen de noves, davant la càmera. */
   private readonly camPos = new THREE.Vector3();
   private readonly camQuat = new THREE.Quaternion();
-  private readonly prevCamPos = new THREE.Vector3();
-  private readonly prevCamQuat = new THREE.Quaternion();
   private readonly invCamQuat = new THREE.Quaternion();
   private readonly scratch = new THREE.Vector3();
-  private readonly worldScratch = new THREE.Vector3();
   private camReady = false;
   private readonly ambientPos: Float32Array;
   private readonly ambientVel: Float32Array;
   private readonly ambientPhase: Float32Array;
   private readonly ambientSize: Float32Array;
   private readonly ambientAlpha: Float32Array;
+  private readonly ambientTone: Float32Array;
   private readonly ambientPoints: THREE.Points;
   private readonly ambientMat: THREE.ShaderMaterial;
   private enabled = true;
@@ -262,28 +265,24 @@ export class AirParticles {
   private elapsed = 0;
 
   constructor(scene: THREE.Scene, _camera: THREE.PerspectiveCamera, _sunDir: THREE.Vector3, layer: number) {
-    this.ambientAnchor.frustumCulled = false;
-    scene.add(this.ambientAnchor);
-
     this.ambientPos = new Float32Array(AMBIENT_COUNT * 3);
     this.ambientVel = new Float32Array(AMBIENT_COUNT * 3);
     this.ambientPhase = new Float32Array(AMBIENT_COUNT);
     this.ambientSize = new Float32Array(AMBIENT_COUNT);
     this.ambientAlpha = new Float32Array(AMBIENT_COUNT);
-
-    for (let i = 0; i < AMBIENT_COUNT; i++) {
-      this.respawnAmbient(i, true);
-    }
+    this.ambientTone = new Float32Array(AMBIENT_COUNT);
 
     const ambGeo = new THREE.BufferGeometry();
     ambGeo.setAttribute("position", new THREE.BufferAttribute(this.ambientPos, 3));
     ambGeo.setAttribute("aSize", new THREE.BufferAttribute(this.ambientSize, 1));
     ambGeo.setAttribute("aAlpha", new THREE.BufferAttribute(this.ambientAlpha, 1));
+    ambGeo.setAttribute("aTone", new THREE.BufferAttribute(this.ambientTone, 1));
 
     this.ambientMat = new THREE.ShaderMaterial({
       uniforms: {
-        uColor: { value: new THREE.Color(0xf2e6d4) },
-        uOpacity: { value: 0.85 },
+        uDark: { value: new THREE.Color(0xb5a48c) },
+        uLight: { value: new THREE.Color(0xfff3e4) },
+        uOpacity: { value: 1 },
         uFadeStart: { value: FADE_START },
         uFadeEnd: { value: FADE_END },
       },
@@ -300,7 +299,7 @@ export class AirParticles {
     this.ambientPoints.frustumCulled = false;
     this.ambientPoints.renderOrder = RENDER_ORDER;
     this.ambientPoints.layers.set(layer);
-    this.ambientAnchor.add(this.ambientPoints);
+    scene.add(this.ambientPoints);
 
     this.dustPos = new Float32Array(DUST_COUNT * 3);
     this.dustVel = new Float32Array(DUST_COUNT * 3);
@@ -431,15 +430,13 @@ export class AirParticles {
     if (!on) {
       return;
     }
-    for (let i = 0; i < AMBIENT_COUNT; i++) {
-      this.respawnAmbient(i, true);
-    }
-    // El fotograma següent les torna a situar respecte de la càmera d'ara.
+    // El fotograma següent les torna a posar al món, davant la càmera d'ara.
     this.camReady = false;
     const geo = this.ambientPoints.geometry;
     (geo.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
     (geo.getAttribute("aSize") as THREE.BufferAttribute).needsUpdate = true;
     (geo.getAttribute("aAlpha") as THREE.BufferAttribute).needsUpdate = true;
+    (geo.getAttribute("aTone") as THREE.BufferAttribute).needsUpdate = true;
   }
 
   syncFog(fog: THREE.Fog | THREE.FogExp2 | null): void {
@@ -458,23 +455,28 @@ export class AirParticles {
     }
   }
 
+  /** Una mota nova dins la caixa de davant la càmera, desada en coordenades del món. */
   private respawnAmbient(i: number, initial: boolean): void {
     const x = (Math.random() - 0.5) * BOX_X * 2;
     const y = THREE.MathUtils.lerp(BOX_Y_MIN, BOX_Y_MAX, Math.random());
     // Més motes a prop que al final de la caixa, que ja queda esvaït.
     const along = Math.pow(Math.random(), 1.7);
     const z = -THREE.MathUtils.lerp(BOX_Z_NEAR, BOX_Z_FAR, along);
-    this.ambientPos[i * 3] = x;
-    this.ambientPos[i * 3 + 1] = y;
-    this.ambientPos[i * 3 + 2] = z;
+    this.scratch.set(x, y, z).applyQuaternion(this.camQuat).add(this.camPos);
+    this.ambientPos[i * 3] = this.scratch.x;
+    this.ambientPos[i * 3 + 1] = this.scratch.y;
+    this.ambientPos[i * 3 + 2] = this.scratch.z;
 
     const drift = 0.15 + Math.random() * 0.35;
     this.ambientVel[i * 3] = WIND.x * drift + (Math.random() - 0.5) * 0.1;
     this.ambientVel[i * 3 + 1] = (Math.random() - 0.5) * 0.05;
     this.ambientVel[i * 3 + 2] = WIND.z * drift + (Math.random() - 0.5) * 0.06;
 
-    this.ambientSize[i] = 0.2 + Math.random() * 0.14;
-    this.ambientAlpha[i] = 0.4 + Math.random() * 0.6;
+    // 1 = la mota més grossa. El sostre de 9 px el posa el shader, segons la distància.
+    this.ambientSize[i] = 0.68 + Math.random() * 0.32;
+    this.ambientAlpha[i] = 0.58 + Math.random() * 0.28;
+    // 0 fosc, 1 clar. El to mitjà queda al beix d'abans.
+    this.ambientTone[i] = Math.random();
     this.ambientPhase[i] = Math.random() * Math.PI * 2;
 
     if (!initial) {
@@ -482,11 +484,13 @@ export class AirParticles {
     }
   }
 
-  /** Fora de la caixa davant la càmera (−Z = endavant). */
+  /** Fora de la caixa davant la càmera (−Z = endavant). La posició desada és del món. */
   private outsideAmbientBox(i: number): boolean {
-    const x = this.ambientPos[i * 3];
-    const y = this.ambientPos[i * 3 + 1];
-    const z = this.ambientPos[i * 3 + 2];
+    this.scratch.set(this.ambientPos[i * 3], this.ambientPos[i * 3 + 1], this.ambientPos[i * 3 + 2]);
+    this.scratch.sub(this.camPos).applyQuaternion(this.invCamQuat);
+    const x = this.scratch.x;
+    const y = this.scratch.y;
+    const z = this.scratch.z;
     return (
       Math.abs(x) > BOX_X ||
       z > -BOX_Z_NEAR ||
@@ -494,20 +498,6 @@ export class AirParticles {
       y < BOX_Y_MIN - 1 ||
       y > BOX_Y_MAX + 2
     );
-  }
-
-  /** Offset local de la càmera → món. */
-  private ambientToWorld(i: number, origin: THREE.Vector3, quat: THREE.Quaternion, out: THREE.Vector3): void {
-    out.set(this.ambientPos[i * 3], this.ambientPos[i * 3 + 1], this.ambientPos[i * 3 + 2]);
-    out.applyQuaternion(quat).add(origin);
-  }
-
-  /** Món → offset local de la càmera d'aquest fotograma. */
-  private ambientFromWorld(i: number, world: THREE.Vector3): void {
-    this.scratch.copy(world).sub(this.camPos).applyQuaternion(this.invCamQuat);
-    this.ambientPos[i * 3] = this.scratch.x;
-    this.ambientPos[i * 3 + 1] = this.scratch.y;
-    this.ambientPos[i * 3 + 2] = this.scratch.z;
   }
 
   private burstCount(rate: number, dt: number, cap: number): number {
@@ -747,44 +737,35 @@ export class AirParticles {
       return;
     }
     this.elapsed += dt;
-    this.ambientMat.uniforms.uOpacity.value = 0.78 + 0.07 * Math.sin(this.elapsed * 0.9);
+    this.ambientMat.uniforms.uOpacity.value = 0.82 + 0.06 * Math.sin(this.elapsed * 0.9);
 
-    this.camPos.copy(camera.position);
-    this.camQuat.copy(camera.quaternion);
+    camera.updateWorldMatrix(true, false);
+    this.camPos.setFromMatrixPosition(camera.matrixWorld);
+    this.camQuat.setFromRotationMatrix(camera.matrixWorld);
     this.invCamQuat.copy(this.camQuat).invert();
-    this.ambientAnchor.position.copy(this.camPos);
-    this.ambientAnchor.quaternion.copy(this.camQuat);
-    this.ambientAnchor.updateMatrix();
-    this.ambientAnchor.updateMatrixWorld(true);
 
     const posAttr = this.ambientPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
 
-    // Les motes queden al món (vent inclòs). La caixa només les torna a emmarcar:
-    // si no, en girar o avançar deriven en eixos de la càmera i no del carrer.
-    const jumped = this.camReady && this.prevCamPos.distanceToSquared(this.camPos) > BOX_Z_FAR * BOX_Z_FAR;
-    const origin = this.camReady && !jumped ? this.prevCamPos : this.camPos;
-    const quat = this.camReady && !jumped ? this.prevCamQuat : this.camQuat;
+    // Coordenades del món: en acostar-s'hi la càmera, el shader les fa més grans.
+    // La caixa només en reposa les que queden enrere o massa lluny.
     for (let i = 0; i < AMBIENT_COUNT; i++) {
-      if (jumped) {
-        this.respawnAmbient(i, false);
+      if (!this.camReady) {
+        this.respawnAmbient(i, true);
         continue;
       }
-      this.ambientToWorld(i, origin, quat, this.worldScratch);
-      this.worldScratch.x += this.ambientVel[i * 3] * dt;
-      this.worldScratch.y += this.ambientVel[i * 3 + 1] * dt;
-      this.worldScratch.z += this.ambientVel[i * 3 + 2] * dt;
-      this.ambientFromWorld(i, this.worldScratch);
+      this.ambientPos[i * 3] += this.ambientVel[i * 3] * dt;
+      this.ambientPos[i * 3 + 1] += this.ambientVel[i * 3 + 1] * dt;
+      this.ambientPos[i * 3 + 2] += this.ambientVel[i * 3 + 2] * dt;
       this.ambientPhase[i] += dt * (0.6 + (i % 7) * 0.08);
       if (this.outsideAmbientBox(i)) {
         this.respawnAmbient(i, false);
       }
     }
-    this.prevCamPos.copy(this.camPos);
-    this.prevCamQuat.copy(this.camQuat);
     this.camReady = true;
     posAttr.needsUpdate = true;
     (this.ambientPoints.geometry.getAttribute("aSize") as THREE.BufferAttribute).needsUpdate = true;
     (this.ambientPoints.geometry.getAttribute("aAlpha") as THREE.BufferAttribute).needsUpdate = true;
+    (this.ambientPoints.geometry.getAttribute("aTone") as THREE.BufferAttribute).needsUpdate = true;
 
     const dustPosAttr = this.dustPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
     const dustLifeAttr = this.dustPoints.geometry.getAttribute("aLife") as THREE.BufferAttribute;

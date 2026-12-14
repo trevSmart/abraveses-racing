@@ -57,17 +57,19 @@ def neighbour_surface(gap: Polygon, polys: list[Polygon], surfaces: list[str]) -
     return max(shared, key=shared.get) if shared else "paved"
 
 
-def image_roofs(ortho, gaps: list[Polygon], parts: list[Polygon], osm_roads) -> list[Polygon]:
+def image_roofs(ortho, gaps: list[Polygon], parts, parcels, osm_roads) -> list[Polygon]:
     """Coberts de l'ortofoto que no surten al Cadastre (els que `village.py` hi posa), al voltant
-    dels buits: també n'hi ha fora de tota parcel·la."""
-    from village import classify, detect_extra_roofs
+    dels buits: també n'hi ha fora de tota parcel·la. Com al poble, es treuen els de les cases amb
+    `extra_roofs: false`: l'ombra o la teulada estirada d'una casa no pot tallar la placeta del davant.
+    `parts` i `parcels`: GeoDataFrames del Cadastre en coordenades locals."""
+    from village import classify, detect_extra_roofs, drop_clean_roofs
 
     zone = unary_union(gaps).buffer(15.0)
-    near = [p for p in parts if p.intersects(zone.buffer(25.0))]
+    near = [p for p in parts.geometry if p.intersects(zone.buffer(25.0))]
     roads_u = unary_union(osm_roads) if osm_roads else Polygon()
     cls = classify(ortho, zone, near, list(osm_roads))
     near_buildings = unary_union(near).buffer(25.0) if near else Polygon()
-    return detect_extra_roofs(cls, near, roads_u, near_buildings)
+    return drop_clean_roofs(detect_extra_roofs(cls, near, roads_u, near_buildings), parcels, parts)
 
 
 def plaza_fill(cfg: dict, ortho, road_polys, road_surfaces, street, ox: float, oy: float, osm_roads=None):
@@ -79,11 +81,14 @@ def plaza_fill(cfg: dict, ortho, road_polys, road_surfaces, street, ox: float, o
     if not list(cad.glob("CadastralParcel*.gml")):
         return [], []
     parcels = read_cadastre(cad, "CadastralParcel")
-    parts = [to_local(g, ox, oy) for g in read_cadastre(cad, "BuildingPart").geometry]
+    parcels["geometry"] = parcels.geometry.apply(lambda g: to_local(g, ox, oy))
+    parts_df = read_cadastre(cad, "BuildingPart")
+    parts_df["geometry"] = parts_df.geometry.apply(lambda g: to_local(g, ox, oy))
+    parts = list(parts_df.geometry)
     built = unary_union([g.buffer(BUILT_ZONE_M) for g in parts])
     built = unary_union([Polygon(g.exterior) for g in _polys(built)])
     # Les cases que no són dins de cap parcel·la (amb un marge per al ràfec) tampoc són carrer.
-    parcels_u = unary_union([to_local(g, ox, oy) for g in parcels.geometry] + [g.buffer(1.0) for g in parts])
+    parcels_u = unary_union(list(parcels.geometry) + [g.buffer(1.0) for g in parts])
     street_polys = [p.poly for p in street.pieces]
     roads = unary_union(list(road_polys) + street_polys)
     gaps = street_gaps(built, parcels_u, roads)
@@ -91,7 +96,7 @@ def plaza_fill(cfg: dict, ortho, road_polys, road_surfaces, street, ox: float, o
     if ortho is not None:
         gaps = [g for g in gaps if veg_fraction(ortho, g) <= MAX_VEG]
     green = n_gaps - len(gaps)
-    roofs = image_roofs(ortho, gaps, parts, osm_roads if osm_roads is not None else road_polys) if ortho is not None and gaps else []
+    roofs = image_roofs(ortho, gaps, parts_df, parcels, osm_roads if osm_roads is not None else road_polys) if ortho is not None and gaps else []
     if roofs:
         taken = unary_union([parcels_u] + [r.buffer(1.0) for r in roofs])
         gaps = street_gaps(unary_union(gaps), taken, roads)

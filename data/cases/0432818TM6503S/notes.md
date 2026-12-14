@@ -23,7 +23,13 @@ Anàlisi detallada el 2026-10-10.
 
 ## Tàpies
 
-- Cap: la casa arriba al carrer.
+- **2026-12-11** (`0432818-cantonada`): la punta sud de la parcel·la (el pati, entre la casa i
+  0432817) arriba al carrer per la vora sud (4,9 m, de 260237,0 a 260241,9, N 4653003,4), arran de la
+  façana de 0432817. Hi ha una tàpia de maó clar d'~1,8 m amb un sòcol arrebossat clar d'~0,3 m i una
+  porta negra de dues fulles d'~2,05 m, centrada a ~260239,7: els costats a ~1,6 m i el capdamunt en
+  punta, ~0,15 m més amunt. Hi ha ~1,1 m de mur a cada banda. Mesures de Street View set. 2024, panell
+  6VmA2GsCF7bBZM9L4Q3tTw (7 C. el Cristo), rumb 337, amb la porta d'alumini de 0432817 (~2,2 m) de
+  referència.
 
 ## Dubtes i decisions
 
@@ -32,4 +38,7 @@ Anàlisi detallada el 2026-10-10.
 
 ## Correccions de l'usuari
 
-- Cap, de moment.
+- 2026-12-11: al racó buit (cotxe a E 260243, N 4652978, rumb 354) hi falta la tàpia de maó amb la
+  porta negra de capdamunt triangular → `0432818-cantonada`. El terra del racó portava l'ortofoto:
+  `plazas.py` hi veia un cobert (l'ombra de davant la casa crema) que el poble ja no feia, per
+  `extra_roofs: false`. Ara les places fan servir el mateix filtre (`drop_clean_roofs`).

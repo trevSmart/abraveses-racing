@@ -299,6 +299,8 @@ Cap foto ni mesura no ha de quedar només a `tmp/`, a la conversa o en una carpe
   `to`, a `height_m` sobre el terra. No tenen col·lisió. Amb `posts: true` són un porxo de
   cotxe: pals a la vora de fora (`post_color`, `post_m`) i `from`/`to` poden sortir de la façana
   (p. ex. `from: -0.9` s'allarga més enllà de la cantonada de t = 0).
+  Amb `style: arabic` el teuladí és de teula àrab d'un vessant (llit inclinat de `rise_m` i
+  cobertores de través amb el cap rodó a la vora), com l'albardilla de les tàpies.
 - `towers` és una torre quadrada que surt de la teulada (la del rellotge del centre mèdic): cos
   arrebossat de `above_m` sobre la teulada, cantoneres de pedra alternes, cornisa, teulada piramidal
   amb pinacle i, a cada cara (per orientació), `clock`, `rosette` (ull de bou) o `plaque`. Abans es
@@ -409,7 +411,8 @@ Sense fitxa, `walls.py` posa tàpia on l'ortofoto en mostra l'ombra, amb una al�
    col·lisió. `plinth` és un sòcol (pedra) a les dues cares i `tiles`, una albardilla de teula
    àrab. Els portals van a `gates`, amb el punt UTM del centre (`near`), les fulles i un teuladí
    opcional (`canopy`); amb `solid_m`, són de reixa (planxa plena fins a `solid_m` i barrots), i amb
-   `peak_m` el capdamunt de la reixa puja en punta cap al mig aquests metres.
+   `peak_m` el capdamunt de la reixa puja en punta cap al mig aquests metres. Una porta plena
+   (sense `solid_m`) també: `peak_m` positiu puja cap al mig (la punta triangular) i negatiu hi baixa.
    També hi van les portes de vianants. Amb `open: true`, el portal és una entrada sense porta (només el forat), i amb `mesh` hi
    queden panells de malla recolzats, sense col·lisió. `pillars` posa pilars (amb capitell en punta) als
    extrems de cada tram i a banda i banda de cada portal. Pot ser una llista; un pilar amb `near`
@@ -690,7 +693,7 @@ continuen sent els models fets a mà.
 Barreres, rètols, passos de vianants, marquesines, taules de pícnic, bancs, dipòsits d'hort, contenidors d'escombraries i miralls de cruïlla, en un sol fitxer. `village.py` el llegeix i
 fa les malles amb color de vèrtex. El nom decideix la col·lisió, com a la resta del món:
 `building_guardrail` i `building_sign` són sòlids (el cotxe hi topa); `prop_crosswalk`,
-`prop_shelter`, `prop_picnic`, `prop_bench`, `prop_ibc`, `prop_bin` i `prop_mirror` no en tenen. Al joc, `prop_bin` porta plàstic
+`prop_shelter`, `prop_picnic`, `prop_bench`, `prop_ibc`, `prop_bin`, `prop_mirror` i `prop_cartwheel` no en tenen. Al joc, `prop_bin` porta plàstic
 satinat amb ratllades (`plasticDetail`) i la cara dels miralls és `prop_mirror_glass`, metall polit amb reflex d'entorn
 (una peça hi posa malles a part amb `metadata["mesh_name"]`). Les coordenades són UTM (EPSG:25830).
 
@@ -729,6 +732,12 @@ satinat amb ratllades (`plasticDetail`) i la cara dels miralls és `prop_mirror_
   facing: [328, 32]        # rumb cap on mira cada mirall
   height_m: 2.45           # centre dels miralls
   diameter_m: 0.6          # amb dos miralls, el pal es bifurca en Y (`gap_m`: separació entre miralls)
+- kind: cartwheel          # roda de carro recolzada a una paret; sense eix, el forat del cub és buit
+  along: [[E, N], [E, N]]  # cara de fora de la paret (vora cadastral)
+  at: [E, N]               # on es recolza, sobre aquesta cara
+  inward: [1, 0]           # sentit cap al pati
+  thick_m: 0.25            # el gruix entra a la parcel·la; la roda toca la cara de dins
+  lean_deg: 17             # inclinació respecte de la vertical
 ```
 
 - El registre diu `Peces de carrer: N guardrail, …` i avisa si un tipus no es coneix.
@@ -940,6 +949,8 @@ Taburete, la Iglesia i Santibáñez):
 - C. Santiago / Iglesia: `0333601TM6503S` (blanca) i `0333602TM6503S` (rosa).
 - Nau de bloc: `0331111TM6503S`. C. Calzada: `0232106TM6503S` (portal de fusta i balcó).
 
+- `0432818-cantonada`: tàpia de maó amb porta negra de capdamunt en punta al racó de la C. el Cristo, a
+  l'esquerra de la casa crema (`0432817`): la vora sud de la parcel·la 0432818.
 - `0432842-placeta`: mur blanc amb sòcol vermellós i portal de fusta a tocar del bar Llamas
   (`0432819`, refet el 2026-12-09: la façana del rètol és la cara oest, no la SE).
 - `0331103-tanca`, `0432832-carrer`, `0432836-mur`, `0432833-mur`, `0432837-mur`, `0531998-portal`:

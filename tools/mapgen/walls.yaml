@@ -987,3 +987,19 @@
   gates:
     - {near: [260250.38, 4652990.61], w: 4.8, h: 2.2, color: [150, 98, 64], leaves: 2}
   photo: "SV set. 2024, 7 C. el Cristo rumb 40 i 90, i placeta rumb 345: mur blanc ~2,2 m (el portal de fusta, ~2,2 m, de referència)"
+
+# Racó de la C. el Cristo a l'esquerra de la casa crema (0432817), pujant cap al nord: tàpia de maó
+# clar amb un sòcol arrebossat clar i porta negra de dues fulles, de capdamunt en punta. És la vora sud
+# (4,9 m) de la parcel·la 0432818, que fa punta fins al carrer, arran de la façana de 0432817.
+"0432818-cantonada":
+  parcel: "0432818TM6503S"
+  near: [260239.5, 4653003.4]
+  height_m: 1.8
+  thick_m: 0.25
+  material: brick
+  color: [196, 132, 92]
+  plinth: {material: block, color: [214, 198, 164], height_m: 0.3}
+  reach_house: true
+  gates:
+    - {near: [260239.7, 4653003.4], w: 2.05, h: 1.6, peak_m: 0.15, color: [30, 30, 32], leaves: 2}
+  photo: "SV set. 2024, 7 C. el Cristo rumb 337 (6VmA2Gs…), amb la porta d'alumini de 0432817 (~2,2 m) de referència: maó ~1,8 m, sòcol clar ~0,3 m, porta negra ~2,05 m amb els costats a ~1,6 m i la punta ~0,15 m més amunt; ~1,1 m de mur a cada banda"

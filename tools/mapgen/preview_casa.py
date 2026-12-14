@@ -176,7 +176,8 @@ def main() -> None:
         except Exception:  # noqa: BLE001 — sense OSM, `along: street` no troba cap vora
             pass
         for ln, s in resolve_wall_specs(wspecs, parcels, roads, cx, cy):
-            rest = ln.difference(house_u.buffer(0.2))
+            # Com al món: `over_buildings` fa el mur encara que la vora sigui la façana.
+            rest = ln if s.get("over_buildings") else ln.difference(house_u.buffer(0.2))
             for g in getattr(rest, "geoms", [rest]):
                 if g.length > 0.8:
                     lines.append(g)

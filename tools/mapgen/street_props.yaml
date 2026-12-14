@@ -96,3 +96,15 @@
   facing: [328, 32]
   height_m: 2.45
   diameter_m: 0.6
+
+# Roda de carro gran, rosa despintada, recolzada a la paret oest del pati de 0232302
+# (la paret de partió 0232302-oest). Sense eix: el forat del cub és buit.
+# `along` és la cara de fora (vora cadastral), de sud a nord; `inward` entra al pati.
+- kind: cartwheel
+  along:
+    - [260123.45, 4652999.74]
+    - [260124.38, 4653006.22]
+  at: [260123.95, 4653002.9]
+  inward: [0.9899, -0.1421]
+  thick_m: 0.25
+  lean_deg: 17

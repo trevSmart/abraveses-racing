@@ -24,7 +24,10 @@ Anàlisi detallada el 2026-10-10.
 
 ## Tàpies
 
-- Cap mur de carrer clar a la foto. El totxo de l'esquerra és la casa veïna.
+- Cap mur de carrer clar a la foto del 2026-10-10. El totxo de l'esquerra és la casa veïna.
+- La tàpia de maó amb la porta negra que hi ha a l'esquerra de la façana és de la parcel·la veïna:
+  `0432818-cantonada` (vegeu `data/cases/0432818TM6503S/notes.md`). La façana oest de part2 dona al
+  pati de 0432818: cega.
 
 ## Dubtes i decisions
 
@@ -34,4 +37,7 @@ Anàlisi detallada el 2026-10-10.
 
 ## Correccions de l'usuari
 
-- Cap, de moment.
+- 2026-12-11: a la cantonada (cotxe a E 260243, N 4652978, rumb 354) falta la tàpia de maó amb
+  la porta negra de capdamunt triangular. Es va posar primer a la vora oest d'aquesta casa
+  (`0432817-cantonada`), dins l'illa, i l'usuari va dir que encara no hi era. És la vora sud de
+  0432818: `0432818-cantonada`.

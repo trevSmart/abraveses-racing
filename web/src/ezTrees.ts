@@ -65,6 +65,126 @@ function clusterTexture(): THREE.CanvasTexture {
 
 let leafMat: THREE.MeshStandardMaterial | null = null;
 
+/**
+ * Vent. Dos moviments, el mateix per a la fusta i les fulles (si no, la copa se separa del tronc):
+ * - un balanceig de tota la capçada, zero al peu i màxim a dalt (`y` de la geometria, que fa 1);
+ * - un frec de cada ram (`uv.y`), només a les fulles.
+ * L'amplitud del balanceig creix amb el quadrat de l'alçada. Un arbre de `WIND_REF_H_M` es mou
+ * `WIND_BEND_M`; un chopo de 22 m, uns 5 m a la capçada, i un de 26 m encara més. `uWind*` a 0
+ * és l'opció «Vent a les fulles» apagada. El sentit és el del vent dels núvols (`WIND` de sky.ts).
+ */
+const WIND_AMP_M = 0.22;
+const WIND_BEND_M = 0.4;
+const WIND_REF_H_M = 6;
+const windUniforms = {
+  uTime: { value: 0 },
+  uWindAmp: { value: WIND_AMP_M },
+  uWindBend: { value: WIND_BEND_M },
+  uWindDir: { value: new THREE.Vector2(0.0022, 0.0009).normalize() },
+};
+
+/** Encén o apaga el vent. No recompila el shader: amb l'amplitud a zero l'arbre queda quiet. */
+export function setLeafWind(enabled: boolean): void {
+  windUniforms.uWindAmp.value = enabled ? WIND_AMP_M : 0;
+  windUniforms.uWindBend.value = enabled ? WIND_BEND_M : 0;
+}
+
+/** Temps en segons. El crida el bucle del joc; les còpies del material comparteixen l'uniforme. */
+export function updateLeafWind(time: number): void {
+  windUniforms.uTime.value = time;
+}
+
+/**
+ * Desplaçament al vertex shader. Cal conservar `instanceMatrix`: el d'ez-tree no ho fa.
+ * `leaf` hi afegeix el frec de cada ram; la fusta només es balanceja, amb la mateixa fase.
+ */
+function installWind(mat: THREE.Material, leaf: boolean): void {
+  const ref = WIND_REF_H_M.toFixed(1);
+  const flutter = leaf
+    ? `
+        float gust = 0.45 * sin(uTime * 1.3 + phase)
+          + 0.35 * sin(uTime * 2.6 + phase * 1.3)
+          + 0.20 * sin(uTime * 5.2 + phase * 0.6);
+        sway += uv.y * uWindAmp * gust * tall;
+      `
+    : "";
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = windUniforms.uTime;
+    shader.uniforms.uWindAmp = windUniforms.uWindAmp;
+    shader.uniforms.uWindBend = windUniforms.uWindBend;
+    shader.uniforms.uWindDir = windUniforms.uWindDir;
+    shader.vertexShader =
+      "uniform float uTime;\nuniform float uWindAmp;\nuniform float uWindBend;\nuniform vec2 uWindDir;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        /* glsl */ `
+        vec4 mvPosition = vec4(transformed, 1.0);
+        float h01 = clamp(transformed.y, 0.0, 1.0);
+        #ifdef USE_BATCHING
+          mvPosition = batchingMatrix * mvPosition;
+        #endif
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+        #endif
+        vec4 worldPos = modelMatrix * mvPosition;
+        float treeH = ${ref};
+        vec2 baseXZ = worldPos.xz;
+        #ifdef USE_INSTANCING
+          treeH = length(instanceMatrix[1].xyz);
+          baseXZ = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+        #endif
+        float phase = baseXZ.x * 0.07 + baseXZ.y * 0.05;
+        float tall = treeH / ${ref};
+        float rock = 0.7 * sin(uTime * 0.75 + phase) + 0.3 * sin(uTime * 1.5 + phase * 1.2);
+        float sway = h01 * h01 * uWindBend * rock * tall * tall;
+        ${flutter}
+        worldPos.x += uWindDir.x * sway;
+        worldPos.y += sway * 0.08;
+        worldPos.z += uWindDir.y * sway;
+        mvPosition = viewMatrix * worldPos;
+        gl_Position = projectionMatrix * mvPosition;
+        `,
+      );
+  };
+}
+
+/** Fusta amb el mateix balanceig que les fulles. El material original el fan servir els arbres de cartró. */
+const woodWind = new WeakMap<THREE.Material, THREE.Material>();
+
+function swayingWood(bark: THREE.Material): THREE.Material {
+  let mat = woodWind.get(bark);
+  if (!mat) {
+    mat = bark.clone();
+    installWind(mat, false);
+    woodWind.set(bark, mat);
+  }
+  return mat;
+}
+
+let leafDepth: THREE.MeshDepthMaterial | null = null;
+let woodDepth: THREE.MeshDepthMaterial | null = null;
+
+/** Ombra amb el mateix balanceig. Sense això, la copa es mou i l'ombra es queda. */
+function windDepth(leaf: boolean): THREE.MeshDepthMaterial {
+  if (leaf) {
+    if (!leafDepth) {
+      leafDepth = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: leafMaterial().map,
+        alphaTest: LEAF_ALPHA_TEST,
+        side: THREE.DoubleSide,
+      });
+      installWind(leafDepth, true);
+    }
+    return leafDepth;
+  }
+  if (!woodDepth) {
+    woodDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    installWind(woodDepth, false);
+  }
+  return woodDepth;
+}
+
 /** Marca dels materials de fulla (també de les còpies del fos de cada zona): `setLeafHash` les troba. */
 export const LEAF_TAG = "ezLeaf";
 const LEAF_ALPHA_TEST = 0.45;
@@ -113,6 +233,7 @@ function leafMaterial(): THREE.MeshStandardMaterial {
       roughness: 0.85,
     });
     registerLeafMaterial(leafMat, LEAF_ALPHA_TEST);
+    installWind(leafMat, true);
   }
   return leafMat;
 }
@@ -179,8 +300,10 @@ export function buildEzTrees(kind: EzKind, places: EzPlace[], barkMat: THREE.Mat
     if (!trees.length) {
       return;
     }
-    const wood = new THREE.InstancedMesh(list[v].wood, barkMat, trees.length);
+    const wood = new THREE.InstancedMesh(list[v].wood, swayingWood(barkMat), trees.length);
     const leaf = new THREE.InstancedMesh(list[v].leaf, leafMaterial(), trees.length);
+    wood.customDepthMaterial = windDepth(false);
+    leaf.customDepthMaterial = windDepth(true);
     trees.forEach((p, i) => {
       quat.setFromAxisAngle(up, p.yaw);
       m.compose(pos.set(p.x, p.y, p.z), quat, scale.set(p.radius, p.height, p.radius));
@@ -196,6 +319,10 @@ export function buildEzTrees(kind: EzKind, places: EzPlace[], barkMat: THREE.Mat
         mesh.instanceColor.needsUpdate = true;
       }
       mesh.computeBoundingSphere();
+      // El balanceig d'un chopo alt surt uns quants metres de l'esfera de la geometria.
+      if (mesh.boundingSphere) {
+        mesh.boundingSphere.radius += 8;
+      }
       group.add(mesh);
     }
     // La fusta continua fent ombra; les fulles (alfa retallat) només quan hi ha marge de fotograma.

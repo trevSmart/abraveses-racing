@@ -64,6 +64,11 @@ const STRINGS = {
   "opt.hideFps": { ca: "Amaga el comptador de FPS", es: "Ocultar el contador de FPS" },
   "opt.motionBlur": { ca: "Desenfoc de moviment", es: "Desenfoque de movimiento" },
   "opt.airParticles": { ca: "Partícules de l'aire", es: "Partículas del aire" },
+  "opt.foliageWind": { ca: "Vent a les fulles", es: "Viento en las hojas" },
+  "opt.foliageWindTitle": {
+    ca: "Els arbres detallats de prop mouen les fulles",
+    es: "Los árboles detallados de cerca mueven las hojas",
+  },
   "opt.foliageHash": { ca: "Fulles translúcides de lluny", es: "Hojas translúcidas de lejos" },
   "opt.foliageHashTitle": {
     ca: "De lluny es veu a través de les copes, amb una mica de gra",
