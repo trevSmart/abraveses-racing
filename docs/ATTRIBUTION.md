@@ -14,6 +14,10 @@ Dades del mapa disponibles sota la [Open Database License (ODbL)](https://openda
 
 Edificis (`BuildingPart`, amb nombre de plantes) i parcel·les cadastrals — © [Dirección General del Catastro](https://www.catastro.hacienda.gob.es/), serveis INSPIRE (`ovc.catastro.meh.es/INSPIRE`). Ús lliure citant la font.
 
+## Cultius declarats (camps conreats)
+
+Recintes i cultius declarats a la PAC (SIGPAC, campanya 2025) — © [Fondo Español de Garantía Agraria (FEGA)](https://www.fega.gob.es/), [servei de descàrregues del SIGPAC](https://sigpac-hubcloud.es/html/sdsigpac/modelos/cultivos-declarados-SIGPAC.html), llicència [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Al joc només hi ha la classe de cultiu de cada camp i el contorn (`web/public/fields.json`), cap dada de l'expedient.
+
 ## Model digital del terreny
 
 - **Preferit:** MDT05 — © [Instituto Geográfico Nacional (IGN) / CNIG](https://www.ign.es/), descàrrega via [Centro de Descargas CNIG](https://centrodedescargas.cnig.es/). Consulta les condicions d’ús del producte al portal d’IGN.

@@ -762,6 +762,17 @@ function buildSimple(kind: PlantKind, places: (Place & { y: number })[]): THREE.
   return group;
 }
 
+/** Mates de blat de moro (la mateixa de `panis`) en els punts donats: les vores dels camps de
+ * blat de moro del SIGPAC (fields.ts). */
+export function buildMaizePlants(
+  places: { x: number; y: number; z: number; yaw: number; s: number; hs?: number; tilt?: number }[],
+): THREE.Group {
+  return buildSimple(
+    "panis",
+    places.map((p) => ({ kind: "panis" as PlantKind, ...p, tilt: p.tilt ?? 0 })),
+  );
+}
+
 /** Planta el mapa. El terra ja ha d'estar carregat: l'alçada surt del raig.
  * `trunkUnderHouse` és cert si (x, z) cau sota una teulada: aquell arbre no es planta.
  * `onRoad` és cert damunt d'una calçada o un camí: el conreu i les mates no s'hi planten (els trams

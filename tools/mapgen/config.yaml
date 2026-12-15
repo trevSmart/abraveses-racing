@@ -69,6 +69,13 @@ paths:
   streets_json: web/public/streets.json
   cadastre_dir: data/raw/catastro
   village_json: web/public/village.json
+  fields_json: web/public/fields.json
+
+# Cultius declarats a la PAC (SIGPAC, FEGA, CC BY 4.0): fetch_sigpac.py els baixa i fields.py en fa
+# els camps del joc (fields.json).
+sigpac:
+  year: 2025
+  zip: 49_ZAMORA_cd_2025_20250110_gpkg.zip
 
 road_width_by_highway:
   primary: 8.0

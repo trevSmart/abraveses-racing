@@ -334,6 +334,7 @@ export const TRACK_GRAVEL_M = 1.5;
  * - R: lluminositat (mitjana ≈ 0,5): sorra fina i grumolls, i cada còdol amb la llum del sol des del
  *   sud (+y de la textura és +z del món, el sud) i l'ombreta de contacte cap al nord;
  * - G: màscara de còdol (0 sorra, 1 còdol);
+ * - B: alçada (0 la sorra baixa, 1 el capdamunt d'un còdol gros): el relleu del shader;
  * - A: to de cada còdol (0–1), que el shader converteix en gres ocre, quarsita crema, rovell o gris.
  * Còdols de 5 a 28 mm, el·líptics i girats: molts de petits i pocs de més grossos. Més petits, a la
  * distància de la càmera del cotxe es fonien en un color pla. */
@@ -343,8 +344,11 @@ export function trackGravelDetail(): THREE.DataTexture {
   const fine = fbm(size, 256, 1, 92);
   const lum = new Float32Array(size * size);
   for (let i = 0; i < lum.length; i++) lum[i] = sand[i] * 0.55 + fine[i] * 0.45;
-  const norm = normalizeDetail(lum, 0.1);
+  const norm = normalizeDetail(lum, 0.13);
   const mask = new Float32Array(size * size);
+  // La sorra fa ondulacions baixes; els còdols s'hi aixequen.
+  const height = new Float32Array(size * size);
+  for (let i = 0; i < height.length; i++) height[i] = 0.05 + 0.18 * sand[i];
   const hue = new Float32Array(size * size).fill(0.5);
   const rng = mulberry32(93);
   const stamp = (count: number, rMin: number, rMax: number): void => {
@@ -356,7 +360,8 @@ export function trackGravelDetail(): THREE.DataTexture {
       const ang = rng() * Math.PI;
       const ca = Math.cos(ang);
       const sa = Math.sin(ang);
-      const tone = 0.5 + (rng() - 0.5) * 0.45;
+      const tone = 0.5 + (rng() - 0.5) * 0.6;
+      const top = 0.35 + 0.65 * Math.min(1, r / 7);
       const h = rng();
       const ir = Math.ceil(r * 1.5);
       for (let dy = -ir; dy <= ir; dy++) {
@@ -371,12 +376,13 @@ export function trackGravelDetail(): THREE.DataTexture {
             // Còdol bombat: la cara del sud (dy > 0) clara, la del nord fosca.
             const z = Math.sqrt(1 - d2);
             const lit = 0.5 + 0.5 * (dy / (r + 0.5)) * (1 - z * 0.5) + 0.15 * z;
-            norm[i] = Math.min(1, Math.max(0, tone * (0.6 + 0.8 * lit)));
+            norm[i] = Math.min(1, Math.max(0, tone * (0.5 + 1.0 * lit)));
             mask[i] = 1;
+            height[i] = Math.max(height[i], 0.12 + top * z);
             hue[i] = h;
           } else if (dy < 0 && d2 <= 2.2 && mask[i] < 0.5) {
             // Ombreta de contacte cap al nord.
-            norm[i] *= 0.55 + 0.45 * ((d2 - 1) / 1.2);
+            norm[i] *= 0.4 + 0.6 * ((d2 - 1) / 1.2);
           }
         }
       }
@@ -389,7 +395,7 @@ export function trackGravelDetail(): THREE.DataTexture {
   for (let i = 0; i < norm.length; i++) {
     data[i * 4] = Math.round(norm[i] * 255);
     data[i * 4 + 1] = Math.round(mask[i] * 255);
-    data[i * 4 + 2] = 0;
+    data[i * 4 + 2] = Math.round(Math.min(1, height[i]) * 255);
     data[i * 4 + 3] = Math.round(hue[i] * 255);
   }
   const tex = finishTexture(new THREE.DataTexture(data, size, size), false);
