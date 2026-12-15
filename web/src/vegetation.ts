@@ -763,10 +763,13 @@ function buildSimple(kind: PlantKind, places: (Place & { y: number })[]): THREE.
 }
 
 /** Planta el mapa. El terra ja ha d'estar carregat: l'alçada surt del raig.
- * `trunkUnderHouse` és cert si (x, z) cau sota una teulada: aquell arbre no es planta. */
+ * `trunkUnderHouse` és cert si (x, z) cau sota una teulada: aquell arbre no es planta.
+ * `onRoad` és cert damunt d'una calçada o un camí: el conreu i les mates no s'hi planten (els trams
+ * del mapa travessen els camins dels camps). Els arbres sí: les fileres van arran del camí. */
 export function buildSurveyVegetation(
   groundY: (x: number, z: number) => number | null,
   trunkUnderHouse?: (x: number, z: number) => boolean,
+  onRoad?: (x: number, z: number) => boolean,
 ): THREE.Group | null {
   if (!pending.length) {
     return null;
@@ -774,9 +777,14 @@ export function buildSurveyVegetation(
   const byKind = new Map<PlantKind, Place[]>();
   let missed = 0;
   let indoors = 0;
+  let onPath = 0;
   for (const p of pending) {
     if (trunkUnderHouse && TREE_KINDS.has(p.kind) && trunkUnderHouse(p.x, p.z)) {
       indoors++;
+      continue;
+    }
+    if (onRoad && !TREE_KINDS.has(p.kind) && onRoad(p.x, p.z)) {
+      onPath++;
       continue;
     }
     const y = groundY(p.x, p.z);
@@ -815,6 +823,9 @@ export function buildSurveyVegetation(
   }
   if (indoors) {
     console.info(`[vegetació] ${indoors} arbres trets de dins de les cases`);
+  }
+  if (onPath) {
+    console.info(`[vegetació] ${onPath} plantes tretes de damunt de carrers i camins`);
   }
   if (missed) {
     console.info(`[vegetació] ${missed} peus fora del món, sense terra`);

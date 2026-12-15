@@ -327,6 +327,76 @@ export function dirtDetail(): THREE.DataTexture {
   return grayTexture(size, normalizeDetail(v, 0.15));
 }
 
+/** Mida en metres d'una repetició de `trackGravelDetail` (el shader del camí la fa servir). */
+export const TRACK_GRAVEL_M = 1.5;
+
+/** Grava menuda del camí de terra, a ~1,5 mm per píxel (1024 px per 1,5 m). Canals:
+ * - R: lluminositat (mitjana ≈ 0,5): sorra fina i grumolls, i cada còdol amb la llum del sol des del
+ *   sud (+y de la textura és +z del món, el sud) i l'ombreta de contacte cap al nord;
+ * - G: màscara de còdol (0 sorra, 1 còdol);
+ * - A: to de cada còdol (0–1), que el shader converteix en gres ocre, quarsita crema, rovell o gris.
+ * Còdols de 5 a 28 mm, el·líptics i girats: molts de petits i pocs de més grossos. Més petits, a la
+ * distància de la càmera del cotxe es fonien en un color pla. */
+export function trackGravelDetail(): THREE.DataTexture {
+  const size = 1024;
+  const sand = fbm(size, 24, 3, 91, 0.55);
+  const fine = fbm(size, 256, 1, 92);
+  const lum = new Float32Array(size * size);
+  for (let i = 0; i < lum.length; i++) lum[i] = sand[i] * 0.55 + fine[i] * 0.45;
+  const norm = normalizeDetail(lum, 0.1);
+  const mask = new Float32Array(size * size);
+  const hue = new Float32Array(size * size).fill(0.5);
+  const rng = mulberry32(93);
+  const stamp = (count: number, rMin: number, rMax: number): void => {
+    for (let n = 0; n < count; n++) {
+      const cx = rng() * size;
+      const cy = rng() * size;
+      const r = rMin + rng() * rng() * (rMax - rMin);
+      const elong = 0.6 + rng() * 0.4;
+      const ang = rng() * Math.PI;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const tone = 0.5 + (rng() - 0.5) * 0.45;
+      const h = rng();
+      const ir = Math.ceil(r * 1.5);
+      for (let dy = -ir; dy <= ir; dy++) {
+        for (let dx = -ir; dx <= ir; dx++) {
+          const u = (dx * ca + dy * sa) / r;
+          const v = (-dx * sa + dy * ca) / (r * elong);
+          const d2 = u * u + v * v;
+          const x = (Math.floor(cx + dx) + size) % size;
+          const y = (Math.floor(cy + dy) + size) % size;
+          const i = y * size + x;
+          if (d2 <= 1) {
+            // Còdol bombat: la cara del sud (dy > 0) clara, la del nord fosca.
+            const z = Math.sqrt(1 - d2);
+            const lit = 0.5 + 0.5 * (dy / (r + 0.5)) * (1 - z * 0.5) + 0.15 * z;
+            norm[i] = Math.min(1, Math.max(0, tone * (0.6 + 0.8 * lit)));
+            mask[i] = 1;
+            hue[i] = h;
+          } else if (dy < 0 && d2 <= 2.2 && mask[i] < 0.5) {
+            // Ombreta de contacte cap al nord.
+            norm[i] *= 0.55 + 0.45 * ((d2 - 1) / 1.2);
+          }
+        }
+      }
+    }
+  };
+  stamp(20000, 1.8, 4.2); // 5–12 mm: el gruix de la grava
+  stamp(2800, 3.5, 6.5); // 10–19 mm
+  stamp(240, 6.0, 9.5); // fins a 28 mm, pocs
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < norm.length; i++) {
+    data[i * 4] = Math.round(norm[i] * 255);
+    data[i * 4 + 1] = Math.round(mask[i] * 255);
+    data[i * 4 + 2] = 0;
+    data[i * 4 + 3] = Math.round(hue[i] * 255);
+  }
+  const tex = finishTexture(new THREE.DataTexture(data, size, size), false);
+  tex.anisotropy = 8;
+  return tex;
+}
+
 /** Formigó de vorera: gra fi i pla, clapes de brutícia suaus i alguna pedreta. ~2 m per repetició. */
 export function concreteDetail(): THREE.DataTexture {
   const size = DETAIL_SIZE;

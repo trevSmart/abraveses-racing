@@ -595,6 +595,16 @@ Camí de l'ermita:
 - Per trobar-ne de noves: a l'ortofoto, l'asfalt i el formigó són grisos (saturació < 0,11) i la terra
   és beix. El recorregut de 2026-12-08 és a `data/carrers/vies/ferm.md`.
 - Els carrers amb fitxa de vorera porten el ferm a `sidewalks.yaml` (`surface`).
+- **Al joc, el camí de terra no porta l'ortofoto**: és un material propi (`dirtTrackMaterial` de
+  `main.ts`) amb el to de terra mitjà de la foto al color de vèrtex (escalfat), grava menuda de 5 a
+  28 mm de colors diferents (`trackGravelDetail` de `textures.ts`, 1024 px per 1,5 m, il·luminada des
+  del sud; dues mostres girades contra la repetició), dues rodades fosques que
+  serpentegen, la franja del mig més clara (amb herba a clapes si el camí fa més de 2,3 m), clapes de
+  pols i d'humitat, i la vora esparracada on entra l'herba i es veu el camp. La posició dins el camí
+  surt de l'atribut `_TRACK` (`build_world.py`: distància amb signe a l'eix de l'OSM i meitat de
+  l'amplada; 0 a la terra que no és de cap camí, com una placeta, que queda llisa).
+- El conreu i les mates del mapa de vegetació no es planten damunt de carrers ni camins (els arbres
+  sí: les fileres van arran del camí).
 - **Places i racons** (`plazas.py`): dins la zona edificada, el que no és de cap parcel·la del Cadastre
   ni calçada (una placeta a la cruïlla, un eixamplament) és carrer, i es fa calçada del ferm del carrer
   que hi toca. Sense això, hi quedava el terreny elevat amb l'ortofoto projectada. Es deixen els buits

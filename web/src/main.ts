@@ -14,6 +14,8 @@ import {
   concreteDetail,
   plasticDetail,
   dirtDetail,
+  trackGravelDetail,
+  TRACK_GRAVEL_M,
   foliageMap,
   groundDetail,
   plantSpriteMap,
@@ -845,12 +847,9 @@ function sharedTerrainMaterials(): { ground: THREE.MeshStandardMaterial; roof: T
       (tex) => {
         ground.map = tex;
         ground.needsUpdate = true;
-        worldMaterials.roadDirt.map = tex;
-        worldMaterials.roadDirt.needsUpdate = true;
       },
       () => {
         ground.color.setHex(0x8fbf75);
-        worldMaterials.roadDirt.color.setHex(0xb09c80);
       },
     );
     if (orthoCenterM > 0 && orthoCenterM < terrainSizeM) {
@@ -1763,6 +1762,111 @@ function gradeVillageAlbedo(material: THREE.Material, sat: number, warm: [number
   material.customProgramCacheKey = () => `${previousKey}|village:${sat}:${wr},${wg},${wb}`;
 }
 
+/** Camí de terra. El color de vèrtex és el to de terra mitjà de la foto (build_world.py) i
+ * l'atribut `track` (`_TRACK`) dona x, la distància a l'eix del camí (m, amb signe), i y, la meitat
+ * de l'amplada (0 a la terra que no és de cap camí: una placeta). Hi dibuixa:
+ * - dues rodades més fosques i piconades, que serpentegen una mica;
+ * - la franja del mig més clara i, als camins prou amples, a clapes amb herba;
+ * - clapes de pols clara i de terra més fosca (humitat), en coordenades del món;
+ * - la vora esparracada: l'herba hi entra i, al límit, el fragment es descarta i es veu el camp.
+ * La grava menuda surt de trackGravelDetail (dues mostres girades, perquè no es vegi la repetició
+ * d'1,5 m), amb el color de cada còdol; a les rodades n'hi ha menys (les rodes l'aparten). */
+function dirtTrackMaterial(): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 });
+  const gravel = trackGravelDetail();
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uGravel = { value: gravel };
+    shader.uniforms.uGravelM = { value: TRACK_GRAVEL_M };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 track;\nvarying vec2 vTrack;\nvarying vec2 vDtWorld;")
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvTrack = track;\nvDtWorld = (modelMatrix * vec4(transformed, 1.0)).xz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec2 vTrack;
+varying vec2 vDtWorld;
+uniform sampler2D uGravel;
+uniform float uGravelM;
+float dtHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float dtNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(dtHash(i), dtHash(i + vec2(1.0, 0.0)), u.x),
+             mix(dtHash(i + vec2(0.0, 1.0)), dtHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float dtFbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int k = 0; k < 4; k++) { v += a * dtNoise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  vec2 wp = vDtWorld;
+  // Terra més càlida que la mitjana de la foto (que surt descolorida pel sol de juliol).
+  vec3 base = diffuseColor.rgb * vec3(1.07, 0.95, 0.78);
+  float gGravelAmt = 1.0;
+  float blot = dtFbm(wp * 0.22);
+  float grain = dtNoise(wp * 3.1);
+  // Pols clara a les clapes seques i terra fosca on s'hi entolla l'aigua.
+  vec3 col = mix(base, base * 1.18 + vec3(0.015, 0.012, 0.006), smoothstep(0.5, 0.72, blot) * 0.7);
+  col = mix(col, base * 0.72, smoothstep(0.36, 0.22, blot) * 0.6);
+  // Herba seca d'estiu, amb tiges més verdes.
+  vec3 grass = mix(vec3(0.15, 0.14, 0.06), vec3(0.08, 0.12, 0.035), dtNoise(wp * 1.7 + 4.0)) * (0.75 + 0.5 * grain);
+  float halfW = vTrack.y;
+  if (halfW > 0.1) {
+    // Les rodades no van a regle: es desvien una mica de l'eix de l'OSM.
+    float wob = (dtFbm(wp * 0.09 + 2.3) - 0.5) * 0.7 * clamp(halfW - 0.8, 0.0, 1.0);
+    float x = vTrack.x + wob;
+    float gauge = min(0.8, halfW * 0.55);
+    float rd = (abs(x) - gauge) / (0.34 + 0.1 * dtNoise(wp * 0.8));
+    float rut = exp(-rd * rd);
+    col = mix(col, base * (0.84 + 0.08 * grain), rut * 0.6);
+    gGravelAmt = 1.0 - rut * 0.55;
+    // Franja del mig: més clara i, si el camí és ample, amb herba a clapes.
+    float mid = 1.0 - smoothstep(gauge * 0.35, gauge * 0.7, abs(x));
+    col = mix(col, col * 1.08, mid);
+    float midGrass = mid * smoothstep(0.42, 0.62, dtFbm(wp * 0.45 + 7.0)) * step(1.15, halfW);
+    // Vora esparracada: l'herba hi entra i, més enllà, es veu el camp.
+    float ragged = (dtFbm(wp * 0.7 + 1.7) - 0.5) * 0.5 + (grain - 0.5) * 0.14;
+    float e = abs(vTrack.x) / halfW + ragged;
+    float edgeGrass = smoothstep(0.7, 0.97, e);
+    col = mix(col, grass, max(midGrass * 0.8, edgeGrass * 0.9));
+    gGravelAmt *= 1.0 - edgeGrass;
+    if (e > 1.04) discard;
+  }
+  // Grava: dues mostres (una girada i d'una altra escala) triades per clapes, sense barrejar-les
+  // (dos còdols a mitges farien taques).
+  vec2 gUv = wp / uGravelM;
+  vec2 gUv2 = mat2(0.8, -0.6, 0.6, 0.8) * wp / (uGravelM * 1.37) + vec2(0.31, 0.77);
+  vec4 g1 = texture2D(uGravel, gUv);
+  vec4 g2 = texture2D(uGravel, gUv2);
+  vec4 gv = mix(g1, g2, smoothstep(0.47, 0.53, dtNoise(wp * 0.9 + 11.0)));
+  // Més o menys grava a clapes (on n'hi ha poca, sorra i terra piconada).
+  float gDensity = smoothstep(0.25, 0.65, dtFbm(wp * 0.35 + 5.0)) * 0.6 + 0.4;
+  float peb = gv.g * gDensity * gGravelAmt;
+  vec3 sandCol = col * (0.7 + 0.6 * gv.r);
+  // Color de cada còdol, relatiu al to de la terra: gres ocre, quarsita crema, rovell o gris.
+  float h = gv.a;
+  vec3 tint = h < 0.4 ? vec3(1.06, 0.9, 0.7)
+    : h < 0.65 ? vec3(1.35, 1.26, 1.12)
+    : h < 0.82 ? vec3(0.92, 0.58, 0.38)
+    : vec3(0.82, 0.83, 0.88);
+  col = mix(sandCol, col * tint * (0.35 + 1.3 * gv.r), clamp(peb, 0.0, 1.0));
+  diffuseColor.rgb = col;
+}`,
+      );
+  };
+  material.customProgramCacheKey = () => "dirt-track";
+  return material;
+}
+
 /** Pintura dels passos de vianants, gastada. L'atribut `street` (street_props.py) dona la posició
  * dins el pas: x a través del carrer i y al llarg (m, des del centre), i z la meitat de l'amplada.
  * La pintura se'n va sobretot a les rodades (dos carrils, dues rodes per carril) i a clapes
@@ -1939,16 +2043,15 @@ const worldMaterials = {
   green: new THREE.MeshStandardMaterial({ color: 0x6e9460, roughness: 0.92 }),
   // Color per vèrtex: asfalt o terra segons l'ortofoto (vegeu _road_surface al pipeline).
   road: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
-  // El camí de terra mostra la mateixa ortofoto que el terreny (la rep a sharedTerrainMaterials):
-  // un color pla feia una taca uniforme amb la vora tallada en sec contra la foto del voltant.
-  roadDirt: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.97 }),
+  // Camí de terra: material propi, sense ortofoto (la foto hi estirava ombres i la textura del
+  // camp). Rodades, herba al mig i vora esparracada: vegeu dirtTrackMaterial.
+  roadDirt: dirtTrackMaterial(),
   // Voreres (sidewalks.py): formigó amb el color de la fitxa per vèrtex, sense ortofoto. Cada
   // llosa porta un to una mica diferent i la vorada és més clara.
   sidewalk: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
   // Voral de terra al peu de les cases on no hi ha vorera: tampoc porta la foto.
   verge: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }),
 };
-worldMaterials.roadDirt.onBeforeCompile = (shader) => injectOrthoShader(shader);
 // Arrebossat amb antirepetició: les façanes són llises i grans i el patró de 2,5 m es veia repetit.
 addWorldDetail(worldMaterials.building, { map: detailTextures.plaster, mode: "wall", scaleM: 2.5, strength: 0.35, fade: [30, 120], antiTile: true, weather: "plaster", bump: 0.006 });
 // Tàpies de totxo amb la junta de morter clar; la maçoneria de l'església, amb junta fosca.
@@ -1971,7 +2074,6 @@ addWorldDetail(worldMaterials.road, {
   relief: 0.85,
   fade: [45, 170],
 });
-addWorldDetail(worldMaterials.roadDirt, { map: detailTextures.dirt, mode: "top", scaleM: 2.2, strength: 1, secondScale: 0.12, fade: [40, 150] });
 // El contenidor no és cap casa: sense envelliment de façana, només el detall del plàstic.
 addWorldDetail(worldMaterials.bin, { map: detailTextures.plastic, mode: "wall", scaleM: 1.2, strength: 1, fade: [20, 80], bump: 0.004 });
 addWorldDetail(worldMaterials.mirrorFrame, { map: detailTextures.plaster, mode: "wall", scaleM: 1.0, strength: 0.6, fade: [15, 60] });
@@ -2169,6 +2271,12 @@ function tintWorld(root: THREE.Object3D): void {
       groundMeshes.push(mesh);
       mesh.userData.lazyBvh = true;
       const roadName = mesh.name.toLowerCase();
+      const trackAttr = mesh.geometry.getAttribute("_track");
+      if (trackAttr) {
+        // Posició dins el camí de terra (dirtTrackMaterial), amb un nom normal per al shader.
+        mesh.geometry.setAttribute("track", trackAttr);
+        mesh.geometry.deleteAttribute("_track");
+      }
       mesh.material = roadName.includes("sidewalk")
         ? worldMaterials.sidewalk
         : roadName.includes("verge")
@@ -3112,7 +3220,7 @@ async function loadVillage(): Promise<void> {
   if (data.plants?.length) {
     console.info(`[vegetació] ${data.plants.length} plantes d'hort de l'ortofoto no es planten`);
   }
-  const survey = buildSurveyVegetation(groundY, trunkUnderHouse);
+  const survey = buildSurveyVegetation(groundY, trunkUnderHouse, isOnRoad);
   if (survey) {
     vegetationRoot.add(survey);
   }

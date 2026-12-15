@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import random
 import shutil
@@ -723,6 +723,8 @@ class RoadPieces:
     polys: list[Polygon]
     surfaces: list[str]
     colors: dict[str, tuple[int, int, int]]  # color mitjà de la foto per superfície (sRGB)
+    # Eix i amplada de cada camí de terra: d'aquí surt la posició dins el camí (`_TRACK`).
+    dirt_axes: list[tuple[LineString, float]] = field(default_factory=list)
 
 
 def _road_polygons(
@@ -748,6 +750,8 @@ def _road_polygons(
             surface = _spec_surface(line, specs, used) or _road_surface(props, pixels)
             if len(pixels):
                 samples[surface].append(pixels)
+            if surface == "dirt":
+                pieces.dirt_axes.append((line, width))
             buffered = line.buffer(width / 2.0)
             for p in getattr(buffered, "geoms", [buffered]):
                 if not p.is_empty:
@@ -794,6 +798,38 @@ def _surface_color(c: tuple[int, int, int], surface: str) -> tuple[int, int, int
     return tuple(int(np.clip((lum + (v - lum) * sat_boost) * 0.8, 0, 255)) for v in (r, g, b))  # type: ignore[return-value]
 
 
+# Atribut de vèrtex dels camins de terra (glTF `_TRACK`, al joc `_track`): x és la distància a
+# l'eix del camí (m, amb signe: negativa a l'esquerra del sentit de l'OSM) i y, la meitat de
+# l'amplada (0 si el vèrtex no és de cap camí). Els triangles creuen el camí de vora a vora, així que x s'interpola recte d'un costat
+# a l'altre i el shader hi pot posar les rodades, la franja d'herba del mig i la vora.
+TRACK_ATTR = "_TRACK"
+
+
+def _track_attribute(xy: np.ndarray, axes: list[tuple[LineString, float]]) -> np.ndarray:
+    """Distància amb signe a l'eix de terra més proper i meitat de l'amplada d'aquell camí."""
+    out = np.zeros((len(xy), 2), dtype=np.float32)
+    if not axes or not len(xy):
+        return out
+    lines = np.array([a[0] for a in axes], dtype=object)
+    half = np.array([a[1] / 2.0 for a in axes])
+    pts = shapely.points(xy)
+    k = shapely.STRtree(lines).nearest(pts)
+    near = lines[k]
+    s = shapely.line_locate_point(near, pts)
+    lengths = shapely.length(near)
+    a = shapely.get_coordinates(shapely.line_interpolate_point(near, np.maximum(0.0, s - 0.5)))
+    b = shapely.get_coordinates(shapely.line_interpolate_point(near, np.minimum(lengths, s + 0.5)))
+    t = b - a
+    side = t[:, 0] * (xy[:, 1] - a[:, 1]) - t[:, 1] * (xy[:, 0] - a[:, 0])  # > 0: a l'esquerra del sentit
+    d = shapely.distance(near, pts)
+    # Terra que no és de cap camí de l'OSM (una placeta, un carrer que la fitxa fa de terra): y = 0,
+    # i el shader hi posa terra plana, sense rodades ni vora.
+    own = d <= half[k] + 1.0
+    out[:, 0] = np.where(own, np.where(side > 0, -d, d), 0.0)
+    out[:, 1] = np.where(own, half[k], 0.0)
+    return out
+
+
 def _road_meshes(
     ground: Ground, meta: dict, roads: RoadPieces, tile_m: float = 100.0, cut=None
 ) -> list[tuple[str, trimesh.Trimesh]]:
@@ -838,6 +874,9 @@ def _road_meshes(
                 if parts:
                     mesh = trimesh.util.concatenate(parts)
                     mesh.visual.vertex_colors = np.tile(color, (len(mesh.vertices), 1)).astype(np.uint8)
+                    if surface == "dirt":
+                        xy = np.column_stack([mesh.vertices[:, 0], -mesh.vertices[:, 2]])
+                        mesh.vertex_attributes[TRACK_ATTR] = _track_attribute(xy, roads.dirt_axes)
                     out.append((f"road_{surface}_{ti}_{tj}", mesh))
     return out
 
