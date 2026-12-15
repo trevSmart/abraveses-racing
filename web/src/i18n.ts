@@ -29,8 +29,8 @@ const STRINGS = {
   },
   "hud.copied": { ca: "Copiat al porta-retalls", es: "Copiado al portapapeles" },
   "credit": {
-    ca: "Ortofoto PNOA © Instituto Geográfico Nacional (CC BY 4.0) · marges © Esri, Maxar · Mapes © OpenStreetMap · Edificis i parcel·les © Dirección General del Catastro · Escut © Totemkin (CC BY-SA 3.0)",
-    es: "Ortofoto PNOA © Instituto Geográfico Nacional (CC BY 4.0) · márgenes © Esri, Maxar · Mapas © OpenStreetMap · Edificios y parcelas © Dirección General del Catastro · Escudo © Totemkin (CC BY-SA 3.0)",
+    ca: "Ortofoto PNOA © Instituto Geográfico Nacional (CC BY 4.0) · marges © Esri, Maxar · Mapes © OpenStreetMap · Edificis i parcel·les © Dirección General del Catastro · Cultius © FEGA (SIGPAC, CC BY 4.0) · Escut © Totemkin (CC BY-SA 3.0)",
+    es: "Ortofoto PNOA © Instituto Geográfico Nacional (CC BY 4.0) · márgenes © Esri, Maxar · Mapas © OpenStreetMap · Edificios y parcelas © Dirección General del Catastro · Cultivos © FEGA (SIGPAC, CC BY 4.0) · Escudo © Totemkin (CC BY-SA 3.0)",
   },
   // Mapa gran
   "map.close": { ca: "Tancar el mapa", es: "Cerrar el mapa" },

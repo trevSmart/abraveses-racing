@@ -44,6 +44,8 @@ python tools/mapgen/build_world.py              # regenera web/public/world.glb.
 python tools/mapgen/build_world.py --all        # també torna a baixar OSM i DEM
 python tools/mapgen/build_world.py --obj        # també exporta data/processed/world.obj (depuració)
 python tools/mapgen/fetch_cadastre.py           # torna a baixar el Cadastre (data/raw/catastro)
+python tools/mapgen/fetch_sigpac.py             # baixa els cultius declarats (SIGPAC) i en retalla el mapa
+python tools/mapgen/fields.py                   # camps conreats → web/public/fields.json
 python tools/mapgen/casa_info.py <ref>          # expedient d'una casa (vegeu més avall)
 python tools/mapgen/preview_casa.py <ref>       # previsualitza una casa i les seves tàpies (tmp/)
 python tools/mapgen/cases_status.py             # recompte de cases → data/cases/ESTAT.md
@@ -74,6 +76,7 @@ necessita.
 | `tools/mapgen/plazas.py` | **places i racons de carrer**: l'espai sense parcel·la a tocar de la calçada passa a calçada (vegeu «Ferm de les vies») |
 | `tools/mapgen/water.yaml` | **aigua vista des de dalt**: trams de l'IGN que no es veuen i sequioles de formigó (vegeu «Aigua vista des de dalt») |
 | `tools/mapgen/street_props.yaml` | **peces de carrer**: barreres, rètols, passos de vianants i marquesines (vegeu «Peces de carrer») |
+| `tools/mapgen/fetch_sigpac.py`, `fields.py`, `web/src/fields.ts` | **camps conreats** del SIGPAC: cultiu declarat de cada camp, terra i plantes de cada cultiu (vegeu «Camps conreats») |
 | `tools/mapgen/poles.yaml`, `poles.py` | **postes elèctrics** situats a Street View: pal de formigó (`building_poles`, amb col·lisió) i cables (`prop_wires`, sense; al joc, semitransparents i més esvaïts com més lluny: `wireMaterial` de `main.ts`) |
 | `tools/mapgen/casa_info.py` | expedient d'una casa per preparar-ne la fitxa |
 | `tools/mapgen/preview_casa.py`, `preview_casa.html` | previsualització d'una casa sobre terreny pla, amb les arestes i les vores de la parcel·la |
@@ -598,7 +601,9 @@ Camí de l'ermita:
 - **Al joc, el camí de terra no porta l'ortofoto**: és un material propi (`dirtTrackMaterial` de
   `main.ts`) amb el to de terra mitjà de la foto al color de vèrtex (escalfat), grava menuda de 5 a
   28 mm de colors diferents (`trackGravelDetail` de `textures.ts`, 1024 px per 1,5 m, il·luminada des
-  del sud; dues mostres girades contra la repetició), dues rodades fosques que
+  del sud; dues mostres girades contra la repetició) amb relleu (el canal B és l'alçada: el shader en
+  pertorba la normal com el `bumpMap` de three, i els còdols són menys rugosos que la sorra), dues
+  rodades fosques que
   serpentegen, la franja del mig més clara (amb herba a clapes si el camí fa més de 2,3 m), clapes de
   pols i d'humitat, i la vora esparracada on entra l'herba i es veu el camp. La posició dins el camí
   surt de l'atribut `_TRACK` (`build_world.py`: distància amb signe a l'eix de l'OSM i meitat de
@@ -610,6 +615,40 @@ Camí de l'ermita:
   que hi toca. Sense això, hi quedava el terreny elevat amb l'ortofoto projectada. Es deixen els buits
   verds a l'ortofoto (marges d'herba, arbres) i es resten les cases i els coberts detectats a la foto.
   El registre diu `Places: N buits sense parcel·la passen a calçada`.
+
+## Camps conreats (SIGPAC)
+
+Els camps surten dels **cultius declarats a la PAC** (SIGPAC, FEGA, CC BY 4.0), no de l'ortofoto: cada
+recinte declarat porta el codi del cultiu. `fetch_sigpac.py` baixa el geopackage de la província (~170 MB,
+`sigpac` a `config.yaml`) i en desa el retall del mapa a `data/raw/sigpac/` (fora del git); `fields.py`
+(també el crida `build_world.py`) agrupa els codis en classes i escriu `web/public/fields.json`: contorn
+de cada camp (enretirat 0,7 m: el marge es queda amb l'ortofoto), sentit dels solcs (l'eix llarg del camp),
+regadiu i una llavor. Els codis sense classe (chopera, vinya, horta, síndria) es queden com eren.
+
+Campanya 2025, 415 camps: cereal (blat, ordi, civada, sègol, tritical) 92 ha, blat de moro 83 ha, guaret
+22 ha, lleguminoses (veça, pèsol, cigró, barreja de civada i veça) 13 ha, patata 11,5 ha, alfals i trèvol
+10 ha, gira-sol 2 ha, pastures 1 ha.
+
+Al joc (`web/src/fields.ts`), l'estiu (juliol, com l'ortofoto):
+
+- **Terra**: el shader del terreny (`injectFieldShader`, després d'`injectOrthoShader`) mira un ràster de
+  2048² (1,3 m/px: classe, sentit dels solcs, llavor i regadiu) i hi pinta el cultiu en coordenades del
+  món, amb relleu (com el `bumpMap` de three): rostoll amb les fileres de la sembradora, les rodades i,
+  a mig camps, el cordó de palla de cada passada; alfals amb franges de segadora i talls ja segats;
+  patata en cavallons; guaret llaurat amb terrossos i herba seca; gira-sol amb els caps. De l'ortofoto
+  només en queden les clapes (la lluminositat respecte de la mitjana a ~10 m), i a la vora del camp es
+  fon amb la foto. La vora no va a regle (el ràster es llegeix en un punt mogut ±0,7 m).
+- **Blat de moro**: cada camp és un bloc enretirat 2,6 m de la vora (`pi` a fields.json), sense res a
+  regle: l'alçada surt de `maizeHeight` (clapes de ~25 m, mates de ~4 m i cada planta: del 72 al 110 %
+  de 2,2 m), la mateixa per al sostre, la paret i les mates. El sostre (`prop_fields_maize_top`) és una
+  graella de 2 m amb aquesta alçada i el to de la clapa (més clar i groguenc on és més alt); la paret
+  (`prop_fields_maize_wall`) són tres capes a 0, 0,8 i 1,7 m cap a dins, cadascuna amb el capdamunt
+  irregular i forats. A menys de 55 m de la càmera, quatre fileres de mates de debò (les de `panis` de
+  `vegetation.ts`) a la franja de fora, en cel·les de 40 m: trams sense mates, la filera de vora a
+  trossos, algunes torçades i plantes soltes al marge. No té col·lisió: el cotxe hi entra.
+- **Bales**: als camps de cereal embalats (llavor ≥ 0,5, sense cordó de palla) bales rodones de palla
+  (`prop_fields_bales`) a la meitat de les passades, una cada ~65 m. Sense col·lisió.
+- La vegetació del mapa (`vegetation_map.json`) no es planta dins dels camps del SIGPAC.
 
 ## Aigua vista des de dalt (`water.yaml`)
 

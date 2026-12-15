@@ -1052,6 +1052,10 @@ def build_world(use_blender: bool = False, export_obj: bool = False) -> Path:
     )
 
     _write_streets(cfg, gdf, ox, oy, half)
+    # Camps conreats del SIGPAC (fields.json); el joc en fa el terra i les plantes.
+    from fields import write_fields
+
+    write_fields(cfg)
     village = _build_village(cfg, ground, ortho, ox, oy)
     zone = village.zone if village else None
     street_u = unary_union(ground.street_polys) if ground.street_polys else None

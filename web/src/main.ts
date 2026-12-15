@@ -49,6 +49,7 @@ import { inject as injectAnalytics } from "@vercel/analytics";
 import { MotionBlur } from "./motionBlur";
 import { TouchControls } from "./touchControls";
 import { StreetViewPane } from "./streetViewPane";
+import { buildFieldProps, fieldClassAt, injectFieldShader, loadFields, MAIZE_CELL_M, MAIZE_NEAR_M, maizeEdgeCells } from "./fields";
 import { buildSurveyVegetation, loadVegetationMap, surveyHides, surveyNearVegetation, type NearVegetation } from "./vegetation";
 import {
   applyLeafAlpha,
@@ -814,7 +815,11 @@ function loadOrthoTexture(url: string, trackId: string, onLoad: (tex: THREE.Text
 function sharedTerrainMaterials(): { ground: THREE.MeshStandardMaterial; roof: THREE.MeshStandardMaterial } {
   if (!terrainMaterial || !roofMaterial) {
     const ground = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
-    ground.onBeforeCompile = (shader) => injectOrthoShader(shader, true);
+    ground.onBeforeCompile = (shader) => {
+      injectOrthoShader(shader, true);
+      // Camps del SIGPAC: la superfície de cada cultiu en lloc de la foto (fields.ts).
+      injectFieldShader(shader);
+    };
     const roof = new THREE.MeshStandardMaterial({
       vertexColors: true,
       color: 0xffffff,
@@ -1791,6 +1796,10 @@ varying vec2 vTrack;
 varying vec2 vDtWorld;
 uniform sampler2D uGravel;
 uniform float uGravelM;
+// Del color al relleu i a la rugositat (més avall al shader): pendent de l'alçada de la grava en
+// els dos eixos de pantalla, i quanta grava hi ha al fragment.
+vec2 gDtDH = vec2(0.0);
+float gDtPeb = 0.0;
 float dtHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float dtNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -1809,6 +1818,10 @@ float dtFbm(vec2 p) {
         `#include <color_fragment>
 {
   vec2 wp = vDtWorld;
+  // Derivades abans del discard de la vora (amb fragments descartats al quad no són fiables).
+  vec2 gUv = wp / uGravelM;
+  vec2 gUv2 = mat2(0.8, -0.6, 0.6, 0.8) * wp / (uGravelM * 1.37) + vec2(0.31, 0.77);
+  vec2 gDx1 = dFdx(gUv), gDy1 = dFdy(gUv), gDx2 = dFdx(gUv2), gDy2 = dFdy(gUv2);
   // Terra més càlida que la mitjana de la foto (que surt descolorida pel sol de juliol).
   vec3 base = diffuseColor.rgb * vec3(1.07, 0.95, 0.78);
   float gGravelAmt = 1.0;
@@ -1843,23 +1856,46 @@ float dtFbm(vec2 p) {
   }
   // Grava: dues mostres (una girada i d'una altra escala) triades per clapes, sense barrejar-les
   // (dos còdols a mitges farien taques).
-  vec2 gUv = wp / uGravelM;
-  vec2 gUv2 = mat2(0.8, -0.6, 0.6, 0.8) * wp / (uGravelM * 1.37) + vec2(0.31, 0.77);
   vec4 g1 = texture2D(uGravel, gUv);
   vec4 g2 = texture2D(uGravel, gUv2);
-  vec4 gv = mix(g1, g2, smoothstep(0.47, 0.53, dtNoise(wp * 0.9 + 11.0)));
+  float gSel = smoothstep(0.47, 0.53, dtNoise(wp * 0.9 + 11.0));
+  vec4 gv = mix(g1, g2, gSel);
   // Més o menys grava a clapes (on n'hi ha poca, sorra i terra piconada).
   float gDensity = smoothstep(0.25, 0.65, dtFbm(wp * 0.35 + 5.0)) * 0.6 + 0.4;
   float peb = gv.g * gDensity * gGravelAmt;
-  vec3 sandCol = col * (0.7 + 0.6 * gv.r);
+  // Relleu: diferència d'alçada amb el fragment veí de pantalla, mostrejant la textura (com el
+  // bumpMap de three). A les rodades i a l'herba la grava s'aplana.
+  float gHx = mix(texture2D(uGravel, gUv + gDx1).b, texture2D(uGravel, gUv2 + gDx2).b, gSel);
+  float gHy = mix(texture2D(uGravel, gUv + gDy1).b, texture2D(uGravel, gUv2 + gDy2).b, gSel);
+  gDtDH = vec2(gHx - gv.b, gHy - gv.b) * 0.011 * (0.35 + 0.65 * gDensity * gGravelAmt);
+  gDtPeb = clamp(peb, 0.0, 1.0);
+  // Entre còdols, la sorra queda a l'ombra: més fosca com més grava hi ha.
+  vec3 sandCol = col * (0.5 + 1.0 * gv.r) * (1.0 - 0.25 * gDensity * gGravelAmt);
   // Color de cada còdol, relatiu al to de la terra: gres ocre, quarsita crema, rovell o gris.
   float h = gv.a;
   vec3 tint = h < 0.4 ? vec3(1.06, 0.9, 0.7)
     : h < 0.65 ? vec3(1.35, 1.26, 1.12)
     : h < 0.82 ? vec3(0.92, 0.58, 0.38)
     : vec3(0.82, 0.83, 0.88);
-  col = mix(sandCol, col * tint * (0.35 + 1.3 * gv.r), clamp(peb, 0.0, 1.0));
+  col = mix(sandCol, col * tint * (0.25 + 1.6 * gv.r), clamp(peb * 1.2, 0.0, 1.0));
   diffuseColor.rgb = col;
+}`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        // Els còdols, rodats i polits per l'aigua, brillen una mica més que la sorra.
+        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.72, gDtPeb);",
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+{
+  // perturbNormalArb de three (bumpmap_pars_fragment) amb el pendent de la grava.
+  vec3 dtSx = dFdx(-vViewPosition), dtSy = dFdy(-vViewPosition);
+  vec3 dtR1 = cross(dtSy, normal), dtR2 = cross(normal, dtSx);
+  float dtDet = dot(dtSx, dtR1);
+  vec3 dtGrad = sign(dtDet) * (gDtDH.x * dtR1 + gDtDH.y * dtR2);
+  normal = normalize(abs(dtDet) * normal - dtGrad);
 }`,
       );
   };
@@ -3220,7 +3256,8 @@ async function loadVillage(): Promise<void> {
   if (data.plants?.length) {
     console.info(`[vegetació] ${data.plants.length} plantes d'hort de l'ortofoto no es planten`);
   }
-  const survey = buildSurveyVegetation(groundY, trunkUnderHouse, isOnRoad);
+  // Ni damunt dels camins ni dins dels camps del SIGPAC (els camps porten el seu cultiu).
+  const survey = buildSurveyVegetation(groundY, trunkUnderHouse, (x, z) => isOnRoad(x, z) || fieldClassAt(x, z) >= 0);
   if (survey) {
     vegetationRoot.add(survey);
   }
@@ -6301,12 +6338,26 @@ function presentFrame(now: number): void {
   renderMinimap(now);
 }
 
+/** Camps del SIGPAC: blocs de blat de moro i bales (tot el mapa) i, a prop de la càmera, les mates
+ * de la vora dels camps de blat de moro (fields.ts). */
+function addFields(): void {
+  const props = buildFieldProps(groundY);
+  if (!props) {
+    return;
+  }
+  worldRoot.add(props);
+  for (const cell of maizeEdgeCells(groundY)) {
+    lazyChunks.push({ x: cell.x, z: cell.z, reach: MAIZE_NEAR_M + MAIZE_CELL_M * 0.5, build: cell.build, obj: null, dropFactor: 1.15 });
+  }
+}
+
 async function boot(): Promise<void> {
   try {
     injectAnalytics();
     // Aquí i no a dalt: les constants del model (R12_*) es defineixen més avall del mòdul.
     markLoad("mòdul i textures procedurals");
     await Promise.all([loadSpawn(), loadWorldMeta()]);
+    const fieldsReady = loadFields(`/fields.json?${assetCacheKey}`, terrainSizeM);
     const downloadIds = ["world", "village", "terrain", "cards", "streets"];
     if (orthoCenterM > 0 && orthoCenterM < terrainSizeM) {
       downloadIds.push("terrain-center");
@@ -6325,7 +6376,9 @@ async function boot(): Promise<void> {
     }
     setLoading(t("loading.trees"));
     await nextPaint();
+    await fieldsReady;
     await Promise.all([loadTrees(), loadVillage(), loadStreets(), loadHouseCards()]);
+    addFields();
     markLoad("vegetació i carrers");
     advanceLoading(0.07);
     layoutMinimap();
