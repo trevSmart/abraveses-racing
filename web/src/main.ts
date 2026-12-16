@@ -147,6 +147,9 @@ type Settings = {
   hideFps: boolean;
   motionBlur: boolean;
   airParticles: boolean;
+  /** Gràfics: suavitzat de vores (MSAA) del context de WebGL, que només es fixa en carregar la pàgina.
+   * Treu l'aliasing de les reixes i de les persianes fines quan es mou la càmera. */
+  antialias: boolean;
   manualGears: boolean;
   engineSound: boolean;
   /** Gràfics: fulles amb alfa «hash», que deixen veure a través de la copa també de lluny. */
@@ -269,6 +272,7 @@ function loadSettings(): Settings {
     hideFps: false,
     motionBlur: false,
     airParticles: true,
+    antialias: false,
     manualGears: false,
     engineSound: true,
     foliageHash: true,
@@ -344,9 +348,9 @@ const airParticles = new AirParticles(
 );
 airParticles.setEnabled(settings.airParticles);
 const renderer = new THREE.WebGLRenderer({
-  // Sense MSAA ni passada a pantalla completa: a 1,5× ja es busca el refresc de 120 Hz,
-  // i un filtre de vores costava més que pintar el poble.
-  antialias: false,
+  // Per defecte, sense MSAA: a 1,5× ja es busca el refresc de 120 Hz, i les vores costaven més que
+  // pintar el poble. L'opció «Suavitzat de vores» el torna a encendre (cal recarregar la pàgina).
+  antialias: settings.antialias,
   powerPreference: "high-performance",
 });
 renderer.setSize(gameWidth(), window.innerHeight);
@@ -5864,6 +5868,7 @@ const optLanguage = document.getElementById("opt-language") as HTMLSelectElement
 const optHideStreetNames = document.getElementById("opt-hide-street-names") as HTMLInputElement | null;
 const optMotionBlur = document.getElementById("opt-motion-blur") as HTMLInputElement | null;
 const optAirParticles = document.getElementById("opt-air-particles") as HTMLInputElement | null;
+const optAntialias = document.getElementById("opt-antialias") as HTMLInputElement | null;
 const optManualGears = document.getElementById("opt-manual-gears") as HTMLInputElement | null;
 const optEngineSound = document.getElementById("opt-engine-sound") as HTMLInputElement | null;
 const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputElement | null;
@@ -5966,6 +5971,9 @@ function toggleOptions(open: boolean): void {
     if (optAirParticles) {
       optAirParticles.checked = settings.airParticles;
     }
+    if (optAntialias) {
+      optAntialias.checked = settings.antialias;
+    }
     if (optManualGears) {
       optManualGears.checked = settings.manualGears;
     }
@@ -6032,6 +6040,11 @@ optAirParticles?.addEventListener("change", () => {
   settings.airParticles = optAirParticles.checked;
   saveSettings();
   airParticles.setEnabled(settings.airParticles);
+});
+// El context de WebGL no es pot canviar en calent: el canvi val a la pròxima càrrega.
+optAntialias?.addEventListener("change", () => {
+  settings.antialias = optAntialias.checked;
+  saveSettings();
 });
 optManualGears?.addEventListener("change", () => {
   settings.manualGears = optManualGears.checked;
