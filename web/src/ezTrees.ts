@@ -71,7 +71,7 @@ let leafMat: THREE.MeshStandardMaterial | null = null;
  * - un frec de cada ram (`uv.y`), només a les fulles.
  * L'amplitud del balanceig creix amb el quadrat de l'alçada. Un arbre de `WIND_REF_H_M` es mou
  * `WIND_BEND_M`; un chopo de 22 m, uns 5 m a la capçada, i un de 26 m encara més. `uWind*` a 0
- * és l'opció «Vent a les fulles» apagada. El sentit és el del vent dels núvols (`WIND` de sky.ts).
+ * és l'opció «Vent a les fulles» apagada. El sentit és el del vent dels núvols (`CLOUD_WIND` de sky.ts).
  */
 const WIND_AMP_M = 0.22;
 const WIND_BEND_M = 0.4;

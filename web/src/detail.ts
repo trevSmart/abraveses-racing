@@ -46,9 +46,11 @@ export type DetailOptions = {
   /** Envelliment segons el material. Vol `installHouseHide`, que declara l'atribut `houseId`. */
   weather?: WeatherKind;
   /** Peces per repetició de la textura: cada peça pren al shader un to que no es repeteix. */
-  grid?: { cols: number; rows: number; jitter: number };
-  /** Metres de relleu que representa el canal B de la textura (només paret), a prop de la càmera. */
+  grid?: { cols: number; rows: number; jitter: number; stagger?: boolean; shift?: number };
+  /** Metres de relleu que representa el canal B de la textura (paret i teulada), a prop de la càmera. */
   bump?: number;
+  /** Distància (m) on el relleu comença i acaba d'esvair-se. Per defecte [9, 42]. */
+  bumpFade?: [number, number];
 };
 
 type WeatherKind = "plaster" | "brick" | "stone" | "drystone" | "flagstone" | "paving" | "adobe" | "roof";
@@ -184,7 +186,7 @@ function pieceFn(grid: NonNullable<DetailOptions["grid"]>): string {
   return `
 vec2 detPiece(vec2 uv) {
   float row = floor(uv.y * ${f(grid.rows)});
-  float shift = mod(row, 2.0) * 0.5 + (fract(mod(row, ${f(grid.rows)}) * 0.618034) - 0.5) * ${f(grid.jitter)};
+  float shift = ${grid.stagger === false ? "0.0" : "mod(row, 2.0) * 0.5"} + ${f(grid.shift ?? 0)} + (fract(mod(row, ${f(grid.rows)}) * 0.618034) - 0.5) * ${f(grid.jitter)};
   return vec2(floor(uv.x * ${f(grid.cols)} + shift), row);
 }`;
 }
@@ -369,6 +371,7 @@ export function addWorldDetail(material: THREE.Material, opts: DetailOptions): v
       uDetSurf: { value: opts.surface ?? opts.map },
       uDetRelief: { value: opts.relief ?? 1 },
       uDetBump: { value: opts.bump ?? 0 },
+      uDetBumpFade: { value: new THREE.Vector2(...(opts.bumpFade ?? [9, 42])) },
       uDetRows: { value: opts.grid?.rows ?? 1 },
     });
     if (opts.weather) {
@@ -380,7 +383,7 @@ export function addWorldDetail(material: THREE.Material, opts: DetailOptions): v
     const antiTile = opts.antiTile === true && wall;
     const surface = opts.surface !== undefined && opts.mode === "top";
     const weather = opts.weather;
-    const bump = wall && (opts.bump ?? 0) > 0;
+    const bump = (wall || ridge) && (opts.bump ?? 0) > 0;
     // El to de cada peça: la teula el porta sempre; el totxo, on hi ha junta.
     const pieceTone = opts.grid && (weather === "brick" || weather === "roof") ? PIECE_TONE[weather] : "";
     shader.vertexShader = shader.vertexShader
@@ -431,7 +434,7 @@ ${weather === "brick" ? "float detBrickTint = 0.0;" : ""}
 ${weather === "adobe" ? "float gDetAdobe = 0.5;" : ""}
 ${weather === "drystone" || weather === "flagstone" || weather === "paving" ? "float gDetHue = 0.5;" : ""}
 ${weather ? "uniform sampler2D uWeatherMap;\nvarying float vDetGroundH;\nvarying float vDetWear;" : ""}
-${bump ? "uniform float uDetBump;" : ""}
+${bump ? `uniform float uDetBump;\nuniform vec2 uDetBumpFade;${wall ? "" : "\nfloat gDetH = 0.5;\nfloat gDetCut = 0.0;"}` : ""}
 ${opts.grid ? `uniform float uDetRows;${pieceFn(opts.grid)}` : ""}
 uniform sampler2D uDetMap;
 uniform float uDetScale;
@@ -461,6 +464,7 @@ ${surface ? ASPHALT_FNS : ""}`,
   // un mipmap imprecís als quads partits no es nota.
   if (detFade > 0.0) {
     ${antiTile ? WALL_VARIED : SAMPLE[opts.mode]}
+    ${ridge && bump ? "gDetH = texture2D(uDetMap, detUv).b;" : ""}
     ${pieceTone}
     ${weather === "adobe" && wall ? "gDetAdobe = mix(0.5, detMortar, detFade);" : ""}
     ${weather === "drystone" && wall ? "gDetHue = texture2D(uDetMap, detUv).a;" : ""}
@@ -487,7 +491,7 @@ ${surface ? ASPHALT_FNS : ""}`,
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <normal_fragment_begin>",
         `#include <normal_fragment_begin>
-  float detBumpFade = 1.0 - smoothstep(9.0, 42.0, detDist);
+  float detBumpFade = 1.0 - smoothstep(uDetBumpFade.x, uDetBumpFade.y, detDist);
   if (detBumpFade > 0.0) {
     float detBumpH = (gDetH * uDetBump - gDetCut) * detBumpFade;
     vec3 detSx = dFdx(-vViewPosition);
@@ -535,5 +539,5 @@ ${surface ? ASPHALT_FNS : ""}`,
   const second = opts.secondScale ?? 0;
   const surfaceKey = opts.surface !== undefined && opts.mode === "top" ? ":surf" : "";
   material.customProgramCacheKey = () =>
-    `${previousKey}|detail:${opts.mode}${opts.mortar ? ":mortar" : ""}${opts.antiTile ? ":anti" : ""}${second ? `:s${second}` : ""}${surfaceKey}${opts.weather ? `:w-${opts.weather}` : ""}${opts.grid ? `:g${opts.grid.cols}x${opts.grid.rows}x${opts.grid.jitter}` : ""}${opts.bump ? ":bump" : ""}`;
+    `${previousKey}|detail:${opts.mode}${opts.mortar ? ":mortar" : ""}${opts.antiTile ? ":anti" : ""}${second ? `:s${second}` : ""}${surfaceKey}${opts.weather ? `:w-${opts.weather}` : ""}${opts.grid ? `:g${opts.grid.cols}x${opts.grid.rows}x${opts.grid.jitter}` : ""}${opts.bump ? ":bump" : ""}${opts.grid?.stagger === false ? ":cols" : ""}`;
 }
