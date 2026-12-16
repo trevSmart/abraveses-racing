@@ -23,8 +23,9 @@ Zamora). El món surt de dades obertes: OpenStreetMap, MDT de l'IGN, ortofoto PN
     irregular (lloses poligonals de colors barrejats amb junta de ciment); si conté `stone`, la de pedra;
     si no, la d'arrebossat;
   - `roof*` porta el color mitjà de teula de l'ortofoto al color de vèrtex (sense projectar la
-    foto, amb el contrast ampliat per `_grade_tile`) i un detall de teula alineat segons la normal
-    de cada vessant; `roofs_fibro` i `roofs_metal` porten planxa ondulada en lloc de teula;
+    foto, amb el contrast ampliat per `_grade_tile`) i un detall de teula àrab alineat segons la
+    normal de cada vessant, amb relleu al shader (vegeu «Teulades al joc»); `roofs_fibro` i
+    `roofs_metal` porten planxa ondulada en lloc de teula;
   - `prop*` són detalls sense col·lisió, i `prop_windows` és el vidre.
 - **Imperfeccions de parets i teulades** (`web/src/detail.ts`): es calculen al shader en
   coordenades del món, perquè no es repeteixin: to de cada totxo i teula, taques, regalims,
@@ -84,7 +85,9 @@ necessita.
 | `.claude/skills/casa-a-mida/` | **skill** amb el procediment complet i les lliçons per fer l'anàlisi detallada d'una casa |
 | `tools/mapgen/church.py`, `hermitage.py` | models propis de l'església i l'ermita |
 | `web/src/main.ts` | joc: càrrega del món, materials, física, HUD, minimapa, mode dev |
+| `web/src/roofTiles.ts` | **teules en 3D a les vores** de les teulades (opció «Teulades: Detallades», vegeu «Teulades al joc») |
 | `web/src/vehicle.ts` | física del cotxe i caixa de 4 marxes (automàtica, o manual amb l'opció del menú: E/Q) |
+| `web/src/sky.ts` | **cel**: atmosfera física (Rayleigh, Mie i ozó, LUT calculada en arrencar), cúmuls volumètrics amb raymarching a 1/4 de resolució i acumulació temporal, sol i lens flare; la boira de tots els materials pren el color de la mateixa LUT. Opció «Moment del dia» (matí, mig matí, tarda, capvespre; fixos, amb el sol real del juliol): `TIME_OF_DAY` de `main.ts` dona el sol, la llum i el cel de cadascun, i `Sky.setLook` recalcula la LUT en calent. `?clouds=off` treu els núvols (per comparar-ne el cost, ~1 ms) |
 | `web/src/speedometer.ts` | velocímetre d'agulla del HUD: km/h, anell de voltes i marxa |
 | `web/src/engineAudio.ts` | so del motor, sintetitzat amb Web Audio segons les voltes i el gas (sense fitxers de so) |
 | `web/src/touchControls.ts` | controls tàctils per al mòbil (l'HTML i el CSS són a `web/index.html`) |
@@ -502,6 +505,23 @@ Es manté el que no es veu des de dalt (ràfec, frontal).
 - `wings` només funciona si la planta té un vèrtex entrant (el registre avisa «teulada per ales»).
 - Per comparar, posa la càmera del joc a la vertical amb la mateixa escala que Google Maps a
   zoom 20 (0,111 m/px): el sol ve del sud, així que el vessant nord surt fosc.
+
+### Teulades al joc
+
+- **Relleu** (sempre): la textura de teula (`roofTileDetail` de `textures.ts`) és teula àrab en
+  columnes, un canal cada 0,36 m i una cobertora al mig, en filades de 0,42 m. El canal B n'és
+  l'alçada, i el `bump` de `detail.ts` (el mateix de les parets) en pertorba la normal fins a 90 m.
+  Les mides són a `ARABIC_TILE`.
+- **Opció «Teulades»** (Gràfics): «Bàsiques» és només el relleu, i és el valor per defecte al mòbil.
+  «Detallades» hi afegeix teules de debò on es veu el perfil (`roofTiles.ts`): l'última filada del
+  ràfec (canals i cobertores, a les mateixes columnes que la textura), una filera de cobertores als
+  cantells, i teules de carener al carener i a les llimes. Les vores surten de les arestes de la
+  malla `roofs` en carregar (no cal regenerar el món): ~142.000 teules a tot el mapa, en cel·les de
+  24 m, i només es dibuixen les que són a menys de 80 m de la càmera (3 `InstancedMesh`).
+- L'escala de qualitat automàtica només en treu: a l'esglaó 1 les teules de les vores no fan ombra,
+  i al 2 arriben fins a 40 m.
+- El 2026-12-16, en un Mac, «Detallades» afegia ~0,75 M de triangles (amb l'ombra) i el joc es
+  quedava a 60 FPS. Un tercer nivell («Màximes», paral·laxi a prop) queda pendent.
 
 ## Voreres (`sidewalks.yaml`)
 

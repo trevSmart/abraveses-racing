@@ -963,8 +963,9 @@ export function adobeDetail(): THREE.DataTexture {
 
 /** Filades i peces per repetició del totxo, també per al shader (vegeu `grid` a detail.ts). */
 export const BRICK_GRID = { cols: 9, rows: 22, jitter: 0.12 };
-/** Teules per repetició: u = al llarg del carener, v = pendent avall. */
-export const ROOF_TILE_GRID = { cols: 8, rows: 4, jitter: 0 };
+/** Teules per repetició (canals i cobertores, en columnes): u = al llarg del carener, v = pendent.
+ * La primera peça (canal) és centrada a u = 0: el shader la desplaça mitja peça. */
+export const ROOF_TILE_GRID = { cols: 8, rows: 3, jitter: 0, stagger: false, shift: 0.5 };
 
 /** Paret de totxo a trencajunt, feta de peces desiguals. R = gra de la peça (el to de cada totxo el
  * posa el shader, perquè no es repeteixi); G = màscara de la junta de morter, que el shader pinta
@@ -1082,30 +1083,76 @@ export function weatherMap(): THREE.DataTexture {
   return finishTexture(new THREE.DataTexture(data, size, size), false);
 }
 
-/** Teula àrab: canals arrodonits (ombrejat cilíndric), cavalcaments foscos i teules desiguals.
- * u = al llarg del carener (8 canals), v = pendent avall (4 filades). Repetició ~1,6 × 1,4 m. */
+/** Teula àrab, en metres: la textura de detall i les teules en 3D de les vores (roofTiles.ts) en
+ * comparteixen les mides, perquè les teules de debò caiguin sobre les columnes de la textura. Al
+ * llarg del carener, un canal cada `pitchM` (centrat a u = k · pitchM, amb u = la coordenada del
+ * món sobre el carener, com a `detail.ts`) i una cobertora al mig de cada dos canals. */
+export const ARABIC_TILE = {
+  /** Repetició de la textura al llarg del carener (m): 4 parelles de canal i cobertora. */
+  scaleM: 1.44,
+  pairs: 4,
+  /** Filades per repetició; pendent avall la repetició fa `scaleM · 0,875` (detail.ts): 1,26 m. */
+  rows: 3,
+  pitchM: 0.36,
+  /** Filada vista (m). */
+  rowM: 0.42,
+  /** Llargada de cada teula: cavalca la de sota uns 8 cm. */
+  lengthM: 0.5,
+  /** Canal: radi de la corba i mitja amplada. */
+  canalR: 0.15,
+  canalHalfW: 0.12,
+  /** Cobertora: radi a dalt i a baix (és cònica), i alçada on recolza sobre els canals. */
+  coverR0: 0.07,
+  coverR1: 0.085,
+  coverBase: 0.04,
+  /** La punta de baix de cada teula s'aixeca sobre el cap de la de sota. */
+  liftM: 0.02,
+  /** Relleu màxim (m): el canal B de la textura hi va de 0 a 1. */
+  reliefM: 0.15,
+};
+
+/** Alçada de la teula àrab (m, sobre el fons del canal) en un punt del vessant. `vDown`: metres
+ * pendent avall dins de la filada. */
+function arabicTileHeight(u: number, vDown: number): { h: number; cover: boolean; gap: boolean; ty: number } {
+  const T = ARABIC_TILE;
+  const fu = ((u % T.pitchM) + T.pitchM) % T.pitchM;
+  const duCanal = Math.min(fu, T.pitchM - fu);
+  const duCover = T.pitchM / 2 - duCanal;
+  const fv = vDown / T.rowM;
+  const ty = fv - Math.floor(fv); // 0 = cap de dalt de la teula, 1 = punta de baix
+  const canalDepth = T.canalR - Math.sqrt(T.canalR ** 2 - T.canalHalfW ** 2);
+  const hc = duCanal <= T.canalHalfW ? T.canalR - Math.sqrt(T.canalR ** 2 - duCanal ** 2) : canalDepth;
+  const r = T.coverR0 + (T.coverR1 - T.coverR0) * ty;
+  const hb = duCover < r ? T.coverBase + Math.sqrt(r * r - duCover * duCover) : -1;
+  const cover = hb > hc;
+  return { h: Math.max(hc, hb) + T.liftM * ty, cover, gap: !cover && duCover < r + 0.012, ty };
+}
+
+/** Teula àrab: canals i cobertores en columnes (sense trencajunt), amb el cavalcament de cada
+ * filada. R = to (un ombrejat suau, perquè de lluny, sense relleu, encara es llegeixi la teula);
+ * B = alçada, per al relleu del shader (`bump` de detail.ts). El to de cada teula el posa el shader.
+ * u = al llarg del carener, v = pendent amunt (com `ridgeUv` de detail.ts). */
 export function roofTileDetail(): THREE.DataTexture {
-  const size = DETAIL_SIZE;
-  const { cols, rows } = ROOF_TILE_GRID;
-  const rng = mulberry32(61);
-  const tone = Array.from({ length: cols * rows }, () => 0.85 + rng() * 0.3);
+  const size = DETAIL_SIZE * 2;
+  const T = ARABIC_TILE;
+  const vRepeat = T.scaleM * 0.875;
   const noise = fbm(size, 64, 2, 62);
-  const v = new Float32Array(size * size);
+  const tone = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  const zero = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
-    const fr = (y / size) * rows;
-    const row = Math.floor(fr);
-    const ty = fr - row;
+    const vDown = (1 - (y + 0.5) / size) * vRepeat;
     for (let x = 0; x < size; x++) {
-      // Les filades alternes es desplacen mitja teula, com quan es col·loquen.
-      const fc = (x / size) * cols + (row % 2) * 0.5;
-      const col = Math.floor(fc) % cols;
-      const tx = fc - Math.floor(fc);
-      const shade = 0.35 + 0.65 * Math.sin(Math.PI * tx); // canal: fosc a les vores, clar al llom
-      const overlap = ty < 0.12 ? 0.55 + ty * 3.5 : 1; // ombra on la teula de dalt cavalca
-      v[y * size + x] = shade * overlap * tone[row * cols + col] * (0.9 + noise[y * size + x] * 0.2);
+      const t = arabicTileHeight(((x + 0.5) / size) * T.scaleM, vDown);
+      const i = y * size + x;
+      const rel = t.h / T.reliefM;
+      // Lloms clars, canals i escletxes més fosques, i l'ombra del cap de la teula de dalt.
+      const overlap = t.ty < 0.1 ? 0.7 + t.ty * 3 : 1;
+      tone[i] = (0.62 + 0.38 * rel) * overlap * (t.gap ? 0.75 : 1) * (0.92 + noise[i] * 0.16);
+      height[i] = Math.min(1, rel);
     }
   }
-  return grayTexture(size, normalizeDetail(v, 0.22));
+  return detailWithHeight(size, normalizeDetail(tone, 0.18), zero, height);
 }
 
 /** Planxa ondulada (fibrociment, xapa): costelles al llarg del pendent. u = al llarg del carener,

@@ -31,15 +31,17 @@ import {
   adobeDetail,
   BRICK_GRID,
   ROOF_TILE_GRID,
+  ARABIC_TILE,
   weatherMap,
   tyreMap,
   tyreSidewallMap,
   windowGlassMap,
 } from "./textures";
 import { Autopilot } from "./autopilot";
+import { RoofEdgeTiles } from "./roofTiles";
 import { AirParticles } from "./airParticles";
 import { CraneFlocks } from "./birds";
-import { Sky, SUN_VISUAL_ELEVATION_DEG, sunDirection } from "./sky";
+import { Sky, type SkyLook, sunDirection } from "./sky";
 import { EngineAudio } from "./engineAudio";
 import { Speedometer } from "./speedometer";
 import { engineLoad, newGearbox, R12, resetGearbox, shiftGear, stepGearbox, stepSpeed, stepSteer, turnRadius, yawRate } from "./vehicle";
@@ -153,10 +155,109 @@ type Settings = {
   foliageWind: boolean;
   /** Gràfics: fins on els arbres són d'ez-tree en 3D (m). */
   treeDetailM: number;
+  /** Gràfics: teulades. «basic»: relleu de teula al shader; «detailed»: a més, teules en 3D al
+   * ràfec, als cantells i al carener, a prop de la càmera (roofTiles.ts). */
+  roofDetail: RoofDetail;
   /** Gràfics: sostre de fotogrames per segon (0 = sense límit). */
   fpsCap: number;
+  /** Gràfics: moment del dia (posició del sol, cel i llum). Fix: el dia no avança. */
+  timeOfDay: TimeOfDay;
 };
 const SETTINGS_KEY = "abraveses-racing.settings";
+type RoofDetail = "basic" | "detailed";
+
+type TimeOfDay = "morning" | "midMorning" | "afternoon" | "dusk";
+/**
+ * Moments del dia fixos, amb el sol real d'Abraveses (41,99° N, 5,90° O) el 15 de juliol, en hora
+ * oficial (CEST), calculat amb l'algorisme de la NOAA: surt a les 7:00 pel rumb 59° i es pon a les
+ * 21:58 pel 301°; al migdia solar (14:30) és al sud a 70°, no es veuria mai des de la càmera i
+ * no s'hi ofereix. `azimuthDeg` és el rumb des del nord. El sol que es veu
+ * (`visibleElevationDeg`) pot ser més baix que la llum (`lightElevationDeg`): al mig matí, així surt
+ * dins del pla de la càmera de persecució sense que les ombres s'allarguin tant que enfosqueixin els
+ * carrers (a 34°, l'ombra del cotxe era una taca negra que tapava el carrer). Els valors del cel
+ * (exposició, calitja, balanç de blancs) s'han triat calculant el color de pantalla del zenit i de
+ * l'horitzó. El mig matí és el cel i la llum de sempre del joc.
+ */
+const TIME_OF_DAY: Record<
+  TimeOfDay,
+  {
+    azimuthDeg: number;
+    visibleElevationDeg: number;
+    lightElevationDeg: number;
+    exposure: number;
+    haze: number;
+    whiteBalance: [number, number, number];
+    sun: [number, number];
+    ambient: [number, number];
+    hemi: [number, number, number];
+  }
+> = {
+  // 9:30: rumb 82,9°, 25,3° d'alçada.
+  morning: {
+    azimuthDeg: 82.9,
+    visibleElevationDeg: 18,
+    lightElevationDeg: 25.3,
+    exposure: 1.0,
+    haze: 0.8,
+    whiteBalance: [0.8, 0.94, 1.22],
+    sun: [0xfff0dc, 1.0],
+    ambient: [0xf2eee6, 0.46],
+    hemi: [0xd2e0ec, 0xc2a06c, 0.6],
+  },
+  // Cap a les 12:00 (real: rumb 111°, 53°), amb la llum una mica més baixa.
+  midMorning: {
+    azimuthDeg: 116.565,
+    visibleElevationDeg: 11,
+    lightElevationDeg: 46,
+    exposure: 0.9,
+    haze: 0.7,
+    whiteBalance: [0.78, 0.94, 1.24],
+    sun: [0xfff6e8, 1.08],
+    ambient: [0xf6f0e4, 0.5],
+    hemi: [0xd5e2ea, 0xc9a56c, 0.62],
+  },
+  // 18:30: rumb 267,5°, 36,2° d'alçada.
+  afternoon: {
+    azimuthDeg: 267.5,
+    visibleElevationDeg: 18,
+    lightElevationDeg: 36.2,
+    exposure: 1.0,
+    haze: 0.8,
+    whiteBalance: [0.8, 0.94, 1.22],
+    sun: [0xffecd2, 1.02],
+    ambient: [0xf6eee0, 0.46],
+    hemi: [0xd5dde6, 0xc9a46a, 0.6],
+  },
+  // 21:15, hora daurada: rumb 293,5°, 6,3° d'alçada. Més baix, l'horitzó de l'altra banda es
+  // tornava d'un groc intens.
+  dusk: {
+    azimuthDeg: 293.5,
+    visibleElevationDeg: 6.3,
+    lightElevationDeg: 6.3,
+    exposure: 1.4,
+    haze: 1.0,
+    whiteBalance: [0.86, 0.95, 1.16],
+    sun: [0xffb46e, 0.85],
+    ambient: [0xe8dccf, 0.34],
+    hemi: [0xaebcd4, 0x9c7c58, 0.45],
+  },
+};
+
+/** Direcció del sol (vector del món: x = est, z = sud) a partir del rumb i l'elevació. */
+function sunFromAzimuth(azimuthDeg: number, elevationDeg: number): THREE.Vector3 {
+  const az = THREE.MathUtils.degToRad(azimuthDeg);
+  return sunDirection(Math.sin(az), -Math.cos(az), elevationDeg);
+}
+
+function skyLook(t: (typeof TIME_OF_DAY)[TimeOfDay]): SkyLook {
+  return {
+    sunDir: sunFromAzimuth(t.azimuthDeg, t.visibleElevationDeg),
+    lightDir: sunFromAzimuth(t.azimuthDeg, t.lightElevationDeg),
+    exposure: t.exposure,
+    haze: t.haze,
+    whiteBalance: t.whiteBalance,
+  };
+}
 
 function loadSettings(): Settings {
   const defaults: Settings = {
@@ -174,11 +275,21 @@ function loadSettings(): Settings {
     foliageWind: true,
     // Al mòbil, menys arbres detallats.
     treeDetailM: window.matchMedia("(pointer: coarse)").matches ? 70 : 150,
+    // Al mòbil, sense teules 3D a les vores.
+    roofDetail: window.matchMedia("(pointer: coarse)").matches ? "basic" : "detailed",
     fpsCap: 60,
+    timeOfDay: "midMorning",
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<Settings>) } : defaults;
+    const loaded: Settings = raw ? { ...defaults, ...(JSON.parse(raw) as Partial<Settings>) } : defaults;
+    if (!(loaded.timeOfDay in TIME_OF_DAY)) {
+      loaded.timeOfDay = defaults.timeOfDay;
+    }
+    if (loaded.roofDetail !== "basic" && loaded.roofDetail !== "detailed") {
+      loaded.roofDetail = defaults.roofDetail;
+    }
+    return loaded;
   } catch {
     return defaults;
   }
@@ -211,10 +322,7 @@ const scene = new THREE.Scene();
 const SKY = 0xd2e3f0;
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 90, 480);
-// El sol que es veu al cel és més baix que la llum: així surt dins del pla de la càmera de
-// persecució sense que les ombres s'allarguin tant que enfosqueixin els carrers.
-const SUN_AZIMUTH = { x: 80, z: 40 };
-const sky = new Sky(sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG), DETAIL_LAYER);
+const sky = new Sky(skyLook(TIME_OF_DAY[settings.timeOfDay]), DETAIL_LAYER);
 scene.add(sky.dome);
 const craneFlocks = new CraneFlocks(scene);
 
@@ -231,7 +339,7 @@ camera.layers.enable(DETAIL_LAYER);
 const airParticles = new AirParticles(
   scene,
   camera,
-  sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG),
+  sky.visibleSunDir,
   DETAIL_LAYER,
 );
 airParticles.setEnabled(settings.airParticles);
@@ -259,23 +367,24 @@ renderer.domElement.addEventListener("pointerdown", () => {
 // L'ombra oberta ve del rebot, no d'apujar el sol. Una paret vertical rep la meitat del cel i
 // la meitat del terra: el blau i l'herba la pintaven de formigó. Aquí el cel és pàl·lid i el
 // terra és pols i calç, que és el que es reflecteix als carrers.
-scene.add(new THREE.AmbientLight(0xf6f0e4, 0.5));
-scene.add(new THREE.HemisphereLight(0xd5e2ea, 0xc9a56c, 0.62));
+const ambientLight = new THREE.AmbientLight(0xf6f0e4, 0.5);
+const hemiLight = new THREE.HemisphereLight(0xd5e2ea, 0xc9a56c, 0.62);
+scene.add(ambientLight, hemiLight);
 // El mapa d'ombres segueix el cotxe, desplaçat cap on mira la càmera (vegeu followSun).
 // La caixa fa els mateixos 100 m que abans (2048 px, ~5 cm per texel; 1024 si el fotograma
 // no hi cap, vegeu l'escala de qualitat): eixamplar-la omplia el mapa amb les choperes i es
 // menjava els FPS. En canvi, posar-la més endavant fa que els arbres que es veuen davant hi
 // entrin sense dibuixar-ne més.
-// 46° i no 34°: a 34° l'ombra del cotxe era una taca negra que tapava el carrer. El disc
-// del cel continua baix (SUN_VISUAL_ELEVATION_DEG) perquè surti al pla de la càmera.
-const SUN_OFFSET = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, 46).multiplyScalar(160);
+// La llum ve de `lightElevationDeg` del moment del dia (vegeu TIME_OF_DAY), i la caixa de l'ombra
+// se situa a 160 m en aquesta direcció.
+const SUN_OFFSET = new THREE.Vector3();
 const SHADOW_HALF_M = 50;
 const SHADOW_AHEAD_M = 30;
 const SHADOW_MAP_FULL = 2048;
 const SHADOW_MAP_TIGHT = 1024;
-const SUN_INTENSITY = 1.08;
-const sun = new THREE.DirectionalLight(0xfff6e8, SUN_INTENSITY);
-sun.position.copy(SUN_OFFSET);
+/** Intensitat del sol sense núvols al davant (la del moment del dia). */
+let sunIntensity = 1;
+const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(SHADOW_MAP_FULL, SHADOW_MAP_FULL);
 sun.shadow.camera.near = 1;
@@ -292,6 +401,25 @@ sun.shadow.normalBias = 0.025;
 sun.shadow.radius = 3.4;
 scene.add(sun);
 scene.add(sun.target);
+
+/** Aplica un moment del dia: cel, sol (direcció, color i intensitat), llum ambient i ombra. */
+function applyTimeOfDay(name: TimeOfDay): void {
+  const t = TIME_OF_DAY[name];
+  const look = skyLook(t);
+  sky.setLook(look);
+  airParticles.setSunDirection(sky.visibleSunDir);
+  SUN_OFFSET.copy(look.lightDir).multiplyScalar(160);
+  sun.position.copy(SUN_OFFSET);
+  sun.color.setHex(t.sun[0]);
+  sunIntensity = t.sun[1];
+  sun.intensity = sunIntensity;
+  ambientLight.color.setHex(t.ambient[0]);
+  ambientLight.intensity = t.ambient[1];
+  hemiLight.color.setHex(t.hemi[0]);
+  hemiLight.groundColor.setHex(t.hemi[1]);
+  hemiLight.intensity = t.hemi[2];
+}
+applyTimeOfDay(settings.timeOfDay);
 
 // L'escena i el món no es mouen: amb matrixAutoUpdate, three.js forçaria a recalcular la matriu de
 // cada objecte estàtic a cada render (principal i minimapa), encara que estiguin congelats.
@@ -830,7 +958,19 @@ function sharedTerrainMaterials(): { ground: THREE.MeshStandardMaterial; roof: T
     // L'ortofoto (17–44 cm/px) es veu borrosa de prop: gra de terra a escala real; les teules no
     // porten la foto projectada, només el to mitjà de l'ortofoto al color de vèrtex.
     addWorldDetail(ground, { map: detailTextures.ground, mode: "top", scaleM: 3, strength: 0.85, secondScale: 0.11, fade: [45, 170] });
-    addWorldDetail(roof, { map: detailTextures.roofTiles, mode: "ridge", scaleM: 1.6, strength: 0.9, fade: [35, 140], weather: "roof", grid: ROOF_TILE_GRID });
+    // Relleu de teula àrab al shader (canals i cobertores) a tots els nivells de «Teulades»; a
+    // «Detallades», a més, teules de debò a les vores (roofTiles.ts).
+    addWorldDetail(roof, {
+      map: detailTextures.roofTiles,
+      mode: "ridge",
+      scaleM: ARABIC_TILE.scaleM,
+      strength: 0.9,
+      fade: [35, 140],
+      weather: "roof",
+      grid: ROOF_TILE_GRID,
+      bump: ARABIC_TILE.reliefM,
+      bumpFade: [25, 90],
+    });
     installHouseHide(roof);
     // La teula de l'ortofoto, il·luminada, sortia taronja de cartell. Una mica menys de saturació.
     gradeVillageAlbedo(roof, 0.86, [1.02, 0.97, 0.9]);
@@ -938,7 +1078,7 @@ function createWindowGlassMaterial(sunDir: THREE.Vector3): THREE.MeshStandardMat
     metalness: 0.08,
   });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uWinSun = { value: sunDir.clone() };
+    shader.uniforms.uWinSun = { value: sunDir };
     shader.uniforms.uWinSky = { value: new THREE.Color(0xc8dff0) };
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
@@ -2022,7 +2162,8 @@ float clFbm(vec2 p) {
   return material;
 }
 
-const worldSunDir = sunDirection(SUN_AZIMUTH.x, SUN_AZIMUTH.z, SUN_VISUAL_ELEVATION_DEG);
+/** El mateix vector que el sol del cel: el moment del dia el canvia i els vidres el segueixen. */
+const worldSunDir = sky.visibleSunDir;
 /**
  * Cables elèctrics (`prop_wires`, de poles.py). Opacs, de lluny el rasteritzat els engruixia fins a
  * un píxel sencer i es llegien com ratlles negres contra el cel. Ara són semitransparents i
@@ -3295,9 +3436,17 @@ async function loadHouseCards(): Promise<void> {
 }
 
 const shadowLook = new THREE.Vector3();
+const shadowCenter = new THREE.Vector3();
+const lightX = new THREE.Vector3();
+const lightY = new THREE.Vector3();
+const lightZ = new THREE.Vector3();
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
 /** El mapa d'ombres segueix el cotxe, una mica endavant d'on mira la càmera, i ajustat a la
- * mida del texel perquè les vores no tremolin. */
+ * mida del texel perquè les vores no tremolin. L'ajust es fa en els eixos de la càmera de la
+ * llum (els mateixos que el `lookAt` de three), no en X/Z del món: amb el sol baix del capvespre
+ * els texels queden de biaix i estirats, i arrodonir en el món (sense l'alçada) movia la caixa
+ * fraccions de texel a cada fotograma: les ombres tremolaven mentre el cotxe anava. */
 function followSun(): void {
   const texel = (2 * SHADOW_HALF_M) / sun.shadow.mapSize.x;
   camera.getWorldDirection(shadowLook);
@@ -3307,9 +3456,25 @@ function followSun(): void {
   } else {
     shadowLook.normalize();
   }
-  const x = Math.round((kart.position.x + shadowLook.x * SHADOW_AHEAD_M) / texel) * texel;
-  const z = Math.round((kart.position.z + shadowLook.z * SHADOW_AHEAD_M) / texel) * texel;
-  const y = kart.position.y;
+  shadowCenter.set(
+    kart.position.x + shadowLook.x * SHADOW_AHEAD_M,
+    kart.position.y,
+    kart.position.z + shadowLook.z * SHADOW_AHEAD_M,
+  );
+  // Base de la càmera de la llum: Z cap al sol, X i Y al pla del mapa d'ombres.
+  lightZ.copy(SUN_OFFSET).normalize();
+  lightX.crossVectors(WORLD_UP, lightZ);
+  if (lightX.lengthSq() < 1e-8) {
+    lightX.set(1, 0, 0);
+  } else {
+    lightX.normalize();
+  }
+  lightY.crossVectors(lightZ, lightX);
+  const a = Math.round(shadowCenter.dot(lightX) / texel) * texel;
+  const b = Math.round(shadowCenter.dot(lightY) / texel) * texel;
+  const d = shadowCenter.dot(lightZ);
+  shadowCenter.copy(lightX).multiplyScalar(a).addScaledVector(lightY, b).addScaledVector(lightZ, d);
+  const { x, y, z } = shadowCenter;
   sun.target.position.set(x, y, z);
   sun.position.set(x + SUN_OFFSET.x, y + SUN_OFFSET.y, z + SUN_OFFSET.z);
   sun.target.updateMatrixWorld();
@@ -3336,10 +3501,48 @@ async function loadWorld(): Promise<void> {
   prepareDevTint(world);
   worldRoot.add(world);
   world.updateMatrixWorld(true);
+  buildRoofEdgeTiles(world);
   bakeGroundHeights(world);
   freezeStatic(world);
   indexGroundMeshes();
   advanceLoading(0.12);
+}
+
+/** Teules en 3D a les vores de les teulades (opció «Teulades: Detallades»). */
+let roofEdgeTiles: RoofEdgeTiles | null = null;
+const ROOF_EDGE_M = 80;
+/** A l'esglaó de qualitat més baix, les teules de les vores arriben menys lluny. */
+const ROOF_EDGE_TIGHT_M = 40;
+
+function buildRoofEdgeTiles(root: THREE.Object3D): void {
+  const tileRoofs: THREE.Mesh[] = [];
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    const name = mesh.name.toLowerCase();
+    if (mesh.isMesh && name.startsWith("roof") && !name.includes("fibro") && !name.includes("metal")) {
+      tileRoofs.push(mesh);
+    }
+  });
+  if (!tileRoofs.length) {
+    return;
+  }
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
+  installHouseHide(material);
+  // El mateix retoc de color que el pla de la teulada, perquè les teules de la vora hi lliguin.
+  gradeVillageAlbedo(material, 0.86, [1.02, 0.97, 0.9]);
+  roofEdgeTiles = new RoofEdgeTiles(tileRoofs, material);
+  scene.add(roofEdgeTiles.group);
+  applyRoofDetail();
+}
+
+/** Aplica l'opció «Teulades» i l'esglaó de qualitat (que només en pot treure, mai afegir-ne). */
+function applyRoofDetail(): void {
+  if (!roofEdgeTiles) {
+    return;
+  }
+  roofEdgeTiles.setEnabled(settings.roofDetail === "detailed");
+  roofEdgeTiles.setRange(qualityRung >= 2 ? ROOF_EDGE_TIGHT_M : ROOF_EDGE_M);
+  roofEdgeTiles.setCastShadow(qualityRung < 1);
 }
 
 /** Alçada del terreny per al shader de les parets (brutícia i humitat a tocar de terra). Les malles
@@ -5666,7 +5869,9 @@ const optEngineSound = document.getElementById("opt-engine-sound") as HTMLInputE
 const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputElement | null;
 const optFoliageWind = document.getElementById("opt-foliage-wind") as HTMLInputElement | null;
 const optTreeDetail = document.getElementById("opt-tree-detail") as HTMLSelectElement | null;
+const optRoofDetail = document.getElementById("opt-roof-detail") as HTMLSelectElement | null;
 const optFpsCap = document.getElementById("opt-fps-cap") as HTMLSelectElement | null;
+const optTimeOfDay = document.getElementById("opt-time-of-day") as HTMLSelectElement | null;
 let optionsOpen = false;
 /** Fotograma congelat sota el modal: sense `preserveDrawingBuffer` el llenç es buida si no es torna a pintar. */
 let optionsFreeze: HTMLCanvasElement | null = null;
@@ -5776,8 +5981,14 @@ function toggleOptions(open: boolean): void {
     if (optTreeDetail) {
       optTreeDetail.value = String(settings.treeDetailM);
     }
+    if (optRoofDetail) {
+      optRoofDetail.value = settings.roofDetail;
+    }
     if (optFpsCap) {
       optFpsCap.value = String(settings.fpsCap);
+    }
+    if (optTimeOfDay) {
+      optTimeOfDay.value = settings.timeOfDay;
     }
     optionTabs.find((t) => t.getAttribute("aria-selected") === "true")?.focus();
   } else {
@@ -5843,6 +6054,11 @@ optFoliageWind?.addEventListener("change", () => {
   saveSettings();
   setLeafWind(settings.foliageWind);
 });
+optRoofDetail?.addEventListener("change", () => {
+  settings.roofDetail = optRoofDetail.value === "basic" ? "basic" : "detailed";
+  saveSettings();
+  applyRoofDetail();
+});
 optTreeDetail?.addEventListener("change", () => {
   settings.treeDetailM = Number(optTreeDetail.value);
   saveSettings();
@@ -5856,6 +6072,15 @@ optFpsCap?.addEventListener("change", () => {
   refreshMs = frameCapMs || 1000 / 120;
   // El ritme nou fa unes mostres estranyes: la resolució no s'adapta fins que s'assenta.
   adaptWarmupUntil = performance.now() + ADAPT_WARMUP_MS;
+});
+optTimeOfDay?.addEventListener("change", () => {
+  const value = optTimeOfDay.value as TimeOfDay;
+  if (!(value in TIME_OF_DAY)) {
+    return;
+  }
+  settings.timeOfDay = value;
+  saveSettings();
+  applyTimeOfDay(value);
 });
 optionsModal?.addEventListener("click", (e) => {
   if (e.target === optionsModal) {
@@ -6056,6 +6281,7 @@ function applyQualityRung(rung: number): void {
   }
   qualityRung = next;
   foliageCastsShadow = qualityRung < 1;
+  applyRoofDetail();
   const shadowSize = qualityRung >= 1 ? SHADOW_MAP_TIGHT : SHADOW_MAP_FULL;
   if (sun.shadow.mapSize.x !== shadowSize) {
     sun.shadow.mapSize.set(shadowSize, shadowSize);
@@ -6292,6 +6518,7 @@ function loop(now: number): void {
   } else if (!viewPaused) {
     const workT0 = performance.now();
     update(dt);
+    roofEdgeTiles?.update(camera.position);
     cullByDistance(now);
     updateVegetationFade(now);
     waterTime.value = now / 1000;
@@ -6308,7 +6535,7 @@ function loop(now: number): void {
       waterY: waterOverWheels(kart.position.x, kart.position.y, kart.position.z),
     });
     // Un núvol davant del sol atenua la llum directa (i suavitza les ombres).
-    sun.intensity = SUN_INTENSITY * (1 - 0.4 * sky.cloudOverSun);
+    sun.intensity = sunIntensity * (1 - 0.4 * sky.cloudOverSun);
     presentFrame(now);
     updateHudCoords();
     if (splitView) {
@@ -6328,6 +6555,7 @@ function loop(now: number): void {
 /** Escena, borrós, flare i minimapa. No avança la simulació. */
 function presentFrame(now: number): void {
   hideHouseUniform.value = insideHouseId;
+  sky.renderClouds(renderer, camera);
   renderer.render(scene, camera);
   if (settings.motionBlur) {
     motionBlur.render(renderer, camera, state.speed);
