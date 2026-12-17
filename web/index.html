@@ -67,27 +67,46 @@
       }
       #bigmap-close:hover, #bigmap-zoom button:hover { background: rgba(255,255,255,.28); }
       #options {
-        position: fixed; inset: 0; z-index: 40; background: rgba(8, 10, 12, .55);
+        position: fixed; inset: 0; z-index: 40; background: rgba(6, 8, 10, .6);
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
         display: flex; align-items: center; justify-content: center; padding: 16px;
       }
       #options[hidden] { display: none; }
+      #options:not([hidden]) .panel { animation: options-in .22s ease-out; }
+      @keyframes options-in {
+        from { opacity: 0; transform: translateY(12px) scale(.98); }
+        to { opacity: 1; transform: none; }
+      }
       #options .panel {
-        position: relative; width: min(460px, 100%); background: #1d2126; color: #f2f2f2;
-        border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 16px 50px rgba(0,0,0,.55);
+        position: relative; width: min(500px, 100%);
+        background: linear-gradient(170deg, #2a3038 0%, #1b1f25 60%, #181b20 100%); color: #f2f2f2;
+        border-radius: 18px; padding: 24px 26px 20px; border: 1px solid rgba(255,255,255,.08);
+        box-shadow: 0 24px 70px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
         max-height: calc(100dvh - 32px); overflow-y: auto;
       }
-      #options h2 { font-size: 20px; margin-bottom: 16px; }
+      #options h2 {
+        font-size: 22px; font-weight: 700; letter-spacing: .01em; margin-bottom: 18px; padding-right: 44px;
+      }
+      #options h2::after {
+        content: ""; display: block; width: 44px; height: 4px; border-radius: 2px; margin-top: 8px;
+        background: #f5c518;
+      }
       #options .options-section {
-        margin: 26px 0 10px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.65);
+        display: flex; align-items: center; gap: 10px; margin: 26px 0 12px;
+        font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #f5c518;
+      }
+      #options .options-section::after {
+        content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(245,197,24,.45), transparent);
       }
       #options .options-tabs {
-        display: flex; gap: 4px; margin-bottom: 16px; padding: 4px; border-radius: 10px;
-        background: rgba(255,255,255,.06);
+        display: flex; gap: 4px; margin-bottom: 18px; padding: 5px; border-radius: 12px;
+        background: rgba(0,0,0,.28); box-shadow: inset 0 1px 3px rgba(0,0,0,.35);
       }
       #options .options-tabs button {
-        flex: 1; min-width: 0; padding: 8px 6px; border: 0; border-radius: 7px; background: transparent;
-        color: rgba(255,255,255,.65); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+        flex: 1; min-width: 0; padding: 9px 6px; border: 0; border-radius: 9px; background: transparent;
+        color: rgba(255,255,255,.6); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        transition: background .18s, color .18s, box-shadow .18s;
       }
       /* Quatre pestanyes: en una pantalla estreta, lletra i marge més petits perquè hi cap el text. */
       @media (max-width: 420px) {
@@ -96,8 +115,12 @@
         #options .options-tabs { gap: 2px; }
         #options .options-tabs button { font-size: 12px; padding: 7px 2px; }
       }
-      #options .options-tabs button:hover { color: #f2f2f2; background: rgba(255,255,255,.06); }
-      #options .options-tabs button[aria-selected="true"] { background: #f5c518; color: #1d2126; }
+      #options .options-tabs button:hover { color: #f2f2f2; background: rgba(255,255,255,.07); }
+      #options .options-tabs button[aria-selected="true"] {
+        background: linear-gradient(180deg, #ffd43b, #f5c518); color: #1d2126;
+        box-shadow: 0 2px 10px rgba(245,197,24,.35);
+      }
+      #options .options-tabs button:focus-visible { outline: 2px solid #f5c518; outline-offset: 2px; }
       /* Totes les pestanyes a la mateixa cel·la de la graella: la més llarga dona l'alçada al modal,
          i a les altres hi sobra espai a sota. La pestanya amagada no es veu ni rep el focus. */
       #options .options-tabpanels { display: grid; }
@@ -105,22 +128,39 @@
       #options .options-tabpanel[hidden] { display: block; visibility: hidden; }
       #options .options-tabpanel > .options-section:first-child { margin-top: 0; }
       #options .option select {
-        margin-left: auto; padding: 5px 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
-        background: #2a2f36; color: #f2f2f2; font: inherit; font-size: 14px; cursor: pointer;
+        margin-left: auto; padding: 6px 30px 6px 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px;
+        background: #14171b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f5c518' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center;
+        color: #f2f2f2; font: inherit; font-size: 14px; cursor: pointer; appearance: none; -webkit-appearance: none;
       }
+      #options .option select:focus-visible { outline: 2px solid #f5c518; outline-offset: 1px; }
       #options .option {
-        display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px;
-        background: rgba(255,255,255,.06); cursor: pointer; font-size: 15px;
+        display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 12px;
+        background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.06);
+        cursor: pointer; font-size: 15px; transition: background .15s, border-color .15s, transform .15s;
       }
-      #options .option + .option { margin-top: 12px; }
-      #options .option:hover { background: rgba(255,255,255,.1); }
-      #options input[type=checkbox] { width: 20px; height: 20px; accent-color: #f5c518; cursor: pointer; }
+      #options .option + .option { margin-top: 10px; }
+      #options .option:hover { background: rgba(255,255,255,.08); border-color: rgba(245,197,24,.25); }
+      #options .option:active { transform: scale(.995); }
+      /* Interruptor: la casella es dibuixa com un commutador, amb el botó a la dreta quan està activada. */
+      #options input[type=checkbox] {
+        appearance: none; -webkit-appearance: none; order: 2; margin-left: auto; flex-shrink: 0;
+        width: 42px; height: 24px; border-radius: 999px; background: #3a414b; cursor: pointer; position: relative;
+        transition: background .2s; box-shadow: inset 0 1px 3px rgba(0,0,0,.4);
+      }
+      #options input[type=checkbox]::after {
+        content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+        background: #e9ecef; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .2s;
+      }
+      #options input[type=checkbox]:checked { background: #f5c518; }
+      #options input[type=checkbox]:checked::after { transform: translateX(18px); background: #1d2126; }
+      #options input[type=checkbox]:focus-visible { outline: 2px solid #f5c518; outline-offset: 2px; }
       #options .hint { margin-top: 14px; font-size: 13px; color: rgba(255,255,255,.55); }
       #options-close {
-        position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%;
-        background: rgba(255,255,255,.1); color: #fff; font-size: 22px; line-height: 34px; cursor: pointer;
+        position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 50%;
+        background: rgba(255,255,255,.08); color: #fff; font-size: 22px; line-height: 36px; cursor: pointer;
+        transition: background .15s, transform .15s;
       }
-      #options-close:hover { background: rgba(255,255,255,.22); }
+      #options-close:hover { background: rgba(255,255,255,.2); transform: rotate(90deg); }
       #bigmap-zoom { position: absolute; top: 14px; left: 18px; display: flex; flex-direction: column; gap: 6px; }
       #bigmap-zoom button {
         width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.14);
@@ -458,6 +498,16 @@
               <input type="checkbox" id="opt-hide-street-names" />
               <span data-i18n="opt.hideStreetNames">Amaga els noms dels carrers</span>
             </label>
+            <h3 class="options-section" data-i18n="opt.environment">Entorn</h3>
+            <label class="option">
+              <span data-i18n="opt.timeOfDay">Moment del dia</span>
+              <select id="opt-time-of-day">
+                <option value="morning" data-i18n="opt.morning">Matí</option>
+                <option value="midMorning" data-i18n="opt.midMorning">Mig matí</option>
+                <option value="afternoon" data-i18n="opt.afternoon">Tarda</option>
+                <option value="dusk" data-i18n="opt.dusk">Capvespre</option>
+              </select>
+            </label>
           </div>
           <div class="options-tabpanel" role="tabpanel" id="opt-panel-hud" aria-labelledby="opt-tab-hud" hidden>
             <label class="option">
@@ -511,15 +561,6 @@
               <select id="opt-roof-detail">
                 <option value="basic" data-i18n="opt.roofBasic">Bàsiques</option>
                 <option value="detailed" data-i18n="opt.roofDetailed">Detallades</option>
-              </select>
-            </label>
-            <label class="option">
-              <span data-i18n="opt.timeOfDay">Moment del dia</span>
-              <select id="opt-time-of-day">
-                <option value="morning" data-i18n="opt.morning">Matí</option>
-                <option value="midMorning" data-i18n="opt.midMorning">Mig matí</option>
-                <option value="afternoon" data-i18n="opt.afternoon">Tarda</option>
-                <option value="dusk" data-i18n="opt.dusk">Capvespre</option>
               </select>
             </label>
             <label class="option">

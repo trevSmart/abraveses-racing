@@ -231,18 +231,19 @@ const TIME_OF_DAY: Record<
     ambient: [0xf6eee0, 0.46],
     hemi: [0xd5dde6, 0xc9a46a, 0.6],
   },
-  // 21:15, hora daurada: rumb 293,5°, 6,3° d'alçada. Més baix, l'horitzó de l'altra banda es
-  // tornava d'un groc intens.
+  // 21:15, hora daurada: rumb 293,5°. El sol és just sobre l'horitzó. El balanç de blancs és gairebé
+  // neutre, perquè el cel passi per taronja i corall fins al blau-violeta de dalt (el color el posa la
+  // dispersió de Rayleigh i Mie, no un filtre que ho groguegi tot).
   dusk: {
     azimuthDeg: 293.5,
-    visibleElevationDeg: 6.3,
-    lightElevationDeg: 6.3,
-    exposure: 1.4,
-    haze: 1.0,
-    whiteBalance: [0.86, 0.95, 1.16],
-    sun: [0xffb46e, 0.85],
-    ambient: [0xe8dccf, 0.34],
-    hemi: [0xaebcd4, 0x9c7c58, 0.45],
+    visibleElevationDeg: 3.0,
+    lightElevationDeg: 4.0,
+    exposure: 1.3,
+    haze: 1.2,
+    whiteBalance: [1.0, 0.9, 0.84],
+    sun: [0xff9a5c, 1.0],
+    ambient: [0xf0c0b0, 0.36],
+    hemi: [0xb8b8e0, 0xa8704c, 0.42],
   },
 };
 

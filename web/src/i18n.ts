@@ -55,6 +55,7 @@ const STRINGS = {
   "opt.driving": { ca: "Conducció", es: "Conducción" },
   "opt.sound": { ca: "So", es: "Sonido" },
   "opt.interface": { ca: "Interfície", es: "Interfaz" },
+  "opt.environment": { ca: "Entorn", es: "Entorno" },
   "opt.manualGears": { ca: "Canvi de marxes manual", es: "Cambio de marchas manual" },
   "opt.engineSound": { ca: "So del motor", es: "Sonido del motor" },
   "opt.hideStreetNames": { ca: "Amaga els noms dels carrers", es: "Ocultar los nombres de las calles" },
