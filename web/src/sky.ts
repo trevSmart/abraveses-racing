@@ -69,7 +69,7 @@ const LUT_H = 64;
 const CLOUD_BOTTOM_M = 1400;
 const CLOUD_TOP_M = 3200;
 /** Cobertura mitjana (0–1): cúmuls d'estiu escampats, amb clapes més netes i més carregades. */
-const CLOUD_COVERAGE = 0.38;
+const CLOUD_COVERAGE = 0.44;
 /** Vent dels núvols (m/s, en x i z del món): van cap al sud-oest, com les motes de pols. */
 const CLOUD_WIND = new THREE.Vector2(6, -3.7);
 const NOISE_SIZE = 128;

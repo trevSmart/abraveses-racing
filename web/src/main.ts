@@ -147,6 +147,9 @@ type Settings = {
   hideFps: boolean;
   motionBlur: boolean;
   airParticles: boolean;
+  /** Gràfics: suavitzat de vores (MSAA) del context de WebGL, que només es fixa en carregar la pàgina.
+   * Treu l'aliasing de les reixes i de les persianes fines quan es mou la càmera. */
+  antialias: boolean;
   manualGears: boolean;
   engineSound: boolean;
   /** Gràfics: fulles amb alfa «hash», que deixen veure a través de la copa també de lluny. */
@@ -228,18 +231,19 @@ const TIME_OF_DAY: Record<
     ambient: [0xf6eee0, 0.46],
     hemi: [0xd5dde6, 0xc9a46a, 0.6],
   },
-  // 21:15, hora daurada: rumb 293,5°, 6,3° d'alçada. Més baix, l'horitzó de l'altra banda es
-  // tornava d'un groc intens.
+  // 21:15, hora daurada: rumb 293,5°. El sol és just sobre l'horitzó. El balanç de blancs és gairebé
+  // neutre, perquè el cel passi per taronja i corall fins al blau-violeta de dalt (el color el posa la
+  // dispersió de Rayleigh i Mie, no un filtre que ho groguegi tot).
   dusk: {
     azimuthDeg: 293.5,
-    visibleElevationDeg: 6.3,
-    lightElevationDeg: 6.3,
-    exposure: 1.4,
-    haze: 1.0,
-    whiteBalance: [0.86, 0.95, 1.16],
-    sun: [0xffb46e, 0.85],
-    ambient: [0xe8dccf, 0.34],
-    hemi: [0xaebcd4, 0x9c7c58, 0.45],
+    visibleElevationDeg: 3.0,
+    lightElevationDeg: 4.0,
+    exposure: 1.3,
+    haze: 1.2,
+    whiteBalance: [1.0, 0.9, 0.84],
+    sun: [0xff9a5c, 1.0],
+    ambient: [0xf0c0b0, 0.36],
+    hemi: [0xb8b8e0, 0xa8704c, 0.42],
   },
 };
 
@@ -269,6 +273,7 @@ function loadSettings(): Settings {
     hideFps: false,
     motionBlur: false,
     airParticles: true,
+    antialias: false,
     manualGears: false,
     engineSound: true,
     foliageHash: true,
@@ -344,9 +349,9 @@ const airParticles = new AirParticles(
 );
 airParticles.setEnabled(settings.airParticles);
 const renderer = new THREE.WebGLRenderer({
-  // Sense MSAA ni passada a pantalla completa: a 1,5× ja es busca el refresc de 120 Hz,
-  // i un filtre de vores costava més que pintar el poble.
-  antialias: false,
+  // Per defecte, sense MSAA: a 1,5× ja es busca el refresc de 120 Hz, i les vores costaven més que
+  // pintar el poble. L'opció «Suavitzat de vores» el torna a encendre (cal recarregar la pàgina).
+  antialias: settings.antialias,
   powerPreference: "high-performance",
 });
 renderer.setSize(gameWidth(), window.innerHeight);
@@ -5864,6 +5869,7 @@ const optLanguage = document.getElementById("opt-language") as HTMLSelectElement
 const optHideStreetNames = document.getElementById("opt-hide-street-names") as HTMLInputElement | null;
 const optMotionBlur = document.getElementById("opt-motion-blur") as HTMLInputElement | null;
 const optAirParticles = document.getElementById("opt-air-particles") as HTMLInputElement | null;
+const optAntialias = document.getElementById("opt-antialias") as HTMLInputElement | null;
 const optManualGears = document.getElementById("opt-manual-gears") as HTMLInputElement | null;
 const optEngineSound = document.getElementById("opt-engine-sound") as HTMLInputElement | null;
 const optFoliageHash = document.getElementById("opt-foliage-hash") as HTMLInputElement | null;
@@ -5966,6 +5972,9 @@ function toggleOptions(open: boolean): void {
     if (optAirParticles) {
       optAirParticles.checked = settings.airParticles;
     }
+    if (optAntialias) {
+      optAntialias.checked = settings.antialias;
+    }
     if (optManualGears) {
       optManualGears.checked = settings.manualGears;
     }
@@ -6032,6 +6041,11 @@ optAirParticles?.addEventListener("change", () => {
   settings.airParticles = optAirParticles.checked;
   saveSettings();
   airParticles.setEnabled(settings.airParticles);
+});
+// El context de WebGL no es pot canviar en calent: el canvi val a la pròxima càrrega.
+optAntialias?.addEventListener("change", () => {
+  settings.antialias = optAntialias.checked;
+  saveSettings();
 });
 optManualGears?.addEventListener("change", () => {
   settings.manualGears = optManualGears.checked;
